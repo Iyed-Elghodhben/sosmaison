@@ -1,0 +1,17 @@
+import ApiService from '../services/ApiService';
+import type { User } from './auth.apis';
+
+export interface Message {
+  id: number;
+  mission_id: number;
+  sender_id: number;
+  receiver_id: number;
+  body: string;
+  created_at: string;
+  sender?: User;
+  receiver?: User;
+}
+
+export const listMessages = (missionId: number) => ApiService.get<Message[]>(`/missions/${missionId}/messages`);
+export const sendMessage = (missionId: number, body: string) =>
+  ApiService.post<Message>(`/missions/${missionId}/messages`, { body });

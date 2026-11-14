@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Backend (Laravel)
+database/*.sqlite
+storage/logs/
+storage/framework/cache/data/
+storage/framework/sessions/
+storage/framework/views/*.php
+.phpunit.result.cache
+sos-maison-api/.phpunit.cache/
+
+# Mobile (Ionic/Vite build output)
+dist/
+.vite/
+
+# Test tooling artifacts
+.playwright-mcp/
+
+# OS / editor
+.DS_Store

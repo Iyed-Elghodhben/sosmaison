@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Modules\Marketplace\Services;
+
+use App\Modules\Common\Models\User;
+use App\Modules\Marketplace\Exceptions\MissionStateException;
+use App\Modules\Marketplace\Models\Mission;
+use App\Modules\Marketplace\Models\Quote;
+
+class MissionAssignmentService
+{
+    public function accept(Mission $mission, User $artisan): Mission
+    {
+        $this->assertAssignedArtisan($mission, $artisan);
+
+        if ($mission->status !== 'assigned') {
+            throw new MissionStateException('This mission is not awaiting your acceptance.');
+        }
+
+        $mission->update(['status' => 'accepted']);
+
+        return $mission;
+    }
+
+    public function decline(Mission $mission, User $artisan): Mission
+    {
+        $this->assertAssignedArtisan($mission, $artisan);
+
+        if ($mission->status !== 'assigned') {
+            throw new MissionStateException('This mission is not awaiting your acceptance.');
+        }
+
+        Quote::where('mission_id', $mission->id)
+            ->where('artisan_id', $artisan->id)
+            ->update(['status' => 'withdrawn']);
+
+        $mission->update(['status' => 'open', 'assigned_artisan_id' => null]);
+
+        return $mission;
+    }
+
+    public function start(Mission $mission, User $artisan): Mission
+    {
+        $this->assertAssignedArtisan($mission, $artisan);
+
+        if (! $mission->isHourly()) {
+            throw new MissionStateException('Only hourly missions use a timer.');
+        }
+
+        if ($mission->status !== 'accepted') {
+            throw new MissionStateException('Mission must be accepted before starting the timer.');
+        }
+
+        $mission->update(['status' => 'in_progress', 'started_at' => now()]);
+
+        return $mission;
+    }
+
+    public function submitAmount(Mission $mission, User $artisan, float $amount): Mission
+    {
+        $this->assertAssignedArtisan($mission, $artisan);
+
+        if ($mission->isHourly() || $mission->status !== 'pending_completion') {
+            throw new MissionStateException('No amount can be submitted for this mission right now.');
+        }
+
+        $mission->update(['final_amount_proposed' => $amount]);
+
+        return $mission;
+    }
+
+    private function assertAssignedArtisan(Mission $mission, User $artisan): void
+    {
+        if ($mission->assigned_artisan_id !== $artisan->id) {
+            throw new MissionStateException('You are not assigned to this mission.', 403);
+        }
+    }
+}

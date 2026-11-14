@@ -1,0 +1,55 @@
+import ApiService from '../services/ApiService';
+import type { ServiceCategory } from './serviceCategory.apis';
+import type { User } from './auth.apis';
+import type { Quote } from './quote.apis';
+
+export type MissionStatus =
+  | 'open' | 'assigned' | 'accepted' | 'in_progress'
+  | 'pending_completion' | 'completed' | 'reviewed' | 'cancelled';
+
+export interface Mission {
+  id: number;
+  particulier_id: number;
+  service_category_id: number;
+  description: string;
+  pricing_type: 'hourly' | 'fixed';
+  budget_hours: number | null;
+  budget_amount: number | null;
+  status: MissionStatus;
+  assigned_artisan_id: number | null;
+  address: string | null;
+  lat: number;
+  lng: number;
+  started_at: string | null;
+  ended_at: string | null;
+  final_amount: number | null;
+  final_amount_proposed: number | null;
+  service_category?: ServiceCategory;
+  quotes?: Quote[];
+  assigned_artisan?: User;
+  particulier?: User;
+}
+
+export const createMission = (payload: {
+  service_category_id: number;
+  description: string;
+  pricing_type: 'hourly' | 'fixed';
+  budget_hours?: number;
+  budget_amount?: number;
+  address?: string;
+  lat: number;
+  lng: number;
+}) => ApiService.post<Mission>('/missions', payload);
+
+export const myMissions = () => ApiService.get<Mission[]>('/missions/mine');
+export const openMissions = () => ApiService.get<Mission[]>('/missions/open');
+export const getMission = (id: number) => ApiService.get<Mission>(`/missions/${id}`);
+export const cancelMission = (id: number) => ApiService.post<Mission>(`/missions/${id}/cancel`);
+export const endMission = (id: number) => ApiService.post<Mission>(`/missions/${id}/end`);
+export const confirmAmount = (id: number) => ApiService.post<Mission>(`/missions/${id}/confirm-amount`);
+
+export const acceptAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/accept`);
+export const declineAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/decline`);
+export const startTimer = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/start`);
+export const submitFinalAmount = (missionId: number, amount: number) =>
+  ApiService.post<Mission>(`/missions/${missionId}/submit-amount`, { amount });

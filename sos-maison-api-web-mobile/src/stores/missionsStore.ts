@@ -1,0 +1,75 @@
+import { defineStore } from 'pinia';
+import * as missionApi from '@/core/apis/mission.apis';
+import type { Mission } from '@/core/apis/mission.apis';
+
+interface MissionsState {
+  myMissions: Mission[];
+  openMissions: Mission[];
+  current: Mission | null;
+}
+
+export const useMissionsStore = defineStore('missions', {
+  state: (): MissionsState => ({
+    myMissions: [],
+    openMissions: [],
+    current: null,
+  }),
+
+  actions: {
+    async fetchMine() {
+      const { data } = await missionApi.myMissions();
+      this.myMissions = data.data ?? [];
+    },
+
+    async fetchOpen() {
+      const { data } = await missionApi.openMissions();
+      this.openMissions = data.data ?? [];
+    },
+
+    async fetchOne(id: number) {
+      const { data } = await missionApi.getMission(id);
+      this.current = data.data ?? null;
+      return this.current;
+    },
+
+    async create(payload: Parameters<typeof missionApi.createMission>[0]) {
+      const { data } = await missionApi.createMission(payload);
+      return data.data!;
+    },
+
+    async cancel(id: number) {
+      await missionApi.cancelMission(id);
+      await this.fetchOne(id);
+    },
+
+    async end(id: number) {
+      await missionApi.endMission(id);
+      await this.fetchOne(id);
+    },
+
+    async confirmAmount(id: number) {
+      await missionApi.confirmAmount(id);
+      await this.fetchOne(id);
+    },
+
+    async acceptAssignment(id: number) {
+      await missionApi.acceptAssignment(id);
+      await this.fetchOne(id);
+    },
+
+    async declineAssignment(id: number) {
+      await missionApi.declineAssignment(id);
+      await this.fetchOne(id);
+    },
+
+    async startTimer(id: number) {
+      await missionApi.startTimer(id);
+      await this.fetchOne(id);
+    },
+
+    async submitFinalAmount(id: number, amount: number) {
+      await missionApi.submitFinalAmount(id, amount);
+      await this.fetchOne(id);
+    },
+  },
+});

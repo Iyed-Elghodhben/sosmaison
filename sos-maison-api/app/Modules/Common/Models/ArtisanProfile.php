@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Modules\Common\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class ArtisanProfile extends Model
+{
+    protected $fillable = [
+        'user_id', 'company_name', 'phone', 'address', 'email', 'website',
+        'fb_page', 'hourly_rate', 'pricing_preference', 'intervention_radius_km',
+        'lat', 'lng', 'availability_status', 'rating_avg', 'rating_count',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function categories()
+    {
+        return $this->belongsToMany(
+            ServiceCategory::class,
+            'artisan_categories',
+            'artisan_profile_id',
+            'service_category_id'
+        );
+    }
+}

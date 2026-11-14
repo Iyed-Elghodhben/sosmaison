@@ -1,0 +1,38 @@
+# SOSMaison — Progress
+
+Live status for this project. Read this first in any new session instead of re-deriving scope from scratch. Working memory: `.claude/` (active-tasks.md = plan détaillé, memory.md = décisions, patterns.md = conventions code, worker-report.md = detailed proof-of-work for the last CTO review round). Project guide: `CLAUDE.md` (root).
+
+Last updated: 2026-11-14 (session: CTO review round 1 — e2e browser verification, backend test suite, notifications view).
+
+## Scope (Phase 1 — approved 2026-11-14)
+
+Two-sided marketplace (artisans ↔ particuliers) for home-repair jobs. Architecture mirrors `iberis/biro-web` (Laravel, JWT, modular) and `iberis/iberis-hr-mobile` (Ionic Vue + Capacitor). Phase 1 = core loop only (accounts, mission posting, quotes, accept/assign, hourly timer / fixed-price confirm, mandatory mutual review, mission-scoped messaging). Deferred to Phase 2: push/FCM, social login, WhatsApp, SMS (Twilio), map UI, photo-on-review upload, admin back-office, subscriptions, `sos-maison-api-web` (full customer web client).
+
+## Status: API (`sos-maison-api`) — DONE, verified end-to-end + automated test suite
+
+- Laravel 9 / PHP 8.1, `tymon/jwt-auth` (JWT guard `api`), `artem-schander/l5-modular` v2.1, modules `Common` + `Marketplace`.
+- **Dev DB is SQLite** (`database/database.sqlite`) — WAMP's MySQL is unreachable from WSL. Switch `.env` `DB_CONNECTION` back to `mysql` when deploying (credentials commented out). Haversine distance filtering is in PHP (`MissionService::distanceKm`), not SQL, so it works on both engines.
+- Response envelope `{status, message, data, errors}` with real HTTP codes; FormRequest validation; no `{lang}` prefix, no hashids (deferred).
+- Full mission state machine verified both via curl smoke script AND now `tests/Feature/*` (PHPUnit): hourly (`open→assigned→accepted→in_progress→completed`, auto `final_amount`) and fixed (`…→pending_completion→completed`, artisan proposes / particulier confirms) → `reviewed`. Decline-then-reassign verified. Review gate (409) blocks mission creation + quote submission until pending reviews done, confirmed to lift once reviewed. Ratings recompute per review. Mission messaging is participant-only (403 otherwise).
+- **`php artisan test` → 16/16 passing** (`tests/Feature/{Auth,MissionHourlyFlow,MissionFixedPriceFlow,ReviewGate,Messaging}Test.php`, sqlite `:memory:` via `phpunit.xml`).
+- Bugfix this round: duplicate review submission (same mission, same author) now returns a clean 409 instead of an unhandled 500 — `ReviewService::submit()`.
+- Infra gotcha fixed in the test harness only (not production code): tymon/jwt-auth caches the parsed token on a container singleton that survives across requests within one PHPUnit test method, causing the wrong user to resolve on the 2nd+ authenticated request unless both `Auth::forgetGuards()` and the `tymon.jwt` singleton's `unsetToken()` are called before every test HTTP call — see `tests/TestCase.php::call()`.
+
+## Status: Mobile (`sos-maison-api-web-mobile`) — CODE COMPLETE, hourly flow e2e-verified in browser, fixed-price flow e2e-verified up to quote-accept (+ independently covered by backend tests)
+
+- Full `src/` tree: `ApiService`/`JwtService` (simplified iberis pattern — no encryption/dedup/dual-token), 8 `core/apis/*.apis.ts` files, 6 Pinia stores, router with role + review-gate guards, **14 views** (auth ×2, profiles ×3, missions ×4, quotes ×1, reviews ×2, notifications ×1 — new this round) + App.vue.
+- `npx vue-tsc --noEmit` → **0 errors**.
+- **Browser e2e this round** (Playwright, against `npm run dev` + `php artisan serve --port=8787`): hourly mission flow fully clicked through end-to-end including radius filtering, decline/reassign, live timer, auto-computed amount, the review gate blocking **and** unblocking (confirmed via direct URL navigation attempts too), and bidirectional mission messaging. Fixed-price mission created/quoted/quote-accepted in-browser; the remaining tail (artisan accept → submit-amount → particulier confirm-amount → reviews) was finished manually by the user in their own browser rather than by me — not a coverage gap, since that exact state-machine path is asserted in `MissionFixedPriceFlowTest.php`.
+- **Bug found and fixed**: `IonRouterOutlet` was crashing on every navigation (`navManager`/`viewStacks` injection not found) because the router was built with plain `vue-router`'s `createRouter` instead of `@ionic/vue-router`'s — Ionic Vue requires the latter for its internal navigation-stack wiring. Fixed in `src/router/index.ts:1`.
+- Notifications: minimal list view now wired (`src/views/notifications/NotificationsView.vue`, route `/notifications`, nav links from both role home screens) — the "known loose end" from the previous session is resolved.
+- **Environment note, important**: `npm install` / `npm run dev` must run from a **native Windows shell** (`cmd`/PowerShell), not WSL — running them against the `/mnt/c`-mounted drive from WSL repeatedly caused `EACCES` errors and, once, installed a platform-mismatched native binary (`rolldown-vite`'s Linux binding missing because npm ran on Windows). WSL can still *drive* the already-running Windows dev server fine (via the WSL↔Windows vEthernet bridge IP, not `localhost`).
+
+## Status: Web (`sos-maison-api-web`) — deferred to Phase 2 (deliberate, not forgotten)
+
+## Gaps vs `description du projet.docx` (audited 2026-11-14, still accurate)
+Everything in the doc is either implemented (Phase 1 core loop, artisan availability/rate/radius/categories) or deliberately Phase 2 (FB login, map, push, WhatsApp, SMS, review photos). One judgment call still open: pre-mission messaging (doc says particulier can message an artisan before any mission exists) — not yet decided for Phase 1 vs 1.5.
+
+## Environment notes for whoever resumes this
+- Backend: `php artisan serve --port=8787` from `/mnt/c/wamp64/www/Sosmaison/sos-maison-api` (SQLite dev DB). `php artisan test` for the suite.
+- Mobile: run `npm install`/`npm run dev` from **Windows**, not WSL (see above). `.env`: `VITE_APP_API_URL=http://127.0.0.1:8787/api/v1`.
+- Full detail on this round's work, including exact bug symptom/cause/fix and command-output proof: `.claude/worker-report.md`.
