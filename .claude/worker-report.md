@@ -104,3 +104,64 @@ Time:   12.74s
 - `src/views/missions/PostMissionView.vue` — added Notifications nav link
 
 No changes to: response envelope, PHP-side Haversine (`MissionService::distanceKm`), single-JWT-guard design, or anything Phase 2.
+
+---
+
+# Worker Report — Review round 2 (2026-11-14)
+
+Round 1 verdict read from `.claude/cto-review.md`: ✅ APPROVED. Executed the three remaining items in order; did not edit `.claude/cto-review.md`.
+
+## Item 1 — NotificationsView error handling: DONE
+
+`src/views/notifications/NotificationsView.vue` — `load()` and `markRead()` now follow patterns.md §4 exactly: wrapped in `try/catch`, caught errors go through `errorMessage(e)` into `useToastStore().show(..., 'danger')`, same shape as every other view (e.g. `PostMissionView.vue`). No behavior change on the happy path.
+
+Proof — `npx vue-tsc --noEmit -p tsconfig.json` after the change:
+```
+exit=0
+```
+
+## Item 2 — Repo hygiene: DONE
+
+Deleted `/mnt/c/wamp64/www/Sosmaison/.playwright-mcp/` (77 files — snapshot/console-log/page-yml test artifacts from the round-1 browser session). `.claude/` confirmed untouched before and after:
+```
+active-tasks.md  cto-baseline-round1.sha1  cto-review.md  memory.md  patterns.md  sessions  settings.local.json  worker-report.md
+```
+
+## Item 3 — git init: DONE (user confirmed first, per instruction)
+
+Asked the user via an explicit yes/no confirmation before touching anything; they approved. Then:
+
+1. Confirmed no pre-existing repo: `git status` → `fatal: not a git repository`.
+2. Wrote `.gitignore` at repo root covering everything specified (`node_modules/`, `vendor/`, `.env`, `database/*.sqlite`, `storage/logs/`, `storage/framework/cache/data/`, `.phpunit.result.cache`, `dist/`, `.playwright-mcp/`) plus a couple of directly-related additions in the same spirit: `.env.*` (with `!.env.example` kept trackable) since multiple env files exist across the two sub-projects, and `storage/framework/{sessions,views}/` alongside the explicitly-named `cache/data/` (same Laravel directory family, same reason to exclude).
+3. `git init` at `/mnt/c/wamp64/www/Sosmaison`.
+4. `git add -A` then inspected `git status` in full before committing — confirmed `vendor/`, `node_modules/`, `.env`, and the sqlite db were all correctly excluded; 188 files staged.
+5. One initial commit (`a056ef0`): "Initial commit: SOSMaison Phase 1 (backend + mobile)".
+
+Proof:
+```
+$ git log --oneline
+a056ef0 Initial commit: SOSMaison Phase 1 (backend + mobile)
+
+$ git status
+On branch master
+nothing to commit, working tree clean
+```
+
+## Final verification (both suites rerun after all round-2 changes)
+
+```
+Tests:  16 passed
+Time:   12.81s
+```
+```
+$ npx vue-tsc --noEmit -p tsconfig.json; echo "exit=$?"
+exit=0
+```
+
+## Files changed this round
+- `sos-maison-api-web-mobile/src/views/notifications/NotificationsView.vue` — error handling (Item 1)
+- `.playwright-mcp/` — deleted (Item 2)
+- `.gitignore` — new (Item 3)
+- `.git/` — initialized, one commit `a056ef0` (Item 3)
+
+No changes to: response envelope, PHP-side Haversine, single-JWT-guard design, Capacitor packaging, pre-mission messaging, or anything Phase 2.

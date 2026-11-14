@@ -1,6 +1,6 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
-## État actuel : REVIEW ROUND 1 TERMINÉ — en attente de re-review CTO
+## État actuel : REVIEW ROUND 2 TERMINÉ — en attente de re-review CTO. Git initialisé (commit a056ef0).
 
 ### ✅ TÂCHES COMPLÉTÉES
 
@@ -27,9 +27,15 @@
   - Piège d'infra découvert+corrigé : tymon/jwt-auth cache le token sur un singleton conteneur, pas nettoyé par `forgetGuards()` seul → `tests/TestCase.php::call()`
 - [x] **Task 3** : vue Notifications minimale + route + liens nav (branchée sur `notification.apis.ts` et les endpoints stub existants)
 
+#### Review round 2 (session 2026-11-14) — voir `.claude/worker-report.md` pour le détail complet
+- [x] **Item 1** : `NotificationsView.vue` — `load()`/`markRead()` alignés sur patterns.md §4 (try/catch → `errorMessage` → `toastStore`)
+- [x] **Item 2** : `.playwright-mcp/` (77 fichiers d'artefacts de test) supprimé à la racine ; `.claude/` vérifié intact
+- [x] **Item 3** : git initialisé avec accord explicite de l'utilisateur — `.gitignore` (node_modules/, vendor/, .env*, sqlite, logs, dist/, .playwright-mcp/) + commit initial `a056ef0` (188 fichiers, vendor/node_modules/.env correctement exclus, vérifié avant commit)
+- [x] Vérification finale : `php artisan test` 16/16 vert, `vue-tsc --noEmit` 0 erreur (re-exécutés après les 3 items)
+
 ### 🔄 EN ATTENTE
 
-- [x] **Re-review CTO** du round 1 — ✅ APPROUVÉ (vérifié indépendamment : diff baseline = liste déclarée, 16/16 tests re-exécutés, vue-tsc 0 erreur). Round 2 = 3 petits items dans `cto-review.md` (toast errors NotificationsView, nettoyage .playwright-mcp/, git init avec accord utilisateur)
+- [ ] **Re-review CTO** du round 2
 - [ ] **Fixed-price flow** : l'utilisateur termine manuellement la fin du parcours forfait dans son propre navigateur (artisan accept → submit-amount → particulier confirm-amount → avis) — couvert indépendamment par `MissionFixedPriceFlowTest.php`, donc pas un trou de test, juste un trou de clic-navigateur-par-moi
 
 ### 📋 PROCHAINES PRIORITÉS (Phase 1, pas Phase 2)

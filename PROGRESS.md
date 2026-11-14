@@ -2,7 +2,7 @@
 
 Live status for this project. Read this first in any new session instead of re-deriving scope from scratch. Working memory: `.claude/` (active-tasks.md = plan détaillé, memory.md = décisions, patterns.md = conventions code, worker-report.md = detailed proof-of-work for the last CTO review round). Project guide: `CLAUDE.md` (root).
 
-Last updated: 2026-11-14 (session: CTO review round 1 — e2e browser verification, backend test suite, notifications view).
+Last updated: 2026-11-14 (session: CTO review round 2 — approved round 1; notifications error handling, repo cleanup, git init).
 
 ## Scope (Phase 1 — approved 2026-11-14)
 
@@ -24,8 +24,12 @@ Two-sided marketplace (artisans ↔ particuliers) for home-repair jobs. Architec
 - `npx vue-tsc --noEmit` → **0 errors**.
 - **Browser e2e this round** (Playwright, against `npm run dev` + `php artisan serve --port=8787`): hourly mission flow fully clicked through end-to-end including radius filtering, decline/reassign, live timer, auto-computed amount, the review gate blocking **and** unblocking (confirmed via direct URL navigation attempts too), and bidirectional mission messaging. Fixed-price mission created/quoted/quote-accepted in-browser; the remaining tail (artisan accept → submit-amount → particulier confirm-amount → reviews) was finished manually by the user in their own browser rather than by me — not a coverage gap, since that exact state-machine path is asserted in `MissionFixedPriceFlowTest.php`.
 - **Bug found and fixed**: `IonRouterOutlet` was crashing on every navigation (`navManager`/`viewStacks` injection not found) because the router was built with plain `vue-router`'s `createRouter` instead of `@ionic/vue-router`'s — Ionic Vue requires the latter for its internal navigation-stack wiring. Fixed in `src/router/index.ts:1`.
-- Notifications: minimal list view now wired (`src/views/notifications/NotificationsView.vue`, route `/notifications`, nav links from both role home screens) — the "known loose end" from the previous session is resolved.
+- Notifications: minimal list view now wired (`src/views/notifications/NotificationsView.vue`, route `/notifications`, nav links from both role home screens) — the "known loose end" from the previous session is resolved. Round 2: its `load()`/`markRead()` now follow the same try/catch → `errorMessage` → `toastStore` pattern as every other view.
 - **Environment note, important**: `npm install` / `npm run dev` must run from a **native Windows shell** (`cmd`/PowerShell), not WSL — running them against the `/mnt/c`-mounted drive from WSL repeatedly caused `EACCES` errors and, once, installed a platform-mismatched native binary (`rolldown-vite`'s Linux binding missing because npm ran on Windows). WSL can still *drive* the already-running Windows dev server fine (via the WSL↔Windows vEthernet bridge IP, not `localhost`).
+
+## Status: Version control — initialized this round
+
+`git init` at repo root (`/mnt/c/wamp64/www/Sosmaison`), done only after explicit user confirmation. `.gitignore` excludes `node_modules/`, `vendor/`, `.env*` (keeps `.env.example`), `database/*.sqlite`, `storage/logs/`, `storage/framework/{cache/data,sessions,views}/`, `.phpunit.result.cache`, `dist/`, `.playwright-mcp/`. One initial commit `a056ef0` (188 files, verified clean before committing — no `vendor/`/`node_modules/`/`.env`/sqlite leaked in). Also deleted `.playwright-mcp/` (77 stray test-artifact files from the Playwright browser session) before this commit.
 
 ## Status: Web (`sos-maison-api-web`) — deferred to Phase 2 (deliberate, not forgotten)
 
