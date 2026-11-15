@@ -1,6 +1,6 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
-## État actuel : REVIEW ROUND 2 TERMINÉ — en attente de re-review CTO. Git initialisé (commit a056ef0).
+## État actuel : PHASE 1 SIGNÉE (round 3, CTO). Capacitor Android démarré : build debug OK, test device pas encore fait.
 
 ### ✅ TÂCHES COMPLÉTÉES
 
@@ -33,16 +33,27 @@
 - [x] **Item 3** : git initialisé avec accord explicite de l'utilisateur — `.gitignore` (node_modules/, vendor/, .env*, sqlite, logs, dist/, .playwright-mcp/) + commit initial `a056ef0` (188 fichiers, vendor/node_modules/.env correctement exclus, vérifié avant commit)
 - [x] Vérification finale : `php artisan test` 16/16 vert, `vue-tsc --noEmit` 0 erreur (re-exécutés après les 3 items)
 
+#### Review round 3 (CTO) — ✅ Phase 1 signée, aucun défaut ouvert
+- [x] Vérifié indépendamment par le CTO : NotificationsView, .playwright-mcp/ supprimé, git propre (188 fichiers, .env/vendor/node_modules/sqlite/logs tous ignorés), vue-tsc 0 erreur
+- Décisions utilisateur (2026-11-15) : messagerie pré-mission → **différée Phase 2** ; notifications → **in-app uniquement pour l'instant** (pas de push FCM)
+
+#### Capacitor Android (session 2026-11-15)
+- [x] `npm run build` (vue-tsc + vite build) → `dist/`
+- [x] `npx cap add android` (appId `com.sosmaison.app`) — 3 plugins détectés (geolocation, network, preferences)
+- [x] `gradlew assembleDebug` → **BUILD SUCCESSFUL**, `app-debug.apk` produit
+  - Piège résolu : `JAVA_HOME` par défaut = JDK 26 (incompatible Gradle 8.11) → utiliser le JBR 21 fourni avec Android Studio (`android/build_debug.bat` le fixe pour la CLI)
+- [x] Commité : `android/` (54 fichiers ; `local.properties`, `build/`, `.gradle/` correctement ignorés par le `.gitignore` propre à Capacitor)
+- [ ] **Pas encore fait** : lancer sur un émulateur/device réel (`npx cap open android` depuis Android Studio) — seul `assembleDebug` a été vérifié ce round
+
 ### 🔄 EN ATTENTE
 
-- [ ] **Re-review CTO** du round 2
+- [ ] Test de l'app sur émulateur/device Android réel
 - [ ] **Fixed-price flow** : l'utilisateur termine manuellement la fin du parcours forfait dans son propre navigateur (artisan accept → submit-amount → particulier confirm-amount → avis) — couvert indépendamment par `MissionFixedPriceFlowTest.php`, donc pas un trou de test, juste un trou de clic-navigateur-par-moi
 
 ### 📋 PROCHAINES PRIORITÉS (Phase 1, pas Phase 2)
 
-- [ ] Décision notifications push vs in-app uniquement pour la suite (actuellement in-app only, backend stub pour FCM)
-- [ ] Messagerie pré-mission (le doc dit "particulier peut envoyer un message à un artisan" hors mission) — décider Phase 1.5 ou 2
-- [ ] Capacitor : `npx cap add android` + test device APRÈS validation navigateur complète (forfait compris)
+- [ ] Tester l'APK sur émulateur/device réel (`npx cap open android`)
+- [ ] (iOS packaging si besoin, nécessite macOS — pas tenté)
 
 ### 🚫 Phase 2 (NE PAS COMMENCER SANS DEMANDE)
 Push FCM, login Facebook, WhatsApp, SMS, map UI géolocalisation, photos dans avis, client web `sos-maison-api-web`, back-office admin, abonnements
@@ -60,5 +71,10 @@ cd C:\wamp64\www\Sosmaison\sos-maison-api-web-mobile   (depuis un terminal Windo
 npm install
 npm run dev
 npx vue-tsc --noEmit -p tsconfig.json
+
+# Android (depuis Windows, dans sos-maison-api-web-mobile)
+npm run build && npx cap sync android
+cd android && build_debug.bat          # assembleDebug avec le bon JAVA_HOME (JBR 21, pas le JDK 26 par défaut)
+npx cap open android                   # ouvrir dans Android Studio pour tester sur émulateur/device
 ```
 ⚠️ Pour déployer sur le vrai host : repasser `.env` backend en `DB_CONNECTION=mysql` (credentials commentés).

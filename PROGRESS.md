@@ -2,7 +2,7 @@
 
 Live status for this project. Read this first in any new session instead of re-deriving scope from scratch. Working memory: `.claude/` (active-tasks.md = plan détaillé, memory.md = décisions, patterns.md = conventions code, worker-report.md = detailed proof-of-work for the last CTO review round). Project guide: `CLAUDE.md` (root).
 
-Last updated: 2026-11-14 (session: CTO review round 2 — approved round 1; notifications error handling, repo cleanup, git init).
+Last updated: 2026-11-15 (session: Phase 1 signed off round 3; Capacitor Android packaging started).
 
 ## Scope (Phase 1 — approved 2026-11-14)
 
@@ -27,7 +27,16 @@ Two-sided marketplace (artisans ↔ particuliers) for home-repair jobs. Architec
 - Notifications: minimal list view now wired (`src/views/notifications/NotificationsView.vue`, route `/notifications`, nav links from both role home screens) — the "known loose end" from the previous session is resolved. Round 2: its `load()`/`markRead()` now follow the same try/catch → `errorMessage` → `toastStore` pattern as every other view.
 - **Environment note, important**: `npm install` / `npm run dev` must run from a **native Windows shell** (`cmd`/PowerShell), not WSL — running them against the `/mnt/c`-mounted drive from WSL repeatedly caused `EACCES` errors and, once, installed a platform-mismatched native binary (`rolldown-vite`'s Linux binding missing because npm ran on Windows). WSL can still *drive* the already-running Windows dev server fine (via the WSL↔Windows vEthernet bridge IP, not `localhost`).
 
-## Status: Version control — initialized this round
+## Status: Capacitor Android packaging — platform added, debug build succeeds
+
+- `npx cap add android` run from Windows (appId `com.sosmaison.app`), 3 plugins detected and wired correctly (`@capacitor/geolocation`, `@capacitor/network`, `@capacitor/preferences`).
+- `npm run build` (vue-tsc + vite build) → `dist/` → synced into the Android project.
+- `gradlew assembleDebug` → **BUILD SUCCESSFUL**, `app-debug.apk` produced (~5.1 MB) at `android/app/build/outputs/apk/debug/`.
+- **Toolchain gotcha, fixed**: this machine's default `java` on PATH resolves to JDK 26, which Gradle 8.11/AGP can't parse (`Unsupported class file major version 70`). Fix: point `JAVA_HOME` at Android Studio's bundled JBR 21 (`C:\Program Files\Android\Android Studio\jbr`) instead — that's the version AGP/Gradle actually expect, and it's already on the machine since Android Studio is installed. `android/build_debug.bat` pins this for anyone building from the command line outside the IDE.
+- `android/local.properties` (machine-specific `sdk.dir`) and all Gradle build output are untracked — Capacitor's own scaffolded `android/.gitignore` already handles this correctly (confirmed via `git add -n` dry-run before committing: no `local.properties`, `build/`, `.gradle/`, or `.apk` ever got staged).
+- **Not yet done**: running on an actual emulator/device (no emulator image was booted this session — only a toolchain-level `assembleDebug` build was verified); `npx cap open android` / Android Studio run-on-device is the natural next check before calling packaging "done".
+
+## Status: Version control — initialized round 2
 
 `git init` at repo root (`/mnt/c/wamp64/www/Sosmaison`), done only after explicit user confirmation. `.gitignore` excludes `node_modules/`, `vendor/`, `.env*` (keeps `.env.example`), `database/*.sqlite`, `storage/logs/`, `storage/framework/{cache/data,sessions,views}/`, `.phpunit.result.cache`, `dist/`, `.playwright-mcp/`. One initial commit `a056ef0` (188 files, verified clean before committing — no `vendor/`/`node_modules/`/`.env`/sqlite leaked in). Also deleted `.playwright-mcp/` (77 stray test-artifact files from the Playwright browser session) before this commit.
 
