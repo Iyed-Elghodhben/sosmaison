@@ -45,6 +45,8 @@
           <ion-icon slot="start" :icon="locationOutline" />
           {{ form.lat ? 'Position mise à jour' : 'Utiliser ma position actuelle' }}
         </ion-button>
+
+        <LocationPickerMap :lat="form.lat" :lng="form.lng" @update:position="onMapPosition" />
         <p v-if="form.lat" class="position-hint">Position : {{ form.lat.toFixed(4) }}, {{ form.lng!.toFixed(4) }}</p>
 
         <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading || !form.lat">
@@ -72,6 +74,7 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
+import LocationPickerMap from '@/components/LocationPickerMap.vue';
 
 const categories = ref<ServiceCategory[]>([]);
 const loading = ref(false);
@@ -106,6 +109,11 @@ async function useMyLocation() {
   } catch {
     toast.show('Impossible de récupérer la position.', 'danger');
   }
+}
+
+function onMapPosition(lat: number, lng: number) {
+  form.value.lat = lat;
+  form.value.lng = lng;
 }
 
 async function submit() {

@@ -2,7 +2,7 @@
 
 Live status for this project. Read this first in any new session instead of re-deriving scope from scratch. Working memory: `.claude/` (active-tasks.md = plan détaillé, memory.md = décisions, patterns.md = conventions code, worker-report.md = detailed proof-of-work for the last CTO review round). Project guide: `CLAUDE.md` (root).
 
-Last updated: 2026-11-15 (session: mobile visual design system applied across every screen).
+Last updated: 2026-11-15 (session: real Android device test + login/register redesign + manual map location picker).
 
 ## Scope (Phase 1 — approved 2026-11-14)
 
@@ -70,11 +70,20 @@ built an actual design system and applied it to all 14 views.
 - `gradlew assembleDebug` → **BUILD SUCCESSFUL**, `app-debug.apk` produced (~5.1 MB) at `android/app/build/outputs/apk/debug/`.
 - **Toolchain gotcha, fixed**: this machine's default `java` on PATH resolves to JDK 26, which Gradle 8.11/AGP can't parse (`Unsupported class file major version 70`). Fix: point `JAVA_HOME` at Android Studio's bundled JBR 21 (`C:\Program Files\Android\Android Studio\jbr`) instead — that's the version AGP/Gradle actually expect, and it's already on the machine since Android Studio is installed. `android/build_debug.bat` pins this for anyone building from the command line outside the IDE.
 - `android/local.properties` (machine-specific `sdk.dir`) and all Gradle build output are untracked — Capacitor's own scaffolded `android/.gitignore` already handles this correctly (confirmed via `git add -n` dry-run before committing: no `local.properties`, `build/`, `.gradle/`, or `.apk` ever got staged).
-- **Not yet done**: running on an actual emulator/device (no emulator image was booted this session — only a toolchain-level `assembleDebug` build was verified); `npx cap open android` / Android Studio run-on-device is the natural next check before calling packaging "done".
+- **Device test done this round**: installed and launched on a real phone (Infinix X6525, connected via USB) — `adb install -r` + `adb shell am start`, logcat showed a clean launch with no `FATAL`/`AndroidRuntime` crash. The mobile `.env` points at `http://127.0.0.1:8787`, which on-device means "the phone itself," not the dev PC — reached the backend via `adb reverse tcp:8787 tcp:8787` (USB port forward). **This forward does not persist across reconnects** — re-run it (plus a fresh `adb install -r` of the latest APK) any time the phone is unplugged/replugged.
+- No AVD (virtual emulator) is configured on this machine and none was created — testing went straight to the physical device per user preference.
 
 ## Status: Version control — initialized round 2
 
 `git init` at repo root (`/mnt/c/wamp64/www/Sosmaison`), done only after explicit user confirmation. `.gitignore` excludes `node_modules/`, `vendor/`, `.env*` (keeps `.env.example`), `database/*.sqlite`, `storage/logs/`, `storage/framework/{cache/data,sessions,views}/`, `.phpunit.result.cache`, `dist/`, `.playwright-mcp/`. One initial commit `a056ef0` (188 files, verified clean before committing — no `vendor/`/`node_modules/`/`.env`/sqlite leaked in). Also deleted `.playwright-mcp/` (77 stray test-artifact files from the Playwright browser session) before this commit.
+
+## Status: Login/Register redesign + manual map location picker (session 2026-11-15)
+
+- **Login/Register**: new shared `AuthField.vue` (icon-prefixed input, floating label, show/hide toggle on password fields) replaces the stock `ion-item`/`ion-input` boxes on both screens. Register's role switch is now two selectable cards (icon + title + one-line description, teal for particulier / amber for artisan) instead of a generic `ion-segment`.
+- **Bug found and fixed**: the bottom tab bar's active button had no custom `:focus-visible` style, so Chromium's default 3px outline rendered as a jarring solid green box around the active icon whenever the button held programmatic focus (e.g. after a route change). Fixed with a global, deliberate focus style in `variables.css` plus `-webkit-tap-highlight-color: transparent`.
+- **Header/toolbar polish**: every `ion-header`/`ion-toolbar` now shares one global treatment (`variables.css`) — surface-matched background, a soft shadow instead of a flat 1px line, bold title — rather than being restyled per view.
+- **Manual map position picker** (explicit user request — a deliberate, scoped exception to the "no map UI" Phase 2 rule below, not a reversal of it): added `leaflet` + `@types/leaflet`, new `LocationPickerMap.vue` component (OpenStreetMap tiles, custom SVG pin, tap-to-set or drag-to-set), wired into `PostMissionView.vue` alongside the existing "use my GPS position" button. Verified in-browser: tapping the map moves the pin and updates the mission's `lat`/`lng`, independent of and in addition to the GPS button.
+- Verified: `vue-tsc --noEmit` 0 errors, `npm run build` succeeds, Android APK rebuilt successfully with these changes (not yet reinstalled on-device — phone was unplugged at the end of this session).
 
 ## Status: Web (`sos-maison-api-web`) — deferred to Phase 2 (deliberate, not forgotten)
 

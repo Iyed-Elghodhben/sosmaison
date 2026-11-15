@@ -84,3 +84,46 @@
   --category-menuiserie-bg: #fbeee0;
   --category-menuiserie-fg: #b45309;
 }
+
+/*
+ * Global chrome: every screen shares the same ion-header/ion-toolbar and
+ * BottomTabBar markup, so the header treatment lives here once instead of
+ * being restyled per-view.
+ */
+ion-header {
+  box-shadow: none;
+}
+
+ion-header ion-toolbar {
+  --background: var(--app-surface);
+  --color: var(--app-ink);
+  --border-color: transparent;
+  --min-height: 56px;
+  --padding-start: 4px;
+  --padding-end: 4px;
+  box-shadow: 0 1px 0 var(--app-line), 0 6px 16px -14px rgba(21, 37, 33, 0.25);
+}
+
+ion-header ion-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+ion-back-button {
+  --color: var(--app-ink-soft);
+  --icon-font-size: 22px;
+}
+
+/* Default focus ring on plain <button> elements reads as a stray colored
+   box on touch devices once JS gives one programmatic focus (e.g. on
+   route change) — swap it for a deliberate, quieter indicator. */
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--ion-color-primary-rgb), 0.25);
+  border-radius: var(--app-radius-sm);
+}

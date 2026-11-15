@@ -1,31 +1,43 @@
 <template>
   <ion-page>
-    <ion-header class="ion-no-border">
-      <ion-toolbar />
-    </ion-header>
-    <ion-content class="ion-padding">
-      <div class="brand">
+    <ion-content class="ion-padding" :fullscreen="true">
+      <div class="hero">
+        <div class="hero-glow" />
         <div class="brand-mark"><ion-icon :icon="hammerOutline" /></div>
         <h1>SOSMaison</h1>
         <p>Trouvez un artisan de confiance, près de chez vous.</p>
       </div>
 
       <form class="card" @submit.prevent="submit">
-        <ion-item lines="full">
-          <ion-label position="stacked">Email</ion-label>
-          <ion-input v-model="email" type="email" required placeholder="vous@exemple.com" />
-        </ion-item>
-        <ion-item lines="none">
-          <ion-label position="stacked">Mot de passe</ion-label>
-          <ion-input v-model="password" type="password" required />
-        </ion-item>
-        <ion-button expand="block" class="ion-margin-top" type="submit" :disabled="loading">
-          Se connecter
+        <AuthField
+          v-model="email"
+          label="Email"
+          :icon="mailOutline"
+          type="email"
+          autocomplete="email"
+          placeholder="vous@exemple.com"
+          required
+        />
+        <AuthField
+          v-model="password"
+          label="Mot de passe"
+          :icon="lockClosedOutline"
+          type="password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+          required
+        />
+
+        <ion-button expand="block" class="submit-button" type="submit" :disabled="loading">
+          <ion-spinner v-if="loading" name="crescent" />
+          <span v-else>Se connecter</span>
         </ion-button>
       </form>
-      <ion-button expand="block" fill="clear" router-link="/register">
-        Créer un compte
-      </ion-button>
+
+      <p class="switch-line">
+        Pas encore de compte ?
+        <router-link to="/register">Créer un compte</router-link>
+      </p>
     </ion-content>
   </ion-page>
 </template>
@@ -33,11 +45,12 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { IonPage, IonHeader, IonToolbar, IonContent, IonItem, IonLabel, IonInput, IonButton, IonIcon } from '@ionic/vue';
-import { hammerOutline } from 'ionicons/icons';
+import { IonPage, IonContent, IonButton, IonIcon, IonSpinner } from '@ionic/vue';
+import { hammerOutline, mailOutline, lockClosedOutline } from 'ionicons/icons';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
+import AuthField from '@/components/AuthField.vue';
 
 const email = ref('');
 const password = ref('');
@@ -60,24 +73,36 @@ async function submit() {
 </script>
 
 <style scoped>
-.brand {
+.hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: var(--app-space-sm) 0 var(--app-space-xl);
+  padding: var(--app-space-xl) 0 var(--app-space-lg);
+}
+
+.hero-glow {
+  position: absolute;
+  top: -40px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--ion-color-primary-rgb), 0.16), transparent 70%);
+  z-index: 0;
 }
 
 .brand-mark {
-  width: 64px;
-  height: 64px;
+  position: relative;
+  width: 68px;
+  height: 68px;
   border-radius: var(--app-radius-lg);
-  background: var(--ion-color-primary);
+  background: linear-gradient(155deg, var(--ion-color-primary), var(--ion-color-primary-shade));
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: var(--app-space-md);
-  box-shadow: var(--app-shadow-card);
+  box-shadow: 0 10px 24px -8px rgba(var(--ion-color-primary-rgb), 0.45);
 }
 
 .brand-mark ion-icon {
@@ -85,23 +110,47 @@ async function submit() {
   color: #ffffff;
 }
 
-.brand h1 {
-  font-size: 22px;
+.hero h1 {
+  position: relative;
+  font-size: 23px;
   font-weight: 700;
+  letter-spacing: -0.01em;
   margin: 0 0 4px;
   color: var(--app-ink);
 }
 
-.brand p {
+.hero p {
+  position: relative;
   font-size: 13.5px;
   color: var(--app-ink-soft);
   margin: 0;
+  max-width: 28ch;
 }
 
 .card {
   background: var(--app-surface);
   border-radius: var(--app-radius-lg);
   box-shadow: var(--app-shadow-card);
-  padding: var(--app-space-md) var(--app-space-md) var(--app-space-lg);
+  padding: var(--app-space-lg) var(--app-space-md) var(--app-space-md);
+}
+
+.submit-button {
+  margin-top: var(--app-space-sm);
+  --border-radius: var(--app-radius-md);
+  height: 48px;
+  font-weight: 600;
+}
+
+.switch-line {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--app-ink-soft);
+  margin-top: var(--app-space-lg);
+}
+
+.switch-line a {
+  color: var(--ion-color-primary);
+  font-weight: 600;
+  text-decoration: none;
 }
 </style>

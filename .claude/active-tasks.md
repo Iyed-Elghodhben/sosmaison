@@ -1,6 +1,6 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
-## État actuel : Design system mobile appliqué sur les 14 vues. Capacitor Android : build debug OK, test device pas encore fait.
+## État actuel : Design system mobile appliqué sur les 14 vues. Testé sur device Android réel (Infinix X6525, sans crash). Login/Register repensés + sélecteur de position manuel sur carte (Leaflet) ajoutés. APK rebuild à réinstaller sur le device à la prochaine connexion USB.
 
 ### ✅ TÂCHES COMPLÉTÉES
 
@@ -54,18 +54,28 @@
 - [x] **Bug trouvé+corrigé** : `ion-tab-bar`/`ion-tab-button` nécessitent un ancêtre `ion-tabs` (injection `tabBarData`) — utilisés seuls (notre routing plat), ils avalaient silencieusement tous les clics, aucune navigation ne partait. Réécrit avec `ion-footer` + `<button>` natifs stylés identiques, zéro dépendance aux internals `ion-tabs` → navigation vérifiée en navigateur
 - [x] Vérifié : `vue-tsc --noEmit` 0 erreur, `npm run build` (vite) réussit, captures d'écran en direct sans erreur console sur chaque vue testée
 
+#### Test device réel + redesign login/register + carte manuelle (session 2026-11-15, suite)
+- [x] **Test sur device réel** : Infinix X6525 (physique, USB) — `adb install` OK, app lancée (`am start`), aucun crash dans logcat, écran capturé en direct. Backend joint via `adb reverse tcp:8787 tcp:8787` (le `.env` mobile pointe sur `127.0.0.1:8787`, qui sur device = le device lui-même, pas le PC — ce port-forward doit être refait à chaque reconnexion USB, il ne persiste pas).
+- [x] 2 comptes de test créés directement via l'API (`particulier@test.com` / `artisan@test.com`, mdp `password123`) — aucun seeder d'utilisateurs n'existait avant.
+- [x] Login/Register repensés : nouveau composant partagé `AuthField.vue` (champ à icône + label + toggle afficher/masquer le mot de passe), hero de marque avec glow radial sur Login, sélecteur de rôle en 2 cartes (icône + titre + sous-titre, teal pour particulier / ambre pour artisan) sur Register au lieu du segment générique.
+- [x] **Bug trouvé+corrigé** : le focus par défaut du navigateur sur les boutons de la bottom tab bar s'affichait comme un carré vert plein autour de l'icône active (aucun style `:focus-visible` custom défini) — ajouté un style de focus global sobre (`box-shadow` à la place de l'`outline` par défaut) dans `variables.css`.
+- [x] Header/toolbar uniformisé globalement (`variables.css`) : fond aligné sur `--app-surface`, ombre douce au lieu d'un simple filet, titre en gras — au lieu d'être restylé vue par vue.
+- [x] **Sélecteur de position manuel sur la carte** (demande explicite — dérogation ciblée à la règle Phase 2 "pas de map UI", voir note ci-dessous) : `leaflet` + `@types/leaflet` installés, nouveau composant `LocationPickerMap.vue` (tuiles OpenStreetMap, pin SVG custom, tap ou glisser-déposer pour définir `lat/lng`), branché dans `PostMissionView.vue` en complément du bouton GPS existant. Vérifié bout-en-bout en navigateur : un clic sur la carte déplace le pin et met à jour `form.lat/lng` (coordonnées différentes du centre par défaut confirmées).
+- [x] Vérifié : `vue-tsc --noEmit` 0 erreur, `npm run build` réussit, APK Android rebuild (`BUILD SUCCESSFUL`) avec ces changements.
+- [ ] **Pas encore fait** : réinstaller l'APK rebuild sur le device réel — téléphone déconnecté d'USB au moment de ce commit, à refaire à la reconnexion (`adb install -r ... && adb reverse tcp:8787 tcp:8787`).
+
 ### 🔄 EN ATTENTE
 
-- [ ] Test de l'app sur émulateur/device Android réel
+- [ ] Réinstaller l'APK le plus récent sur le device Infinix dès qu'il est reconnecté en USB (voir ci-dessus)
 - [ ] **Fixed-price flow** : l'utilisateur termine manuellement la fin du parcours forfait dans son propre navigateur (artisan accept → submit-amount → particulier confirm-amount → avis) — couvert indépendamment par `MissionFixedPriceFlowTest.php`, donc pas un trou de test, juste un trou de clic-navigateur-par-moi
 
 ### 📋 PROCHAINES PRIORITÉS (Phase 1, pas Phase 2)
 
-- [ ] Tester l'APK sur émulateur/device réel (`npx cap open android`)
 - [ ] (iOS packaging si besoin, nécessite macOS — pas tenté)
 
 ### 🚫 Phase 2 (NE PAS COMMENCER SANS DEMANDE)
-Push FCM, login Facebook, WhatsApp, SMS, map UI géolocalisation, photos dans avis, client web `sos-maison-api-web`, back-office admin, abonnements
+Push FCM, login Facebook, WhatsApp, SMS, photos dans avis, client web `sos-maison-api-web`, back-office admin, abonnements.
+**Note** : le point "map UI géolocalisation" initialement listé ici est partiellement entamé — un sélecteur de position manuel (`LocationPickerMap.vue`, Leaflet/OSM) a été ajouté sur `PostMissionView` suite à une demande explicite de l'utilisateur. Ce qui reste Phase 2 et n'est toujours PAS fait : afficher les artisans sur une carte, recherche géographique par carte interactive côté artisan/browse.
 
 ### 🔧 ENVIRONNEMENT DE DÉVELOPPEMENT
 ```bash
