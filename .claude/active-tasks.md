@@ -1,6 +1,6 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
-## État actuel : PHASE 1 SIGNÉE (round 3, CTO). Capacitor Android démarré : build debug OK, test device pas encore fait.
+## État actuel : Design system mobile appliqué sur les 14 vues. Capacitor Android : build debug OK, test device pas encore fait.
 
 ### ✅ TÂCHES COMPLÉTÉES
 
@@ -44,6 +44,15 @@
   - Piège résolu : `JAVA_HOME` par défaut = JDK 26 (incompatible Gradle 8.11) → utiliser le JBR 21 fourni avec Android Studio (`android/build_debug.bat` le fixe pour la CLI)
 - [x] Commité : `android/` (54 fichiers ; `local.properties`, `build/`, `.gradle/` correctement ignorés par le `.gitignore` propre à Capacitor)
 - [ ] **Pas encore fait** : lancer sur un émulateur/device réel (`npx cap open android` depuis Android Studio) — seul `assembleDebug` a été vérifié ce round
+
+#### Design system mobile (session 2026-11-15)
+- [x] Tokens (`theme/variables.css`) : primaire teal-green, fond mint, paires couleur par statut mission + par catégorie de service
+- [x] 4 composants partagés : `CategoryIcon`, `MissionStatusBadge`, `EmptyState`, `BottomTabBar` (role-aware)
+- [x] 14 vues restylées : listes en cartes, badges statut, timer en hero plein écran, étoiles pour la note d'avis, chat en bulles, header de profil (avatar + note/disponibilité artisan)
+- [x] Bug corrigé : titre toolbar `/missions/post` coupé par les boutons nav → nav déplacée dans la bottom tab bar
+- [x] Bug corrigé : hiérarchie de boutons incohérente sur les profils → une action primaire + une secondaire outline max
+- [x] **Bug trouvé+corrigé** : `ion-tab-bar`/`ion-tab-button` nécessitent un ancêtre `ion-tabs` (injection `tabBarData`) — utilisés seuls (notre routing plat), ils avalaient silencieusement tous les clics, aucune navigation ne partait. Réécrit avec `ion-footer` + `<button>` natifs stylés identiques, zéro dépendance aux internals `ion-tabs` → navigation vérifiée en navigateur
+- [x] Vérifié : `vue-tsc --noEmit` 0 erreur, `npm run build` (vite) réussit, captures d'écran en direct sans erreur console sur chaque vue testée
 
 ### 🔄 EN ATTENTE
 

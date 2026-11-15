@@ -7,32 +7,43 @@
       <ion-refresher slot="fixed" @ionRefresh="refresh">
         <ion-refresher-content />
       </ion-refresher>
-      <ion-list>
-        <ion-item
+      <div class="notif-list">
+        <button
           v-for="n in notifications"
           :key="n.id"
-          button
-          :color="n.read_at ? undefined : 'light'"
+          type="button"
+          class="notif-card"
+          :class="{ 'notif-card--unread': !n.read_at }"
           @click="markRead(n)"
         >
-          <ion-label>
+          <span class="notif-dot" v-if="!n.read_at" />
+          <div class="notif-card-body">
             <h2>{{ n.title }}</h2>
             <p v-if="n.body">{{ n.body }}</p>
-          </ion-label>
-        </ion-item>
-      </ion-list>
-      <p v-if="!notifications.length" class="ion-text-center">Aucune notification.</p>
+          </div>
+        </button>
+      </div>
+      <EmptyState
+        v-if="!notifications.length"
+        :icon="notificationsOutline"
+        title="Aucune notification"
+        subtitle="Vous serez prévenu ici dès qu'un artisan ou particulier agit sur l'une de vos missions."
+      />
     </ion-content>
+    <BottomTabBar />
   </ion-page>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonRefresher, IonRefresherContent } from '@ionic/vue';
+import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
+import { notificationsOutline } from 'ionicons/icons';
 import * as notificationApi from '@/core/apis/notification.apis';
 import type { AppNotification } from '@/core/apis/notification.apis';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
+import EmptyState from '@/components/EmptyState.vue';
+import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const notifications = ref<AppNotification[]>([]);
 const toast = useToastStore();
@@ -63,3 +74,52 @@ async function refresh(event: CustomEvent) {
 
 onMounted(load);
 </script>
+
+<style scoped>
+.notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.notif-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-space-sm);
+  width: 100%;
+  background: var(--app-surface);
+  border: none;
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-md);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.notif-card--unread {
+  background: var(--status-open-bg);
+}
+
+.notif-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+  margin-top: 6px;
+  flex: none;
+}
+
+.notif-card-body h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-ink);
+  margin: 0 0 2px;
+}
+
+.notif-card-body p {
+  font-size: 13px;
+  color: var(--app-ink-soft);
+  margin: 0;
+}
+</style>

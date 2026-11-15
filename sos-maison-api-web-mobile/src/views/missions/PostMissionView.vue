@@ -3,74 +3,75 @@
     <ion-header>
       <ion-toolbar>
         <ion-title>Publier une mission</ion-title>
-        <ion-buttons slot="end">
-          <ion-button router-link="/notifications">Notifications</ion-button>
-          <ion-button router-link="/profile/particulier">Profil</ion-button>
-        </ion-buttons>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
-      <form @submit.prevent="submit">
-        <ion-item>
+      <form class="card" @submit.prevent="submit">
+        <ion-item lines="full">
           <ion-label>Catégorie</ion-label>
-          <ion-select v-model="form.service_category_id">
+          <ion-select v-model="form.service_category_id" interface="action-sheet">
             <ion-select-option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</ion-select-option>
           </ion-select>
         </ion-item>
-        <ion-item>
+        <div v-if="selectedCategory" class="category-preview">
+          <CategoryIcon :slug="selectedCategory.slug" :icon="selectedCategory.icon" :label="selectedCategory.name" show-label />
+        </div>
+
+        <ion-item lines="full">
           <ion-label position="stacked">Description de la panne</ion-label>
-          <ion-textarea v-model="form.description" required />
+          <ion-textarea v-model="form.description" required placeholder="Ex : fuite d'eau sous l'évier de la cuisine" />
         </ion-item>
-        <ion-item>
+        <ion-item lines="full">
           <ion-label>Type de paiement</ion-label>
-          <ion-select v-model="form.pricing_type">
+          <ion-select v-model="form.pricing_type" interface="action-sheet">
             <ion-select-option value="hourly">Taux horaire</ion-select-option>
             <ion-select-option value="fixed">Forfait</ion-select-option>
           </ion-select>
         </ion-item>
-        <ion-item v-if="form.pricing_type === 'hourly'">
+        <ion-item v-if="form.pricing_type === 'hourly'" lines="full">
           <ion-label position="stacked">Budget (heures)</ion-label>
           <ion-input v-model.number="form.budget_hours" type="number" />
         </ion-item>
-        <ion-item v-else>
+        <ion-item v-else lines="full">
           <ion-label position="stacked">Budget (montant, DT)</ion-label>
           <ion-input v-model.number="form.budget_amount" type="number" />
         </ion-item>
-        <ion-item>
+        <ion-item lines="none">
           <ion-label position="stacked">Adresse</ion-label>
-          <ion-input v-model="form.address" />
+          <ion-input v-model="form.address" placeholder="Rue, ville" />
         </ion-item>
 
-        <ion-button expand="block" class="ion-margin-top" @click="useMyLocation">
-          Utiliser ma position actuelle
+        <ion-button expand="block" fill="outline" class="ion-margin-top" @click="useMyLocation">
+          <ion-icon slot="start" :icon="locationOutline" />
+          {{ form.lat ? 'Position mise à jour' : 'Utiliser ma position actuelle' }}
         </ion-button>
-        <p v-if="form.lat" class="ion-text-center">Position: {{ form.lat.toFixed(4) }}, {{ form.lng.toFixed(4) }}</p>
+        <p v-if="form.lat" class="position-hint">Position : {{ form.lat.toFixed(4) }}, {{ form.lng!.toFixed(4) }}</p>
 
-        <ion-button expand="block" type="submit" :disabled="loading || !form.lat">
-          Publier
+        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading || !form.lat">
+          Publier la mission
         </ion-button>
       </form>
-
-      <ion-button expand="block" fill="clear" router-link="/missions/mine">
-        Mes missions
-      </ion-button>
     </ion-content>
+    <BottomTabBar />
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
-  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption,
+  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
+  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon,
 } from '@ionic/vue';
+import { locationOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
+import CategoryIcon from '@/components/CategoryIcon.vue';
+import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const categories = ref<ServiceCategory[]>([]);
 const loading = ref(false);
@@ -88,6 +89,8 @@ const form = ref({
   lat: null as number | null,
   lng: null as number | null,
 });
+
+const selectedCategory = computed(() => categories.value.find((c) => c.id === form.value.service_category_id));
 
 onMounted(async () => {
   const { data } = await categoryApi.listServiceCategories();
@@ -118,3 +121,23 @@ async function submit() {
   }
 }
 </script>
+
+<style scoped>
+.card {
+  background: var(--app-surface);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-md) var(--app-space-md) var(--app-space-lg);
+}
+
+.category-preview {
+  padding: 0 var(--app-space-md) var(--app-space-sm);
+}
+
+.position-hint {
+  text-align: center;
+  font-size: 13px;
+  color: var(--app-ink-soft);
+  margin: var(--app-space-sm) 0 0;
+}
+</style>

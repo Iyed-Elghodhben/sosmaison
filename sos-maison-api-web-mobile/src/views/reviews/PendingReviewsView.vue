@@ -4,28 +4,105 @@
       <ion-toolbar><ion-title>Avis à laisser</ion-title></ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
-      <p>
-        Vous devez laisser un avis pour chaque mission terminée avant de pouvoir
-        continuer à utiliser l'application.
-      </p>
-      <ion-list>
-        <ion-item v-for="m in reviewGate.pendingReviews" :key="m.id" button :router-link="`/missions/${m.id}/review`">
-          <ion-label>
+      <div class="notice">
+        <ion-icon :icon="starOutline" />
+        <p>
+          Vous devez laisser un avis pour chaque mission terminée avant de pouvoir
+          continuer à utiliser l'application.
+        </p>
+      </div>
+      <div class="mission-list">
+        <router-link v-for="m in reviewGate.pendingReviews" :key="m.id" :to="`/missions/${m.id}/review`" class="mission-card">
+          <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
+          <div class="mission-card-body">
             <h2>{{ m.service_category?.name }}</h2>
             <p>{{ m.description }}</p>
-          </ion-label>
-        </ion-item>
-      </ion-list>
+          </div>
+          <ion-icon :icon="chevronForwardOutline" class="chevron" />
+        </router-link>
+      </div>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
 import { onMounted } from 'vue';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel } from '@ionic/vue';
+import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonIcon } from '@ionic/vue';
+import { starOutline, chevronForwardOutline } from 'ionicons/icons';
 import { useReviewGateStore } from '@/stores/reviewGateStore';
+import CategoryIcon from '@/components/CategoryIcon.vue';
 
 const reviewGate = useReviewGateStore();
 
 onMounted(() => reviewGate.refresh());
 </script>
+
+<style scoped>
+.notice {
+  display: flex;
+  gap: var(--app-space-sm);
+  align-items: flex-start;
+  background: var(--status-assigned-bg);
+  color: var(--status-assigned-fg);
+  border-radius: var(--app-radius-md);
+  padding: var(--app-space-md);
+  margin-bottom: var(--app-space-lg);
+}
+
+.notice ion-icon {
+  font-size: 20px;
+  flex: none;
+  margin-top: 1px;
+}
+
+.notice p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.mission-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.mission-card {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-md);
+  background: var(--app-surface);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-md);
+  text-decoration: none;
+  color: inherit;
+}
+
+.mission-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.mission-card-body h2 {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+  margin: 0 0 2px;
+}
+
+.mission-card-body p {
+  font-size: 13px;
+  color: var(--app-ink-soft);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  color: var(--app-ink-soft);
+  flex: none;
+}
+</style>

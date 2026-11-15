@@ -2,7 +2,7 @@
 
 Live status for this project. Read this first in any new session instead of re-deriving scope from scratch. Working memory: `.claude/` (active-tasks.md = plan détaillé, memory.md = décisions, patterns.md = conventions code, worker-report.md = detailed proof-of-work for the last CTO review round). Project guide: `CLAUDE.md` (root).
 
-Last updated: 2026-11-15 (session: Phase 1 signed off round 3; Capacitor Android packaging started).
+Last updated: 2026-11-15 (session: mobile visual design system applied across every screen).
 
 ## Scope (Phase 1 — approved 2026-11-14)
 
@@ -26,6 +26,42 @@ Two-sided marketplace (artisans ↔ particuliers) for home-repair jobs. Architec
 - **Bug found and fixed**: `IonRouterOutlet` was crashing on every navigation (`navManager`/`viewStacks` injection not found) because the router was built with plain `vue-router`'s `createRouter` instead of `@ionic/vue-router`'s — Ionic Vue requires the latter for its internal navigation-stack wiring. Fixed in `src/router/index.ts:1`.
 - Notifications: minimal list view now wired (`src/views/notifications/NotificationsView.vue`, route `/notifications`, nav links from both role home screens) — the "known loose end" from the previous session is resolved. Round 2: its `load()`/`markRead()` now follow the same try/catch → `errorMessage` → `toastStore` pattern as every other view.
 - **Environment note, important**: `npm install` / `npm run dev` must run from a **native Windows shell** (`cmd`/PowerShell), not WSL — running them against the `/mnt/c`-mounted drive from WSL repeatedly caused `EACCES` errors and, once, installed a platform-mismatched native binary (`rolldown-vite`'s Linux binding missing because npm ran on Windows). WSL can still *drive* the already-running Windows dev server fine (via the WSL↔Windows vEthernet bridge IP, not `localhost`).
+
+## Status: Mobile visual design — real design system applied, replacing default Ionic styling
+
+Previously every screen was bare default Ionic Material (no brand color, no icons, no card
+structure) — a design-review gallery surfaced this plus two real layout bugs. This round
+built an actual design system and applied it to all 14 views.
+
+- **Design tokens** (`src/theme/variables.css`): teal-green primary (`#0e9f6e`) + mint-tinted
+  background (`#f3faf7`), amber secondary, per-mission-status color pairs (open/assigned/
+  in_progress/completed/reviewed/cancelled), per-category color pairs (plomberie/électricité/
+  jardinage/ménage/menuiserie), spacing/radius/shadow scale.
+- **New shared components** (`src/components/`): `CategoryIcon.vue` (icon+color chip per
+  service category, reusing the `icon` slug already seeded on `service_categories`),
+  `MissionStatusBadge.vue`, `EmptyState.vue` (icon + title + subtitle + optional CTA slot),
+  `BottomTabBar.vue` (role-aware: particulier gets Publier/Mes missions/Notifications/Profil,
+  artisan gets Missions/Mes devis/Notifications/Profil).
+- All 14 views restyled: card-based lists (mission/quote items show a category chip + status
+  badge), a star-based rating picker replacing the plain numeric `<ion-select>` on the review
+  screen, a chat-bubble layout for mission messaging, a full-width hero treatment for the
+  hourly timer, a branded login/register screen (app mark + name + tagline, icon-labeled role
+  segment), and a profile header card (avatar + name + rating/availability for artisans).
+- **Two pre-existing bugs fixed as part of this pass** (found via the earlier design-review
+  screenshots): the `/missions/post` toolbar title was clipped by nav buttons — fixed by
+  moving all cross-page navigation into the new bottom tab bar, so toolbars only ever hold a
+  title (+ back button on detail screens); and the profile screens' three actions each used a
+  different button style with no hierarchy — now one primary filled action per screen plus at
+  most one outline secondary.
+- **One new bug found and fixed while building the tab bar**: Ionic's `<ion-tab-bar>`/
+  `<ion-tab-button>` require an `<ion-tabs>` ancestor to inject `tabBarData` — used standalone
+  (our flat, non-nested routing), the component threw on mount and **silently swallowed every
+  tap**, so navigation never fired despite looking correct. Fixed by rebuilding `BottomTabBar.vue`
+  with plain `<ion-footer>` + real `<button>` elements styled to match, with no dependency on
+  `ion-tabs` internals — verified in-browser that tapping actually navigates.
+- Verified clean after every step: `npx vue-tsc --noEmit` → 0 errors, `npm run build`
+  (vue-tsc + vite build) → succeeds, and a dozen+ live screenshots taken off the running app
+  with 0 console errors on every screen checked.
 
 ## Status: Capacitor Android packaging — platform added, debug build succeeds
 

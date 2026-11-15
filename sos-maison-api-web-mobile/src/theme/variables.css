@@ -1,8 +1,86 @@
+/*
+ * SOSMaison design tokens.
+ * Palette: a confident teal-green (trust + "home fixed") on a mint-tinted
+ * neutral ground, with a warm amber secondary for assignment/decision
+ * moments (accepting a quote, confirming an amount). Status and category
+ * colors are separate custom tokens, not Ionic named colors, so badges and
+ * icon chips can use them without hijacking --ion-color-secondary/tertiary.
+ */
 :root {
-  --ion-color-primary: #2563eb;
-  --ion-color-primary-rgb: 37, 99, 235;
+  /* Ionic color overrides */
+  --ion-color-primary: #0e9f6e;
+  --ion-color-primary-rgb: 14, 159, 110;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #2056ce;
-  --ion-color-primary-tint: #3b72ec;
+  --ion-color-primary-shade: #0c8861;
+  --ion-color-primary-tint: #28ad80;
+
+  --ion-color-secondary: #d97706;
+  --ion-color-secondary-rgb: 217, 119, 6;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #bf6905;
+  --ion-color-secondary-tint: #dd851f;
+
+  --ion-color-danger: #dc2626;
+  --ion-color-danger-rgb: 220, 38, 38;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #c22121;
+  --ion-color-danger-tint: #e03c3c;
+
+  --ion-background-color: #f3faf7;
+  --ion-background-color-rgb: 243, 250, 247;
+  --ion-text-color: #152521;
+  --ion-text-color-rgb: 21, 37, 33;
+
+  --ion-toolbar-background: #ffffff;
+  --ion-item-background: #ffffff;
+
+  /* App tokens: surface + ink */
+  --app-surface: #ffffff;
+  --app-ink: #152521;
+  --app-ink-soft: #5c6b66;
+  --app-line: #dceae3;
+
+  /* App tokens: spacing + shape */
+  --app-space-xs: 4px;
+  --app-space-sm: 8px;
+  --app-space-md: 16px;
+  --app-space-lg: 24px;
+  --app-space-xl: 32px;
+  --app-radius-sm: 10px;
+  --app-radius-md: 14px;
+  --app-radius-lg: 20px;
+  --app-shadow-card: 0 1px 2px rgba(21, 37, 33, 0.04), 0 8px 20px -10px rgba(21, 37, 33, 0.18);
+
+  /* Mission status palette (bg/fg pairs) */
+  --status-open-bg: #eaf1fe;
+  --status-open-fg: #2563eb;
+  --status-assigned-bg: #fef3e0;
+  --status-assigned-fg: #d97706;
+  --status-accepted-bg: #e6f6fd;
+  --status-accepted-fg: #0284c7;
+  --status-in_progress-bg: #e3f7ef;
+  --status-in_progress-fg: #0c8861;
+  --status-pending_completion-bg: #fef3e0;
+  --status-pending_completion-fg: #d97706;
+  --status-completed-bg: #e8f8ec;
+  --status-completed-fg: #16a34a;
+  --status-reviewed-bg: #f1f2f4;
+  --status-reviewed-fg: #6b7280;
+  --status-cancelled-bg: #fdeaea;
+  --status-cancelled-fg: #dc2626;
+
+  /* Service category palette (bg/fg pairs), keyed by slug */
+  --category-plomberie-bg: #e8effd;
+  --category-plomberie-fg: #2563eb;
+  --category-electricite-bg: #fdf1e1;
+  --category-electricite-fg: #d97706;
+  --category-jardinage-bg: #e8f8ec;
+  --category-jardinage-fg: #16a34a;
+  --category-menage-bg: #f1e9fd;
+  --category-menage-fg: #7c3aed;
+  --category-menuiserie-bg: #fbeee0;
+  --category-menuiserie-fg: #b45309;
 }

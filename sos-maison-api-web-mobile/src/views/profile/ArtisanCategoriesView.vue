@@ -1,16 +1,28 @@
 <template>
   <ion-page>
     <ion-header>
-      <ion-toolbar><ion-title>Mes domaines d'activité</ion-title></ion-toolbar>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button default-href="/profile/artisan" /></ion-buttons>
+        <ion-title>Mes domaines d'activité</ion-title>
+      </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
-      <ion-list>
-        <ion-item v-for="cat in categories" :key="cat.id">
-          <ion-checkbox :checked="selected.includes(cat.id)" @ionChange="toggle(cat.id)">
-            {{ cat.name }}
-          </ion-checkbox>
-        </ion-item>
-      </ion-list>
+      <p class="hint">Sélectionnez tous les domaines dans lesquels vous intervenez.</p>
+      <div class="category-grid">
+        <button
+          v-for="cat in categories"
+          :key="cat.id"
+          type="button"
+          class="category-tile"
+          :class="{ 'category-tile--active': selected.includes(cat.id) }"
+          :style="tileStyle(cat)"
+          @click="toggle(cat.id)"
+        >
+          <CategoryIcon :slug="cat.slug" :icon="cat.icon" />
+          <span>{{ cat.name }}</span>
+          <ion-icon v-if="selected.includes(cat.id)" class="category-tile-check" :icon="checkmarkCircle" />
+        </button>
+      </div>
       <ion-button expand="block" class="ion-margin-top" @click="save" :disabled="loading">
         Enregistrer
       </ion-button>
@@ -20,12 +32,14 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonCheckbox, IonButton } from '@ionic/vue';
+import { IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonButton, IonIcon } from '@ionic/vue';
+import { checkmarkCircle } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
+import CategoryIcon from '@/components/CategoryIcon.vue';
 
 const categories = ref<ServiceCategory[]>([]);
 const selected = ref<number[]>([]);
@@ -47,6 +61,10 @@ function toggle(id: number) {
   else selected.value.push(id);
 }
 
+function tileStyle(cat: ServiceCategory) {
+  return { '--tile-fg': `var(--category-${cat.slug}-fg, var(--ion-color-primary))` };
+}
+
 async function save() {
   loading.value = true;
   try {
@@ -59,3 +77,46 @@ async function save() {
   }
 }
 </script>
+
+<style scoped>
+.hint {
+  font-size: 13.5px;
+  color: var(--app-ink-soft);
+  margin: 0 0 var(--app-space-md);
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--app-space-sm);
+}
+
+.category-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--app-space-sm);
+  background: var(--app-surface);
+  border: 2px solid var(--app-line);
+  border-radius: var(--app-radius-md);
+  padding: var(--app-space-md);
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--app-ink);
+}
+
+.category-tile--active {
+  border-color: var(--tile-fg);
+}
+
+.category-tile-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  color: var(--tile-fg);
+  font-size: 18px;
+}
+</style>

@@ -1,32 +1,37 @@
 <template>
   <ion-page>
     <ion-header>
-      <ion-toolbar><ion-title>Créer un compte</ion-title></ion-toolbar>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button default-href="/login" /></ion-buttons>
+        <ion-title>Créer un compte</ion-title>
+      </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
-      <form @submit.prevent="submit">
-        <ion-segment v-model="role">
-          <ion-segment-button value="particulier">
-            <ion-label>Particulier</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="artisan">
-            <ion-label>Artisan</ion-label>
-          </ion-segment-button>
-        </ion-segment>
+      <ion-segment v-model="role" class="role-segment">
+        <ion-segment-button value="particulier">
+          <ion-icon :icon="personOutline" />
+          <ion-label>Particulier</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="artisan">
+          <ion-icon :icon="hammerOutline" />
+          <ion-label>Artisan</ion-label>
+        </ion-segment-button>
+      </ion-segment>
 
-        <ion-item>
+      <form class="card" @submit.prevent="submit">
+        <ion-item lines="full">
           <ion-label position="stacked">Nom</ion-label>
           <ion-input v-model="name" required />
         </ion-item>
-        <ion-item>
+        <ion-item lines="full">
           <ion-label position="stacked">Téléphone</ion-label>
           <ion-input v-model="phone" />
         </ion-item>
-        <ion-item>
+        <ion-item lines="full">
           <ion-label position="stacked">Email</ion-label>
           <ion-input v-model="email" type="email" required />
         </ion-item>
-        <ion-item>
+        <ion-item lines="none">
           <ion-label position="stacked">Mot de passe</ion-label>
           <ion-input v-model="password" type="password" required />
         </ion-item>
@@ -46,9 +51,10 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
-  IonItem, IonLabel, IonInput, IonButton, IonSegment, IonSegmentButton,
+  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
+  IonItem, IonLabel, IonInput, IonButton, IonSegment, IonSegmentButton, IonIcon,
 } from '@ionic/vue';
+import { personOutline, hammerOutline } from 'ionicons/icons';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
@@ -75,3 +81,16 @@ async function submit() {
   }
 }
 </script>
+
+<style scoped>
+.role-segment {
+  margin-bottom: var(--app-space-md);
+}
+
+.card {
+  background: var(--app-surface);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-md) var(--app-space-md) var(--app-space-lg);
+}
+</style>
