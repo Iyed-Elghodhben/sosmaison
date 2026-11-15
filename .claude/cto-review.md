@@ -61,3 +61,22 @@ test files make real assertions (state transitions, radius coords, final_amount)
 
 ### Out of scope this round (unchanged)
 Capacitor packaging (next after this), pre-mission messaging decision, anything Phase 2.
+
+---
+
+## Review round 3 — 2026-11-14 — VERDICT ON ROUND 2: ✅ APPROVED — PHASE 1 SIGNED OFF
+
+CTO verification (independent): NotificationsView now follows patterns.md §4 (try/catch →
+errorMessage → toastStore) — read and confirmed; `.playwright-mcp/` gone; git repo checked
+directly — 188 tracked files, working tree clean, and `git check-ignore` confirmed on the real
+paths that `.env` (both apps), `database.sqlite`, `vendor/`, `node_modules/`, `storage/logs/`
+and `.phpunit.result.cache` are all excluded (the root .gitignore's slash-anchored patterns are
+backstopped by Laravel's own `sos-maison-api/.gitignore`). Final `vue-tsc --noEmit` rerun: 0 errors.
+Backend untouched this round; the 16/16 suite from the round-1 re-review stands.
+
+**Phase 1 is signed off.** No open defects. Next round will be assigned when the user picks
+the next objective (likely Capacitor Android packaging; open decisions: pre-mission messaging
+Phase 1.5-vs-2, in-app-only vs push notifications).
+
+Note for the user (not the worker): commits are authored as root@DESKTOP-AKGC4T9 — set
+`git config --global user.name/email` for proper attribution going forward.
