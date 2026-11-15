@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SOSMaison</string>
+    <string name="title_activity_main">SOSMaison</string>
+    <string name="package_name">com.sosmaison.app</string>
+    <string name="custom_url_scheme">com.sosmaison.app</string>
+</resources>
