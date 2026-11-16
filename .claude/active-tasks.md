@@ -82,9 +82,16 @@
 - [x] **Largeur plafonnée sur viewport large** : `ion-app` capé à 480px centré au-delà de 560px de large (navigateur desktop/tablette uniquement — no-op sur l'app Android, toujours en largeur téléphone) ; corrige l'espacement aberrant de la bottom tab bar observé en navigateur desktop large.
 - [x] Vérifié : `vue-tsc --noEmit` 0 erreur, `npm run build` réussit, `php artisan test` 18/18 vert, parcours switch-role testé en navigateur (particulier→artisan→particulier, bonnes redirections et bons onglets), APK rebuild + réinstallé sur le device réel.
 
+#### Portfolio multi-photo par projet (session 2026-11-16, suite)
+- [x] Restructuré en modèle projet-centrique : `portfolio_projects` (légende) hasMany `portfolio_items` (juste la photo). `POST /profile/artisan/portfolio` accepte désormais `photos[]` (jusqu'à 10) + une légende commune. Suppression d'un projet entier (`DELETE /portfolio/{id}`) ou d'une seule photo (`DELETE /portfolio/items/{id}`).
+- [x] UI artisan (`ArtisanProfileView.vue`) : sélection multiple de fichiers (`<input type="file" multiple>`), affichage groupé par projet avec légende + grille de photos + bouton supprimer par photo + bouton supprimer le projet entier.
+- [x] Profil public (`ArtisanPublicProfileView.vue`) : "Réalisations" affiche maintenant chaque projet avec sa légende et toutes ses photos groupées.
+- [x] Vérifié : `php artisan test` 25/25 vert, `vue-tsc --noEmit` 0 erreur, upload de 2 photos + légende testé en navigateur, suppression du projet entier ET suppression d'une seule photo testées séparément, APK rebuild + réinstallé sur le device réel.
+- Note : les anciennes entrées une-photo-une-légende n'ont pas été migrées en place (recréées à neuf) — aucune donnée de prod n'existe encore, acceptable.
+
 ### 🔄 EN ATTENTE
 
-- [ ] **Demande utilisateur, pas encore commencée** : permettre à l'artisan d'uploader plusieurs photos pour un même projet/chantier (actuellement : une photo = une entrée de portfolio avec sa propre légende ; il faut regrouper plusieurs photos sous une même entrée "projet" avec une légende commune). Implique : soit une table `portfolio_projects` (1-N vers `portfolio_items`) soit un `project_id`/groupe nullable sur `portfolio_items` existant + UI de sélection multiple de fichiers (`<input type="file" multiple>`) côté `ArtisanProfileView.vue`, et affichage en groupe sur `ArtisanPublicProfileView.vue`.
+(aucun point bloquant actuellement)
 - [ ] **Fixed-price flow** : l'utilisateur termine manuellement la fin du parcours forfait dans son propre navigateur (artisan accept → submit-amount → particulier confirm-amount → avis) — couvert indépendamment par `MissionFixedPriceFlowTest.php`, donc pas un trou de test, juste un trou de clic-navigateur-par-moi
 
 ### 📋 PROCHAINES PRIORITÉS (Phase 1, pas Phase 2)
