@@ -7,13 +7,13 @@ use Illuminate\Support\Facades\Storage;
 
 class PortfolioItem extends Model
 {
-    protected $fillable = ['artisan_profile_id', 'image_path', 'caption'];
+    protected $fillable = ['portfolio_project_id', 'image_path'];
 
     protected $appends = ['image_url'];
 
-    public function artisanProfile()
+    public function project()
     {
-        return $this->belongsTo(ArtisanProfile::class);
+        return $this->belongsTo(PortfolioProject::class, 'portfolio_project_id');
     }
 
     public function getImageUrlAttribute(): string

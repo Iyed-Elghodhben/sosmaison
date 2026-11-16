@@ -2,10 +2,17 @@ import ApiService from '../services/ApiService';
 
 export interface PortfolioItem {
   id: number;
-  artisan_profile_id: number;
+  portfolio_project_id: number;
   image_path: string;
   image_url: string;
+  created_at: string;
+}
+
+export interface PortfolioProject {
+  id: number;
+  artisan_profile_id: number;
   caption: string | null;
+  items: PortfolioItem[];
   created_at: string;
 }
 
@@ -27,7 +34,7 @@ export interface ArtisanProfile {
   rating_avg: number;
   rating_count: number;
   categories?: { id: number; name: string; slug: string }[];
-  portfolio_items?: PortfolioItem[];
+  portfolio_projects?: PortfolioProject[];
 }
 
 export interface ParticulierProfile {
@@ -48,14 +55,15 @@ export const updateParticulierProfile = (payload: Partial<ParticulierProfile>) =
 
 export const getPublicArtisan = (id: number) => ApiService.get(`/artisans/${id}`);
 
-export const addPortfolioItem = (photo: File, caption?: string) => {
+export const addPortfolioProject = (photos: File[], caption?: string) => {
   const form = new FormData();
-  form.append('photo', photo);
+  photos.forEach((photo) => form.append('photos[]', photo));
   if (caption) form.append('caption', caption);
-  return ApiService.post<PortfolioItem>('/profile/artisan/portfolio', form);
+  return ApiService.post<PortfolioProject>('/profile/artisan/portfolio', form);
 };
 
-export const deletePortfolioItem = (id: number) => ApiService.delete(`/profile/artisan/portfolio/${id}`);
+export const deletePortfolioProject = (id: number) => ApiService.delete(`/profile/artisan/portfolio/${id}`);
+export const deletePortfolioItem = (id: number) => ApiService.delete(`/profile/artisan/portfolio/items/${id}`);
 
 export interface NearbyArtisan extends ArtisanProfile {
   user: { id: number; name: string };

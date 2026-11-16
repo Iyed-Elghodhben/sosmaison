@@ -92,26 +92,33 @@
 
       <div class="card">
         <h3 class="portfolio-title">Mon portfolio</h3>
-        <p class="hint">Partagez des photos de vos réalisations pour rassurer les particuliers.</p>
+        <p class="hint">Partagez les photos d'un chantier (avant/après, étapes...) pour rassurer les particuliers.</p>
 
-        <div v-if="profile?.portfolio_items?.length" class="portfolio-grid">
-          <div v-for="item in profile.portfolio_items" :key="item.id" class="portfolio-tile">
-            <img :src="item.image_url" :alt="item.caption || 'Réalisation'" />
-            <button type="button" class="portfolio-remove" @click="removePortfolioItem(item.id)">
-              <ion-icon :icon="closeCircle" />
+        <div v-for="project in profile?.portfolio_projects" :key="project.id" class="portfolio-project">
+          <div class="portfolio-project-head">
+            <p v-if="project.caption" class="portfolio-project-caption">{{ project.caption }}</p>
+            <button type="button" class="portfolio-project-remove" @click="removeProject(project.id)">
+              <ion-icon :icon="trashOutline" />
             </button>
-            <p v-if="item.caption" class="portfolio-caption">{{ item.caption }}</p>
+          </div>
+          <div class="portfolio-grid">
+            <div v-for="item in project.items" :key="item.id" class="portfolio-tile">
+              <img :src="item.image_url" alt="Réalisation" />
+              <button type="button" class="portfolio-remove" @click="removeItem(project.id, item.id)">
+                <ion-icon :icon="closeCircle" />
+              </button>
+            </div>
           </div>
         </div>
 
         <ion-item lines="full">
-          <ion-label position="stacked">Légende (optionnel)</ion-label>
+          <ion-label position="stacked">Légende du chantier (optionnel)</ion-label>
           <ion-input v-model="newCaption" placeholder="Ex : Rénovation salle de bain" />
         </ion-item>
-        <input ref="fileInput" type="file" accept="image/*" class="hidden-file-input" @change="onFileSelected" />
-        <ion-button expand="block" fill="outline" class="ion-margin-top" :disabled="uploadingPhoto" @click="fileInput?.click()">
+        <input ref="fileInput" type="file" accept="image/*" multiple class="hidden-file-input" @change="onFilesSelected" />
+        <ion-button expand="block" fill="outline" class="ion-margin-top" :disabled="uploadingProject" @click="fileInput?.click()">
           <ion-icon slot="start" :icon="cameraOutline" />
-          Ajouter une photo
+          Ajouter des photos
         </ion-button>
       </div>
     </ion-content>
@@ -125,7 +132,7 @@ import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
   IonItem, IonLabel, IonInput, IonButton, IonSelect, IonSelectOption, IonIcon,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, cameraOutline, closeCircle } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, cameraOutline, closeCircle, trashOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ArtisanProfile } from '@/core/apis/profile.apis';
@@ -144,7 +151,7 @@ const AVAILABILITY_LABELS: Record<string, string> = {
 const profile = ref<ArtisanProfile | null>(null);
 const loading = ref(false);
 const switching = ref(false);
-const uploadingPhoto = ref(false);
+const uploadingProject = ref(false);
 const newCaption = ref('');
 const fileInput = ref<HTMLInputElement>();
 const auth = useAuthStore();
@@ -179,29 +186,40 @@ async function save() {
   }
 }
 
-async function onFileSelected(event: Event) {
+async function onFilesSelected(event: Event) {
   const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
+  const files = input.files ? Array.from(input.files) : [];
+  if (!files.length) return;
 
-  uploadingPhoto.value = true;
+  uploadingProject.value = true;
   try {
-    const { data } = await profileApi.addPortfolioItem(file, newCaption.value || undefined);
-    profile.value!.portfolio_items = [data.data!, ...(profile.value!.portfolio_items ?? [])];
+    const { data } = await profileApi.addPortfolioProject(files, newCaption.value || undefined);
+    profile.value!.portfolio_projects = [data.data!, ...(profile.value!.portfolio_projects ?? [])];
     newCaption.value = '';
-    toast.show('Photo ajoutée.');
+    toast.show(files.length > 1 ? 'Photos ajoutées.' : 'Photo ajoutée.');
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   } finally {
-    uploadingPhoto.value = false;
+    uploadingProject.value = false;
     input.value = '';
   }
 }
 
-async function removePortfolioItem(id: number) {
+async function removeProject(projectId: number) {
   try {
-    await profileApi.deletePortfolioItem(id);
-    profile.value!.portfolio_items = profile.value!.portfolio_items?.filter((i) => i.id !== id) ?? [];
+    await profileApi.deletePortfolioProject(projectId);
+    profile.value!.portfolio_projects = profile.value!.portfolio_projects?.filter((p) => p.id !== projectId) ?? [];
+    toast.show('Projet supprimé.');
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function removeItem(projectId: number, itemId: number) {
+  try {
+    await profileApi.deletePortfolioItem(itemId);
+    const project = profile.value!.portfolio_projects?.find((p) => p.id === projectId);
+    if (project) project.items = project.items.filter((i) => i.id !== itemId);
     toast.show('Photo supprimée.');
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
@@ -343,11 +361,43 @@ async function logout() {
   margin: 0 0 var(--app-space-md);
 }
 
+.portfolio-project {
+  margin-bottom: var(--app-space-md);
+  padding-bottom: var(--app-space-md);
+  border-bottom: 1px solid var(--app-line);
+}
+
+.portfolio-project-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-sm);
+  margin-bottom: var(--app-space-sm);
+}
+
+.portfolio-project-caption {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+  margin: 0;
+}
+
+.portfolio-project-remove {
+  background: none;
+  border: none;
+  padding: 4px;
+  color: var(--app-ink-soft);
+  flex: none;
+}
+
+.portfolio-project-remove ion-icon {
+  font-size: 17px;
+}
+
 .portfolio-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--app-space-sm);
-  margin-bottom: var(--app-space-md);
 }
 
 .portfolio-tile {
@@ -380,15 +430,6 @@ async function logout() {
 .portfolio-remove ion-icon {
   color: #ffffff;
   font-size: 16px;
-}
-
-.portfolio-caption {
-  font-size: 11px;
-  color: var(--app-ink-soft);
-  margin: 4px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .hidden-file-input {

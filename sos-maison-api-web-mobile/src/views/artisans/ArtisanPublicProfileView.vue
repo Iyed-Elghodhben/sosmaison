@@ -43,12 +43,14 @@
         </div>
       </div>
 
-      <div v-if="artisan.artisan_profile?.portfolio_items?.length" class="card">
+      <div v-if="artisan.artisan_profile?.portfolio_projects?.length" class="card">
         <h3 class="section-title">Réalisations</h3>
-        <div class="portfolio-grid">
-          <div v-for="item in artisan.artisan_profile.portfolio_items" :key="item.id" class="portfolio-tile">
-            <img :src="item.image_url" :alt="item.caption || 'Réalisation'" />
-            <p v-if="item.caption" class="portfolio-caption">{{ item.caption }}</p>
+        <div v-for="project in artisan.artisan_profile.portfolio_projects" :key="project.id" class="portfolio-project">
+          <p v-if="project.caption" class="portfolio-project-caption">{{ project.caption }}</p>
+          <div class="portfolio-grid">
+            <div v-for="item in project.items" :key="item.id" class="portfolio-tile">
+              <img :src="item.image_url" alt="Réalisation" />
+            </div>
           </div>
         </div>
       </div>
@@ -207,6 +209,21 @@ onMounted(async () => {
   margin: 0 0 var(--app-space-sm);
 }
 
+.portfolio-project {
+  margin-bottom: var(--app-space-md);
+}
+
+.portfolio-project:last-child {
+  margin-bottom: 0;
+}
+
+.portfolio-project-caption {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-ink);
+  margin: 0 0 var(--app-space-sm);
+}
+
 .portfolio-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -219,15 +236,6 @@ onMounted(async () => {
   object-fit: cover;
   border-radius: var(--app-radius-sm);
   background: var(--app-line);
-}
-
-.portfolio-caption {
-  font-size: 11px;
-  color: var(--app-ink-soft);
-  margin: 4px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .mission-list {

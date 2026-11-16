@@ -4,7 +4,7 @@ namespace App\Modules\Common\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class StorePortfolioItemRequest extends FormRequest
+class StorePortfolioProjectRequest extends FormRequest
 {
     public function authorize()
     {
@@ -14,7 +14,8 @@ class StorePortfolioItemRequest extends FormRequest
     public function rules()
     {
         return [
-            'photo' => ['required', 'image', 'max:8192'],
+            'photos' => ['required', 'array', 'min:1', 'max:10'],
+            'photos.*' => ['image', 'max:8192'],
             'caption' => ['nullable', 'string', 'max:255'],
         ];
     }

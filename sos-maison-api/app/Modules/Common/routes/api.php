@@ -29,7 +29,8 @@ Route::prefix('api/v1')->group(function () {
             Route::get('categories', [ArtisanProfileController::class, 'categories']);
             Route::put('categories', [ArtisanProfileController::class, 'setCategories']);
             Route::post('portfolio', [PortfolioController::class, 'store']);
-            Route::delete('portfolio/{id}', [PortfolioController::class, 'destroy']);
+            Route::delete('portfolio/items/{id}', [PortfolioController::class, 'destroyItem']);
+            Route::delete('portfolio/{id}', [PortfolioController::class, 'destroyProject']);
         });
 
         Route::middleware('role:particulier')->prefix('profile/particulier')->group(function () {

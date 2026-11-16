@@ -27,8 +27,8 @@ class ArtisanProfile extends Model
         );
     }
 
-    public function portfolioItems()
+    public function portfolioProjects()
     {
-        return $this->hasMany(PortfolioItem::class)->latest();
+        return $this->hasMany(PortfolioProject::class)->latest();
     }
 }
