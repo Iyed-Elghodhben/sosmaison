@@ -19,6 +19,12 @@
         </div>
       </div>
 
+      <button type="button" class="role-switch-pill" :disabled="switching" @click="confirmSwitchRole">
+        <ion-icon :icon="buildOutline" />
+        Passer en mode artisan
+        <ion-icon class="role-switch-pill-chevron" :icon="swapHorizontalOutline" />
+      </button>
+
       <form v-if="profile" class="card" @submit.prevent="save">
         <ion-item lines="full">
           <ion-label position="stacked">Nom de l'entreprise (optionnel)</ion-label>
@@ -36,11 +42,6 @@
           Enregistrer
         </ion-button>
       </form>
-
-      <ion-button expand="block" fill="outline" :disabled="switching" @click="confirmSwitchRole">
-        <ion-icon slot="start" :icon="buildOutline" />
-        Devenir artisan
-      </ion-button>
     </ion-content>
     <BottomTabBar />
   </ion-page>
@@ -53,7 +54,7 @@ import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
   IonItem, IonLabel, IonInput, IonButton, IonIcon, alertController,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline, buildOutline } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline, buildOutline, swapHorizontalOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ParticulierProfile } from '@/core/apis/profile.apis';
 import { useAuthStore } from '@/stores/auth';
@@ -152,6 +153,33 @@ async function logout() {
   font-size: 13px;
   color: var(--app-ink-soft);
   margin: 0;
+}
+
+.role-switch-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  width: 100%;
+  background: var(--status-assigned-bg);
+  color: var(--status-assigned-fg);
+  border: none;
+  border-radius: 999px;
+  padding: 11px var(--app-space-md);
+  margin-bottom: var(--app-space-md);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.role-switch-pill ion-icon:first-child {
+  font-size: 18px;
+  flex: none;
+}
+
+.role-switch-pill-chevron {
+  margin-left: auto;
+  font-size: 16px;
+  opacity: 0.7;
 }
 
 .card {

@@ -26,6 +26,17 @@
         </span>
       </div>
 
+      <div class="quick-actions">
+        <router-link to="/profile/artisan/categories" class="quick-action-pill">
+          <ion-icon :icon="pricetagOutline" />
+          Mes domaines d'activité
+        </router-link>
+        <button type="button" class="quick-action-pill quick-action-pill--switch" :disabled="switching" @click="confirmSwitchRole">
+          <ion-icon :icon="personOutline" />
+          Passer en mode particulier
+        </button>
+      </div>
+
       <form v-if="profile" class="card" @submit.prevent="save">
         <ion-item lines="full">
           <ion-label position="stacked">Nom de l'entreprise</ion-label>
@@ -79,16 +90,6 @@
 
         <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading">Enregistrer</ion-button>
       </form>
-
-      <ion-button expand="block" fill="outline" router-link="/profile/artisan/categories">
-        <ion-icon slot="start" :icon="pricetagOutline" />
-        Gérer mes catégories
-      </ion-button>
-
-      <ion-button expand="block" fill="outline" :disabled="switching" @click="confirmSwitchRole">
-        <ion-icon slot="start" :icon="personOutline" />
-        Devenir particulier
-      </ion-button>
     </ion-content>
     <BottomTabBar />
   </ion-page>
@@ -248,6 +249,40 @@ async function logout() {
 .availability-chip--available { background: var(--status-completed-bg); color: var(--status-completed-fg); }
 .availability-chip--busy { background: var(--status-assigned-bg); color: var(--status-assigned-fg); }
 .availability-chip--offline { background: var(--status-reviewed-bg); color: var(--status-reviewed-fg); }
+
+.quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+  margin-bottom: var(--app-space-md);
+}
+
+.quick-action-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  width: 100%;
+  background: var(--app-surface);
+  color: var(--ion-color-primary);
+  border: 1px solid var(--app-line);
+  border-radius: 999px;
+  padding: 11px var(--app-space-md);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.quick-action-pill ion-icon {
+  font-size: 18px;
+  flex: none;
+}
+
+.quick-action-pill--switch {
+  background: var(--status-assigned-bg);
+  color: var(--status-assigned-fg);
+  border: none;
+}
 
 .card {
   background: var(--app-surface);
