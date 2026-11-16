@@ -2,7 +2,7 @@
 
 Live status for this project. Read this first in any new session instead of re-deriving scope from scratch. Working memory: `.claude/` (active-tasks.md = plan détaillé, memory.md = décisions, patterns.md = conventions code, worker-report.md = detailed proof-of-work for the last CTO review round). Project guide: `CLAUDE.md` (root).
 
-Last updated: 2026-11-16 (session: cleartext-traffic bug fix on real device + particulier↔artisan role switch + header/nav cleanup).
+Last updated: 2026-11-16 (session: cleartext-traffic + white-screen bug fixes on real device, particulier↔artisan role switch redesigned as a header pill, artisan browse-by-category/distance, artisan portfolio photos + completed-work history).
 
 ## Scope (Phase 1 — approved 2026-11-14)
 
@@ -93,10 +93,20 @@ built an actual design system and applied it to all 14 views.
 - **Capped app width on wide viewports**: `ion-app` is capped to a centered 480px column above a 560px viewport — fixes the bottom tab bar's icons spreading apart absurdly when viewed in a desktop browser; no-op on the Android app itself (always phone-width).
 - Verified: `vue-tsc --noEmit` 0 errors, `npm run build` succeeds, `php artisan test` 18/18 green, role-switch flow click-tested in-browser (particulier→artisan→particulier, correct redirects and correct tab set each time), APK rebuilt and reinstalled on the real device.
 
+## Status: White-screen fix, role switch as header pill, artisan browse, artisan portfolio (session 2026-11-16, continued)
+
+- **Real bug found and fixed**: the app could get permanently stuck on a blank white screen on boot if the stored JWT was expired/invalidated. Cause: the router's mandatory review-gate check (`reviewGateStore.refresh()`) had no error handling in the `beforeEach` guard; a 401 there threw uncaught, `router.isReady()` never resolved, and `app.mount('#app')` in `main.ts` was never reached. Fixed by catching the failure, purging the stale session, and redirecting to `/login`; also swapped `router.isReady().then()` for `.finally()` in `main.ts` as a second line of defense against the same failure mode.
+- **Role switch restyled** (user wanted something "like iberis-hr-mobile"): replaced the content-area pill + confirm dialog with a compact header pill (`ion-button color="primary"`, modeled on iberis-hr-mobile's `ViewToggleButton`), labeled with the mode you'd switch *to*, no confirmation step — one tap.
+- **Artisan browsing by category/distance** (new particulier capability): new "Artisans" bottom-tab → category grid → list of nearby artisans sorted by distance, with a 5–100km radius slider. New `GET /api/v1/artisans` (`ArtisanProfileService::browse`); the Haversine distance formula was extracted out of `MissionService` into a shared `Common\Support\Geo` helper used by both.
+- **Artisan portfolio + completed-work history** (explicit user request, a deliberate scoped exception to the Phase 2 "no photo upload" rule — same pattern as the earlier manual map picker): artisans can upload photos with a caption to a new `portfolio_items` table (local `storage/app/public` disk, `php artisan storage:link` run); the public artisan profile (`/artisans/{id}`, new view) shows those photos plus an auto-generated list of the artisan's completed missions (`MissionService::completedByArtisan`). The `showPublic` response is now `{ user, completed_missions }` (was a bare user object before — updated `ReviewGateTest` accordingly).
+- Dev-only fix: `APP_URL` was `http://localhost` (no port) in `.env`/`.env.example`, producing broken portfolio image URLs; corrected to `http://127.0.0.1:8787` to match the actual dev backend address.
+- Verified: `vue-tsc --noEmit` 0 errors, `npm run build` succeeds, `php artisan test` 23/23 green, full flow click-tested in-browser (role switch, artisan browse + distance search, portfolio photo upload/delete, public profile rendering with a real uploaded image), APK rebuilt and reinstalled on the real device after each change.
+
 ## Status: Web (`sos-maison-api-web`) — deferred to Phase 2 (deliberate, not forgotten)
 
 ## Gaps vs `description du projet.docx` (audited 2026-11-14, still accurate)
-Everything in the doc is either implemented (Phase 1 core loop, artisan availability/rate/radius/categories) or deliberately Phase 2 (FB login, map, push, WhatsApp, SMS, review photos). One judgment call still open: pre-mission messaging (doc says particulier can message an artisan before any mission exists) — not yet decided for Phase 1 vs 1.5.
+Everything in the doc is either implemented (Phase 1 core loop, artisan availability/rate/radius/categories) or deliberately Phase 2 (FB login, map, push, WhatsApp, SMS). One judgment call still open: pre-mission messaging (doc says particulier can message an artisan before any mission exists) — not yet decided for Phase 1 vs 1.5.
+Note: "review photos" is no longer fully deferred — an artisan *portfolio* photo upload was added 2026-11-16 as a scoped exception (see above), same pattern as the earlier manual map picker. Photos attached directly to a *review* itself are still not implemented.
 
 ## Environment notes for whoever resumes this
 - Backend: `php artisan serve --port=8787` from `/mnt/c/wamp64/www/Sosmaison/sos-maison-api` (SQLite dev DB). `php artisan test` for the suite.

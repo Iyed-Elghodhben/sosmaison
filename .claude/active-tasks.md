@@ -1,6 +1,17 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
-## État actuel : Design system mobile appliqué sur les 14 vues. Testé sur device Android réel (Infinix X6525, sans crash). Login/Register repensés + sélecteur de position manuel sur carte (Leaflet) ajoutés. Bug réseau cleartext corrigé (network_security_config), switch de rôle particulier↔artisan ajouté, headers plats supprimés sur les écrans racine des onglets, app plafonnée en largeur sur viewport large.
+## État actuel : Design system mobile appliqué sur les 14 vues + 3 nouvelles (artisans/). Testé sur device Android réel (Infinix X6525, sans crash). Login/Register repensés + sélecteur de position manuel sur carte (Leaflet) ajoutés. Bug réseau cleartext corrigé (network_security_config), bug white-screen sur token expiré corrigé, switch de rôle particulier↔artisan en pill header (style iberis-hr-mobile), recherche d'artisans par catégorie/distance ajoutée, portfolio photo artisan (upload local) + historique missions terminées ajoutés sur le profil public.
+
+#### Recherche d'artisans + portfolio + switch de rôle en pill header (session 2026-11-16, suite)
+- [x] **Bug trouvé+corrigé (réel)** : login/register cassaient sur device réel — Android bloque le trafic HTTP en clair par défaut (targetSdkVersion 35), pas de `network_security_config.xml` dans le projet. Corrigé (cleartext autorisé pour 127.0.0.1/localhost/10.0.2.2 uniquement).
+- [x] **Bug trouvé+corrigé (réel)** : écran blanc permanent au démarrage si le token stocké est expiré/invalide — `reviewGateStore.refresh()` dans le guard de route n'avait aucun try/catch, l'erreur 401 non interceptée empêchait `router.isReady()` de se résoudre, donc `app.mount()` n'était jamais appelé. Corrigé (catch → purge l'auth → redirige vers /login) + `router.isReady().finally()` au lieu de `.then()` en filet de sécurité.
+- [x] **Switch de rôle particulier↔artisan** : `POST /auth/switch-role` (crée le profil manquant en lazy, réémet le JWT). UI repensée en pill compacte dans le header (`color="primary"`, inspirée du `ViewToggleButton` d'iberis-hr-mobile) — plus de dialogue de confirmation, bascule en un tap.
+- [x] **Recherche d'artisans par catégorie/distance** : nouvel onglet "Artisans" (particulier) → grille de catégories → liste d'artisans triés par distance avec rayon ajustable (slider 5–100km). Nouvel endpoint `GET /api/v1/artisans` (`ArtisanProfileService::browse`), formule Haversine extraite dans `Common\Support\Geo` (partagée avec `MissionService`).
+- [x] **Profil public artisan** (`/artisans/{id}`, nouvelle vue) : affiche catégories, tarif, position, **portfolio photo** (upload local, `storage/app/public/portfolio`, `php artisan storage:link` fait) et **missions terminées** (auto, via `MissionService::completedByArtisan`). Réponse restructurée en `{user, completed_missions}`.
+- [x] **Portfolio artisan** : upload/suppression de photos avec légende depuis le profil artisan (`role:artisan` uniquement), `POST/DELETE /api/v1/profile/artisan/portfolio`. Table `portfolio_items`.
+- [x] **Nettoyage header/nav** : suppression des `ion-header` plats sur les écrans racines des onglets (titre in-content à la place), app plafonnée à 480px sur viewport large (desktop/tablette — no-op sur l'app Android).
+- [x] Vérifié : `vue-tsc --noEmit` 0 erreur, `npm run build` réussit, `php artisan test` 23/23 vert, parcours complet testé en navigateur (switch de rôle, recherche d'artisans, upload/suppression de photo portfolio, profil public), APK rebuild + réinstallé sur le device réel à chaque étape.
+- [x] `APP_URL` corrigé de `http://localhost` à `http://127.0.0.1:8787` dans `.env` ET `.env.example` (nécessaire pour que `image_url` du portfolio pointe vers la bonne adresse en dev).
 
 ### ✅ TÂCHES COMPLÉTÉES
 
