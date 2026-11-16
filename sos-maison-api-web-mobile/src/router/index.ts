@@ -56,7 +56,12 @@ router.beforeEach(async (to) => {
 
   if (!GATE_EXEMPT_ROUTES.includes(to.name as string)) {
     const reviewGate = useReviewGateStore();
-    await reviewGate.refresh();
+    try {
+      await reviewGate.refresh();
+    } catch {
+      await auth.purgeAuth();
+      return { name: 'login' };
+    }
     if (reviewGate.hasPending) {
       return { name: 'pending-reviews' };
     }

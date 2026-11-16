@@ -24,7 +24,7 @@ ApiService.init();
 
 jwtServiceReady.then(() => {
   const app = createApp(App).use(IonicVue).use(pinia).use(router);
-  router.isReady().then(() => {
+  router.isReady().finally(() => {
     app.mount('#app');
   });
 });
