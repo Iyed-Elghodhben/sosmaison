@@ -84,7 +84,7 @@
 
 ### 🔄 EN ATTENTE
 
-(aucun point bloquant actuellement)
+- [ ] **Demande utilisateur, pas encore commencée** : permettre à l'artisan d'uploader plusieurs photos pour un même projet/chantier (actuellement : une photo = une entrée de portfolio avec sa propre légende ; il faut regrouper plusieurs photos sous une même entrée "projet" avec une légende commune). Implique : soit une table `portfolio_projects` (1-N vers `portfolio_items`) soit un `project_id`/groupe nullable sur `portfolio_items` existant + UI de sélection multiple de fichiers (`<input type="file" multiple>`) côté `ArtisanProfileView.vue`, et affichage en groupe sur `ArtisanPublicProfileView.vue`.
 - [ ] **Fixed-price flow** : l'utilisateur termine manuellement la fin du parcours forfait dans son propre navigateur (artisan accept → submit-amount → particulier confirm-amount → avis) — couvert indépendamment par `MissionFixedPriceFlowTest.php`, donc pas un trou de test, juste un trou de clic-navigateur-par-moi
 
 ### 📋 PROCHAINES PRIORITÉS (Phase 1, pas Phase 2)
