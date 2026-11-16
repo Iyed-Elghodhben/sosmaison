@@ -3,6 +3,7 @@
 namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Common\Models\User;
+use App\Modules\Common\Support\Geo;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
 use App\Modules\Marketplace\Models\Mission;
 use Illuminate\Support\Collection;
@@ -46,7 +47,7 @@ class MissionService
             ->with('serviceCategory')
             ->get()
             ->filter(function (Mission $mission) use ($profile) {
-                return $this->distanceKm($profile->lat, $profile->lng, $mission->lat, $mission->lng)
+                return Geo::distanceKm($profile->lat, $profile->lng, $mission->lat, $mission->lng)
                     <= $profile->intervention_radius_km;
             })
             ->values();
@@ -115,18 +116,5 @@ class MissionService
         if ($mission->particulier_id !== $particulier->id) {
             throw new MissionStateException('You do not own this mission.', 403);
         }
-    }
-
-    private function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
-    {
-        $earthRadiusKm = 6371;
-
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLng = deg2rad($lng2 - $lng1);
-
-        $a = sin($dLat / 2) ** 2
-            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
-
-        return $earthRadiusKm * 2 * atan2(sqrt($a), sqrt(1 - $a));
     }
 }

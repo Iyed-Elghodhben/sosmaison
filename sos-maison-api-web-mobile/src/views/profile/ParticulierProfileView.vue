@@ -4,6 +4,9 @@
       <ion-toolbar>
         <ion-title>Mon profil</ion-title>
         <ion-buttons slot="end">
+          <ion-button fill="solid" color="primary" size="small" class="role-switch-chip" :disabled="switching" @click="switchRole">
+            Artisan
+          </ion-button>
           <ion-button @click="logout">
             <ion-icon slot="icon-only" :icon="logOutOutline" />
           </ion-button>
@@ -18,12 +21,6 @@
           <p>{{ auth.user?.email }}</p>
         </div>
       </div>
-
-      <button type="button" class="role-switch-pill" :disabled="switching" @click="confirmSwitchRole">
-        <ion-icon :icon="buildOutline" />
-        Passer en mode artisan
-        <ion-icon class="role-switch-pill-chevron" :icon="swapHorizontalOutline" />
-      </button>
 
       <form v-if="profile" class="card" @submit.prevent="save">
         <ion-item lines="full">
@@ -52,9 +49,9 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
-  IonItem, IonLabel, IonInput, IonButton, IonIcon, alertController,
+  IonItem, IonLabel, IonInput, IonButton, IonIcon,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline, buildOutline, swapHorizontalOutline } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ParticulierProfile } from '@/core/apis/profile.apis';
 import { useAuthStore } from '@/stores/auth';
@@ -85,18 +82,6 @@ async function save() {
   } finally {
     loading.value = false;
   }
-}
-
-async function confirmSwitchRole() {
-  const alert = await alertController.create({
-    header: 'Devenir artisan',
-    message: 'Vous pourrez repasser en mode particulier à tout moment depuis votre profil.',
-    buttons: [
-      { text: 'Annuler', role: 'cancel' },
-      { text: 'Confirmer', handler: switchRole },
-    ],
-  });
-  await alert.present();
 }
 
 async function switchRole() {
@@ -153,33 +138,6 @@ async function logout() {
   font-size: 13px;
   color: var(--app-ink-soft);
   margin: 0;
-}
-
-.role-switch-pill {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-sm);
-  width: 100%;
-  background: var(--status-assigned-bg);
-  color: var(--status-assigned-fg);
-  border: none;
-  border-radius: 999px;
-  padding: 11px var(--app-space-md);
-  margin-bottom: var(--app-space-md);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-.role-switch-pill ion-icon:first-child {
-  font-size: 18px;
-  flex: none;
-}
-
-.role-switch-pill-chevron {
-  margin-left: auto;
-  font-size: 16px;
-  opacity: 0.7;
 }
 
 .card {

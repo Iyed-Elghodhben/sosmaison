@@ -18,7 +18,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IonFooter, IonIcon } from '@ionic/vue';
-import { addCircleOutline, listOutline, searchOutline, documentTextOutline, notificationsOutline, personCircleOutline } from 'ionicons/icons';
+import { addCircleOutline, listOutline, searchOutline, peopleOutline, documentTextOutline, notificationsOutline, personCircleOutline } from 'ionicons/icons';
 import { useAuthStore } from '@/stores/auth';
 
 const route = useRoute();
@@ -27,6 +27,7 @@ const auth = useAuthStore();
 
 const particulierTabs = [
   { to: '/missions/post', label: 'Publier', icon: addCircleOutline },
+  { to: '/artisans/browse', label: 'Artisans', icon: peopleOutline },
   { to: '/missions/mine', label: 'Mes missions', icon: listOutline },
   { to: '/notifications', label: 'Notifications', icon: notificationsOutline },
   { to: '/profile/particulier', label: 'Profil', icon: personCircleOutline },

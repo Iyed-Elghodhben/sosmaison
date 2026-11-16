@@ -37,3 +37,11 @@ export const getParticulierProfile = () => ApiService.get<ParticulierProfile>('/
 export const updateParticulierProfile = (payload: Partial<ParticulierProfile>) => ApiService.put<ParticulierProfile>('/profile/particulier', payload);
 
 export const getPublicArtisan = (id: number) => ApiService.get(`/artisans/${id}`);
+
+export interface NearbyArtisan extends ArtisanProfile {
+  user: { id: number; name: string };
+  distance_km: number;
+}
+
+export const browseArtisans = (params: { category_id: number; lat: number; lng: number; radius_km: number }) =>
+  ApiService.get<NearbyArtisan[]>('/artisans', params);

@@ -19,6 +19,7 @@ Route::prefix('api/v1')->group(function () {
 
         Route::get('service-categories', [ServiceCategoryController::class, 'index']);
 
+        Route::get('artisans', [ArtisanProfileController::class, 'browse']);
         Route::get('artisans/{id}', [ArtisanProfileController::class, 'showPublic']);
 
         Route::middleware('role:artisan')->prefix('profile/artisan')->group(function () {

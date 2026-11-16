@@ -4,6 +4,9 @@
       <ion-toolbar>
         <ion-title>Mon profil</ion-title>
         <ion-buttons slot="end">
+          <ion-button fill="solid" color="primary" size="small" class="role-switch-chip" :disabled="switching" @click="switchRole">
+            Particulier
+          </ion-button>
           <ion-button @click="logout">
             <ion-icon slot="icon-only" :icon="logOutOutline" />
           </ion-button>
@@ -31,10 +34,6 @@
           <ion-icon :icon="pricetagOutline" />
           Mes domaines d'activité
         </router-link>
-        <button type="button" class="quick-action-pill quick-action-pill--switch" :disabled="switching" @click="confirmSwitchRole">
-          <ion-icon :icon="personOutline" />
-          Passer en mode particulier
-        </button>
       </div>
 
       <form v-if="profile" class="card" @submit.prevent="save">
@@ -99,9 +98,9 @@
 import { ref, onMounted } from 'vue';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
-  IonItem, IonLabel, IonInput, IonButton, IonSelect, IonSelectOption, IonIcon, alertController,
+  IonItem, IonLabel, IonInput, IonButton, IonSelect, IonSelectOption, IonIcon,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, personOutline } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ArtisanProfile } from '@/core/apis/profile.apis';
@@ -150,18 +149,6 @@ async function save() {
   } finally {
     loading.value = false;
   }
-}
-
-async function confirmSwitchRole() {
-  const alert = await alertController.create({
-    header: 'Devenir particulier',
-    message: 'Vous pourrez repasser en mode artisan à tout moment depuis votre profil.',
-    buttons: [
-      { text: 'Annuler', role: 'cancel' },
-      { text: 'Confirmer', handler: switchRole },
-    ],
-  });
-  await alert.present();
 }
 
 async function switchRole() {
@@ -276,12 +263,6 @@ async function logout() {
 .quick-action-pill ion-icon {
   font-size: 18px;
   flex: none;
-}
-
-.quick-action-pill--switch {
-  background: var(--status-assigned-bg);
-  color: var(--status-assigned-fg);
-  border: none;
 }
 
 .card {

@@ -128,6 +128,20 @@ button:focus-visible {
   border-radius: var(--app-radius-sm);
 }
 
+/* Role-switch pill in the profile header, modeled on iberis-hr-mobile's
+   ViewToggleButton: a compact one-tap toggle labeled with the mode you'd
+   switch TO, no confirmation step. */
+.role-switch-chip {
+  --border-radius: 20px;
+  --box-shadow: none;
+  height: 28px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 0 var(--app-space-xs) 0 0;
+}
+
 /* Tab-root screens (reached directly from the bottom tab bar) skip the
    system ion-header entirely — a toolbar with nothing but a static title
    and no actions is dead chrome. The title moves in-content instead. */

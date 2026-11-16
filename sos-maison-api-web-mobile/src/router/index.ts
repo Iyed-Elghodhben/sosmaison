@@ -19,6 +19,10 @@ const routes: RouteRecordRaw[] = [
   { path: '/profile/artisan/categories', name: 'artisan-categories', component: () => import('@/views/profile/ArtisanCategoriesView.vue'), meta: { role: 'artisan' } },
   { path: '/profile/particulier', name: 'particulier-profile', component: () => import('@/views/profile/ParticulierProfileView.vue'), meta: { role: 'particulier' } },
 
+  { path: '/artisans/browse', name: 'browse-artisans', component: () => import('@/views/artisans/BrowseArtisansView.vue'), meta: { role: 'particulier' } },
+  { path: '/artisans/browse/:categoryId', name: 'artisans-by-category', component: () => import('@/views/artisans/ArtisansByCategoryView.vue'), meta: { role: 'particulier' } },
+  { path: '/artisans/:id', name: 'artisan-public-profile', component: () => import('@/views/artisans/ArtisanPublicProfileView.vue'), meta: { auth: true } },
+
   { path: '/missions/post', name: 'post-mission', component: () => import('@/views/missions/PostMissionView.vue'), meta: { role: 'particulier' } },
   { path: '/missions/mine', name: 'my-missions', component: () => import('@/views/missions/MyMissionsView.vue'), meta: { role: 'particulier' } },
   { path: '/missions/browse', name: 'browse-missions', component: () => import('@/views/missions/BrowseMissionsView.vue'), meta: { role: 'artisan' } },

@@ -3,6 +3,7 @@
 namespace App\Modules\Common\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Common\Requests\BrowseArtisansRequest;
 use App\Modules\Common\Requests\UpdateArtisanCategoriesRequest;
 use App\Modules\Common\Requests\UpdateArtisanProfileRequest;
 use App\Modules\Common\Services\ArtisanProfileService;
@@ -42,5 +43,17 @@ class ArtisanProfileController extends Controller
     public function showPublic(int $id)
     {
         return $this->success($this->service->getPublic($id));
+    }
+
+    public function browse(BrowseArtisansRequest $request)
+    {
+        $data = $request->validated();
+
+        return $this->success($this->service->browse(
+            $data['category_id'],
+            $data['lat'],
+            $data['lng'],
+            $data['radius_km'] ?? 20
+        ));
     }
 }

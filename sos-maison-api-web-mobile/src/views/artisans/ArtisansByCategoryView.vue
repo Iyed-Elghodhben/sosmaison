@@ -1,0 +1,246 @@
+<template>
+  <ion-page>
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button default-href="/artisans/browse" /></ion-buttons>
+        <ion-title>{{ category?.name || 'Artisans' }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      <div class="search-card">
+        <ion-item lines="none" class="radius-item">
+          <ion-label>Rayon de recherche</ion-label>
+          <span class="radius-value">{{ radiusKm }} km</span>
+        </ion-item>
+        <ion-range
+          :model-value="radiusKm"
+          :min="5"
+          :max="100"
+          :step="5"
+          snaps
+          @ionChange="onRadiusChange"
+        />
+        <ion-button expand="block" fill="outline" size="small" :disabled="locating" @click="useMyLocation">
+          <ion-icon slot="start" :icon="locationOutline" />
+          {{ position ? 'Position mise à jour' : 'Utiliser ma position actuelle' }}
+        </ion-button>
+      </div>
+
+      <div v-if="loading" class="status-text">Recherche en cours…</div>
+
+      <div v-else-if="position" class="artisan-list">
+        <router-link v-for="a in artisans" :key="a.id" :to="`/artisans/${a.user.id}`" class="artisan-card">
+          <div class="artisan-avatar"><ion-icon :icon="personCircleOutline" /></div>
+          <div class="artisan-card-body">
+            <h2>{{ a.company_name || a.user.name }}</h2>
+            <div class="artisan-rating">
+              <ion-icon :icon="star" />
+              <span>{{ a.rating_avg || 0 }}</span>
+              <span class="artisan-rating-count">({{ a.rating_count }} avis)</span>
+              <span class="artisan-distance">· {{ a.distance_km }} km</span>
+            </div>
+          </div>
+          <span class="availability-chip" :class="`availability-chip--${a.availability_status}`">
+            {{ AVAILABILITY_LABELS[a.availability_status] }}
+          </span>
+        </router-link>
+      </div>
+
+      <EmptyState
+        v-if="!loading && position && !artisans.length"
+        :icon="searchOutline"
+        title="Aucun artisan trouvé"
+        subtitle="Essayez d'élargir le rayon de recherche."
+      />
+    </ion-content>
+    <BottomTabBar />
+  </ion-page>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
+import {
+  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
+  IonItem, IonLabel, IonRange, IonButton, IonIcon,
+} from '@ionic/vue';
+import { locationOutline, star, personCircleOutline, searchOutline } from 'ionicons/icons';
+import { Geolocation } from '@capacitor/geolocation';
+import * as categoryApi from '@/core/apis/serviceCategory.apis';
+import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
+import * as profileApi from '@/core/apis/profile.apis';
+import type { NearbyArtisan } from '@/core/apis/profile.apis';
+import { useToastStore } from '@/stores/toastStore';
+import { errorMessage } from '@/core/helpers/errorMessage';
+import EmptyState from '@/components/EmptyState.vue';
+import BottomTabBar from '@/components/BottomTabBar.vue';
+
+const AVAILABILITY_LABELS: Record<string, string> = {
+  available: 'Disponible',
+  busy: 'Occupé',
+  offline: 'Hors ligne',
+};
+
+const route = useRoute();
+const categoryId = Number(route.params.categoryId);
+
+const category = ref<ServiceCategory | null>(null);
+const artisans = ref<NearbyArtisan[]>([]);
+const position = ref<{ lat: number; lng: number } | null>(null);
+const radiusKm = ref(20);
+const loading = ref(false);
+const locating = ref(false);
+const toast = useToastStore();
+
+onMounted(async () => {
+  const { data } = await categoryApi.listServiceCategories();
+  category.value = (data.data ?? []).find((c) => c.id === categoryId) ?? null;
+  await useMyLocation();
+});
+
+async function useMyLocation() {
+  locating.value = true;
+  try {
+    const pos = await Geolocation.getCurrentPosition();
+    position.value = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    await search();
+  } catch {
+    toast.show('Impossible de récupérer la position.', 'danger');
+  } finally {
+    locating.value = false;
+  }
+}
+
+function onRadiusChange(event: CustomEvent) {
+  radiusKm.value = event.detail.value as number;
+  if (position.value) search();
+}
+
+async function search() {
+  if (!position.value) return;
+  loading.value = true;
+  try {
+    const { data } = await profileApi.browseArtisans({
+      category_id: categoryId,
+      lat: position.value.lat,
+      lng: position.value.lng,
+      radius_km: radiusKm.value,
+    });
+    artisans.value = data.data ?? [];
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  } finally {
+    loading.value = false;
+  }
+}
+</script>
+
+<style scoped>
+.search-card {
+  background: var(--app-surface);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-sm) var(--app-space-md) var(--app-space-md);
+  margin-bottom: var(--app-space-md);
+}
+
+.radius-item {
+  --padding-start: 0;
+  --background: transparent;
+}
+
+.radius-value {
+  font-weight: 700;
+  color: var(--ion-color-primary);
+}
+
+.status-text {
+  text-align: center;
+  color: var(--app-ink-soft);
+  font-size: 13.5px;
+  padding: var(--app-space-lg) 0;
+}
+
+.artisan-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.artisan-card {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-md);
+  background: var(--app-surface);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-md);
+  text-decoration: none;
+  color: inherit;
+}
+
+.artisan-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(14, 159, 110, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.artisan-avatar ion-icon {
+  font-size: 28px;
+  color: var(--ion-color-primary);
+}
+
+.artisan-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.artisan-card-body h2 {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+  margin: 0 0 2px;
+}
+
+.artisan-rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.artisan-rating ion-icon {
+  color: var(--ion-color-secondary);
+  font-size: 14px;
+}
+
+.artisan-rating-count {
+  color: var(--app-ink-soft);
+  font-weight: 400;
+}
+
+.artisan-distance {
+  color: var(--app-ink-soft);
+  font-weight: 500;
+}
+
+.availability-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: none;
+}
+
+.availability-chip--available { background: var(--status-completed-bg); color: var(--status-completed-fg); }
+.availability-chip--busy { background: var(--status-assigned-bg); color: var(--status-assigned-fg); }
+.availability-chip--offline { background: var(--status-reviewed-bg); color: var(--status-reviewed-fg); }
+</style>
