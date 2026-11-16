@@ -1,12 +1,10 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar><ion-title>Notifications</ion-title></ion-toolbar>
-    </ion-header>
     <ion-content class="ion-padding">
       <ion-refresher slot="fixed" @ionRefresh="refresh">
         <ion-refresher-content />
       </ion-refresher>
+      <h1 class="page-title">Notifications</h1>
       <div class="notif-list">
         <button
           v-for="n in notifications"
@@ -36,7 +34,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
+import { IonPage, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
 import { notificationsOutline } from 'ionicons/icons';
 import * as notificationApi from '@/core/apis/notification.apis';
 import type { AppNotification } from '@/core/apis/notification.apis';

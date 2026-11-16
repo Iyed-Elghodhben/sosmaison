@@ -1,9 +1,7 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar><ion-title>Avis à laisser</ion-title></ion-toolbar>
-    </ion-header>
     <ion-content class="ion-padding">
+      <h1 class="page-title">Avis à laisser</h1>
       <div class="notice">
         <ion-icon :icon="starOutline" />
         <p>
@@ -27,7 +25,7 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonIcon } from '@ionic/vue';
+import { IonPage, IonContent, IonIcon } from '@ionic/vue';
 import { starOutline, chevronForwardOutline } from 'ionicons/icons';
 import { useReviewGateStore } from '@/stores/reviewGateStore';
 import CategoryIcon from '@/components/CategoryIcon.vue';

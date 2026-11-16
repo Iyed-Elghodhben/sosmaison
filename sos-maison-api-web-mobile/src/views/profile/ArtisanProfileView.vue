@@ -84,6 +84,11 @@
         <ion-icon slot="start" :icon="pricetagOutline" />
         Gérer mes catégories
       </ion-button>
+
+      <ion-button expand="block" fill="outline" :disabled="switching" @click="confirmSwitchRole">
+        <ion-icon slot="start" :icon="personOutline" />
+        Devenir particulier
+      </ion-button>
     </ion-content>
     <BottomTabBar />
   </ion-page>
@@ -93,9 +98,9 @@
 import { ref, onMounted } from 'vue';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
-  IonItem, IonLabel, IonInput, IonButton, IonSelect, IonSelectOption, IonIcon,
+  IonItem, IonLabel, IonInput, IonButton, IonSelect, IonSelectOption, IonIcon, alertController,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, personOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ArtisanProfile } from '@/core/apis/profile.apis';
@@ -113,6 +118,7 @@ const AVAILABILITY_LABELS: Record<string, string> = {
 
 const profile = ref<ArtisanProfile | null>(null);
 const loading = ref(false);
+const switching = ref(false);
 const auth = useAuthStore();
 const toast = useToastStore();
 const router = useRouter();
@@ -142,6 +148,31 @@ async function save() {
     toast.show(errorMessage(e), 'danger');
   } finally {
     loading.value = false;
+  }
+}
+
+async function confirmSwitchRole() {
+  const alert = await alertController.create({
+    header: 'Devenir particulier',
+    message: 'Vous pourrez repasser en mode artisan à tout moment depuis votre profil.',
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Confirmer', handler: switchRole },
+    ],
+  });
+  await alert.present();
+}
+
+async function switchRole() {
+  switching.value = true;
+  try {
+    await auth.switchRole();
+    toast.show('Vous êtes maintenant en mode particulier.');
+    router.replace('/missions/post');
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  } finally {
+    switching.value = false;
   }
 }
 

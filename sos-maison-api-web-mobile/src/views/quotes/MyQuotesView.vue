@@ -1,9 +1,7 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar><ion-title>Mes devis</ion-title></ion-toolbar>
-    </ion-header>
     <ion-content class="ion-padding">
+      <h1 class="page-title">Mes devis</h1>
       <div class="quote-list">
         <router-link v-for="q in quotes.myQuotes" :key="q.id" :to="`/missions/${q.mission_id}`" class="quote-card">
           <CategoryIcon :slug="q.mission?.service_category?.slug" :icon="q.mission?.service_category?.icon" />
@@ -35,7 +33,7 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButton } from '@ionic/vue';
+import { IonPage, IonContent, IonButton } from '@ionic/vue';
 import { documentTextOutline } from 'ionicons/icons';
 import { useQuotesStore } from '@/stores/quotesStore';
 import CategoryIcon from '@/components/CategoryIcon.vue';

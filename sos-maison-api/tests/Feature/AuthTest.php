@@ -75,4 +75,32 @@ class AuthTest extends TestCase
 
         $response->assertOk()->assertJsonPath('data.id', $actor['user']['id']);
     }
+
+    public function test_particulier_can_switch_to_artisan_and_back()
+    {
+        $actor = $this->registerAndLogin('particulier');
+
+        $response = $this->postJson('/api/v1/auth/switch-role', [], $actor['headers']);
+
+        $response->assertOk()->assertJsonPath('data.user.role', 'artisan');
+        $this->assertDatabaseHas('artisan_profiles', ['user_id' => $actor['user']['id']]);
+
+        $newToken = $response->json('data.token');
+        $backResponse = $this->postJson('/api/v1/auth/switch-role', [], ['Authorization' => "Bearer {$newToken}"]);
+
+        $backResponse->assertOk()->assertJsonPath('data.user.role', 'particulier');
+    }
+
+    public function test_switching_role_reuses_existing_profile_instead_of_duplicating_it()
+    {
+        $actor = $this->registerAndLogin('artisan');
+
+        $toParticulier = $this->postJson('/api/v1/auth/switch-role', [], $actor['headers']);
+        $intermediateToken = $toParticulier->json('data.token');
+
+        $backToArtisan = $this->postJson('/api/v1/auth/switch-role', [], ['Authorization' => "Bearer {$intermediateToken}"]);
+
+        $backToArtisan->assertOk()->assertJsonPath('data.user.role', 'artisan');
+        $this->assertDatabaseCount('artisan_profiles', 1);
+    }
 }

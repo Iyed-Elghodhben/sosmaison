@@ -1,11 +1,7 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>Publier une mission</ion-title>
-      </ion-toolbar>
-    </ion-header>
     <ion-content class="ion-padding">
+      <h1 class="page-title">Publier une mission</h1>
       <form class="card" @submit.prevent="submit">
         <ion-item lines="full">
           <ion-label>Catégorie</ion-label>
@@ -62,7 +58,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
+  IonPage, IonContent,
   IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon,
 } from '@ionic/vue';
 import { locationOutline } from 'ionicons/icons';

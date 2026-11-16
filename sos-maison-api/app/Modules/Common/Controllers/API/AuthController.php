@@ -50,4 +50,11 @@ class AuthController extends Controller
     {
         return $this->success(auth('api')->user());
     }
+
+    public function switchRole()
+    {
+        $result = $this->authService->switchRole(auth('api')->user());
+
+        return $this->success($result, 'Rôle mis à jour.');
+    }
 }

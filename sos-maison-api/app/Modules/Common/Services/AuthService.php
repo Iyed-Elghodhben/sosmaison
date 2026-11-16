@@ -47,6 +47,24 @@ class AuthService
         JWTAuth::invalidate(JWTAuth::getToken());
     }
 
+    public function switchRole(User $user): array
+    {
+        $newRole = $user->role === 'artisan' ? 'particulier' : 'artisan';
+        $user->role = $newRole;
+        $user->save();
+
+        if ($newRole === 'artisan') {
+            ArtisanProfile::firstOrCreate(['user_id' => $user->id], ['phone' => $user->phone]);
+        } else {
+            ParticulierProfile::firstOrCreate(['user_id' => $user->id], ['phone' => $user->phone]);
+        }
+
+        JWTAuth::invalidate(JWTAuth::getToken());
+        $token = JWTAuth::fromUser($user);
+
+        return ['user' => $user, 'token' => $token];
+    }
+
     public function refresh(): array
     {
         $token = JWTAuth::refresh(JWTAuth::getToken());

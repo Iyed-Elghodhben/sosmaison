@@ -1,14 +1,10 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>Mes missions</ion-title>
-      </ion-toolbar>
-    </ion-header>
     <ion-content class="ion-padding">
       <ion-refresher slot="fixed" @ionRefresh="refresh">
         <ion-refresher-content />
       </ion-refresher>
+      <h1 class="page-title">Mes missions</h1>
       <div class="mission-list">
         <router-link
           v-for="m in missions.myMissions"
@@ -40,7 +36,7 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonRefresher, IonRefresherContent } from '@ionic/vue';
+import { IonPage, IonContent, IonButton, IonRefresher, IonRefresherContent } from '@ionic/vue';
 import { hammerOutline } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import CategoryIcon from '@/components/CategoryIcon.vue';

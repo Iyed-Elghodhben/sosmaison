@@ -36,6 +36,11 @@
           Enregistrer
         </ion-button>
       </form>
+
+      <ion-button expand="block" fill="outline" :disabled="switching" @click="confirmSwitchRole">
+        <ion-icon slot="start" :icon="buildOutline" />
+        Devenir artisan
+      </ion-button>
     </ion-content>
     <BottomTabBar />
   </ion-page>
@@ -44,8 +49,11 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent, IonItem, IonLabel, IonInput, IonButton, IonIcon } from '@ionic/vue';
-import { logOutOutline, personCircleOutline } from 'ionicons/icons';
+import {
+  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
+  IonItem, IonLabel, IonInput, IonButton, IonIcon, alertController,
+} from '@ionic/vue';
+import { logOutOutline, personCircleOutline, buildOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ParticulierProfile } from '@/core/apis/profile.apis';
 import { useAuthStore } from '@/stores/auth';
@@ -55,6 +63,7 @@ import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const profile = ref<ParticulierProfile | null>(null);
 const loading = ref(false);
+const switching = ref(false);
 const auth = useAuthStore();
 const toast = useToastStore();
 const router = useRouter();
@@ -74,6 +83,31 @@ async function save() {
     toast.show(errorMessage(e), 'danger');
   } finally {
     loading.value = false;
+  }
+}
+
+async function confirmSwitchRole() {
+  const alert = await alertController.create({
+    header: 'Devenir artisan',
+    message: 'Vous pourrez repasser en mode particulier à tout moment depuis votre profil.',
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Confirmer', handler: switchRole },
+    ],
+  });
+  await alert.present();
+}
+
+async function switchRole() {
+  switching.value = true;
+  try {
+    await auth.switchRole();
+    toast.show('Vous êtes maintenant en mode artisan.');
+    router.replace('/missions/browse');
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  } finally {
+    switching.value = false;
   }
 }
 

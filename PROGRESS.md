@@ -2,7 +2,7 @@
 
 Live status for this project. Read this first in any new session instead of re-deriving scope from scratch. Working memory: `.claude/` (active-tasks.md = plan détaillé, memory.md = décisions, patterns.md = conventions code, worker-report.md = detailed proof-of-work for the last CTO review round). Project guide: `CLAUDE.md` (root).
 
-Last updated: 2026-11-15 (session: real Android device test + login/register redesign + manual map location picker).
+Last updated: 2026-11-16 (session: cleartext-traffic bug fix on real device + particulier↔artisan role switch + header/nav cleanup).
 
 ## Scope (Phase 1 — approved 2026-11-14)
 
@@ -83,7 +83,15 @@ built an actual design system and applied it to all 14 views.
 - **Bug found and fixed**: the bottom tab bar's active button had no custom `:focus-visible` style, so Chromium's default 3px outline rendered as a jarring solid green box around the active icon whenever the button held programmatic focus (e.g. after a route change). Fixed with a global, deliberate focus style in `variables.css` plus `-webkit-tap-highlight-color: transparent`.
 - **Header/toolbar polish**: every `ion-header`/`ion-toolbar` now shares one global treatment (`variables.css`) — surface-matched background, a soft shadow instead of a flat 1px line, bold title — rather than being restyled per view.
 - **Manual map position picker** (explicit user request — a deliberate, scoped exception to the "no map UI" Phase 2 rule below, not a reversal of it): added `leaflet` + `@types/leaflet`, new `LocationPickerMap.vue` component (OpenStreetMap tiles, custom SVG pin, tap-to-set or drag-to-set), wired into `PostMissionView.vue` alongside the existing "use my GPS position" button. Verified in-browser: tapping the map moves the pin and updates the mission's `lat`/`lng`, independent of and in addition to the GPS button.
-- Verified: `vue-tsc --noEmit` 0 errors, `npm run build` succeeds, Android APK rebuilt successfully with these changes (not yet reinstalled on-device — phone was unplugged at the end of this session).
+- Verified: `vue-tsc --noEmit` 0 errors, `npm run build` succeeds, Android APK rebuilt successfully with these changes. Reinstalled and confirmed working on the real device in the following session.
+
+## Status: Cleartext-traffic bug fix + particulier↔artisan role switch + header/nav cleanup (session 2026-11-16)
+
+- **Real bug found and fixed**: login/register failed on the real Android device even with the backend reachable and `adb reverse` confirmed working. Root cause: Android (targetSdkVersion 35) blocks all plain-HTTP traffic app-wide by default, and the project had no `network_security_config.xml` — every call to `http://127.0.0.1:8787` was silently blocked by the OS itself, not the backend or the tunnel. Invisible during in-browser dev-server testing, which isn't subject to this Android app-level policy. Fixed with `android/app/src/main/res/xml/network_security_config.xml` (cleartext permitted only for `127.0.0.1`/`localhost`/`10.0.2.2`), referenced from `AndroidManifest.xml`.
+- **Particulier ↔ artisan role switch** (explicit user request): new `POST /auth/switch-role` (authenticated) flips `role`, lazily creates the missing profile row via `firstOrCreate` (no duplicate profile on a second switch back), reissues the JWT. UI: a confirm-dialog-gated button on both profile screens, redirecting to the new role's home route after switching. 2 new backend Feature tests (18/18 total green).
+- **Header/nav cleanup** (user feedback on a screenshot): removed the flat `ion-header`/`ion-toolbar` (title only, no actions) from every tab-root screen (Publier, Missions disponibles, Mes missions, Mes devis, Notifications, Avis à laisser), replaced by an in-content `.page-title` heading. Screens with a real header action (profile logout, back-buttons) kept their header.
+- **Capped app width on wide viewports**: `ion-app` is capped to a centered 480px column above a 560px viewport — fixes the bottom tab bar's icons spreading apart absurdly when viewed in a desktop browser; no-op on the Android app itself (always phone-width).
+- Verified: `vue-tsc --noEmit` 0 errors, `npm run build` succeeds, `php artisan test` 18/18 green, role-switch flow click-tested in-browser (particulier→artisan→particulier, correct redirects and correct tab set each time), APK rebuilt and reinstalled on the real device.
 
 ## Status: Web (`sos-maison-api-web`) — deferred to Phase 2 (deliberate, not forgotten)
 

@@ -16,4 +16,6 @@ export const login = (payload: { email: string; password: string }) =>
 
 export const logout = () => ApiService.post('/auth/logout');
 
+export const switchRole = () => ApiService.post<{ user: User; token: string }>('/auth/switch-role');
+
 export const me = () => ApiService.get<User>('/auth/me');

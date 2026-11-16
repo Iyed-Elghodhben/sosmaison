@@ -1,6 +1,6 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
-## État actuel : Design system mobile appliqué sur les 14 vues. Testé sur device Android réel (Infinix X6525, sans crash). Login/Register repensés + sélecteur de position manuel sur carte (Leaflet) ajoutés. APK rebuild à réinstaller sur le device à la prochaine connexion USB.
+## État actuel : Design system mobile appliqué sur les 14 vues. Testé sur device Android réel (Infinix X6525, sans crash). Login/Register repensés + sélecteur de position manuel sur carte (Leaflet) ajoutés. Bug réseau cleartext corrigé (network_security_config), switch de rôle particulier↔artisan ajouté, headers plats supprimés sur les écrans racine des onglets, app plafonnée en largeur sur viewport large.
 
 ### ✅ TÂCHES COMPLÉTÉES
 
@@ -62,11 +62,18 @@
 - [x] Header/toolbar uniformisé globalement (`variables.css`) : fond aligné sur `--app-surface`, ombre douce au lieu d'un simple filet, titre en gras — au lieu d'être restylé vue par vue.
 - [x] **Sélecteur de position manuel sur la carte** (demande explicite — dérogation ciblée à la règle Phase 2 "pas de map UI", voir note ci-dessous) : `leaflet` + `@types/leaflet` installés, nouveau composant `LocationPickerMap.vue` (tuiles OpenStreetMap, pin SVG custom, tap ou glisser-déposer pour définir `lat/lng`), branché dans `PostMissionView.vue` en complément du bouton GPS existant. Vérifié bout-en-bout en navigateur : un clic sur la carte déplace le pin et met à jour `form.lat/lng` (coordonnées différentes du centre par défaut confirmées).
 - [x] Vérifié : `vue-tsc --noEmit` 0 erreur, `npm run build` réussit, APK Android rebuild (`BUILD SUCCESSFUL`) avec ces changements.
-- [ ] **Pas encore fait** : réinstaller l'APK rebuild sur le device réel — téléphone déconnecté d'USB au moment de ce commit, à refaire à la reconnexion (`adb install -r ... && adb reverse tcp:8787 tcp:8787`).
+- [x] APK réinstallé sur le device réel, backend joint via `adb reverse`, confirmé fonctionnel par l'utilisateur.
+
+#### Bug réseau + switch de rôle + nettoyage header/nav (session 2026-11-16)
+- [x] **Bug trouvé+corrigé (réel, pas d'infra)** : login/register impossibles sur le device réel malgré backend + `adb reverse` fonctionnels. Cause : Android (targetSdkVersion 35) bloque tout trafic HTTP en clair par défaut, et le projet n'avait aucun `network_security_config.xml` → tous les appels vers `http://127.0.0.1:8787` étaient bloqués silencieusement par l'OS (invisible en test navigateur, qui n'est pas soumis à cette politique). Corrigé : `android/app/src/main/res/xml/network_security_config.xml` (cleartext autorisé uniquement pour `127.0.0.1`/`localhost`/`10.0.2.2`) + référencé dans `AndroidManifest.xml`.
+- [x] **Switch de rôle particulier ↔ artisan** (demande explicite utilisateur) : `POST /auth/switch-role` (nouveau, `AuthService::switchRole` + route authentifiée) — bascule `role`, crée paresseusement le profil manquant (`firstOrCreate`, pas de duplication si on refait l'aller-retour), réémet le JWT. Bouton + confirmation (`alertController`) sur les deux vues de profil, redirige vers le home du nouveau rôle. 2 nouveaux tests Feature (18/18 verts au total).
+- [x] **Nettoyage header/nav** (retour utilisateur sur capture d'écran) : suppression du `ion-header`/`ion-toolbar` plat (titre seul, aucune action) sur les écrans racines des onglets (Publier, Missions disponibles, Mes missions, Mes devis, Notifications, Avis à laisser) → remplacé par un titre in-content (`.page-title`). Gardé sur les écrans avec vraie action (profils : logout ; détail mission / avis / catégories : back-button).
+- [x] **Largeur plafonnée sur viewport large** : `ion-app` capé à 480px centré au-delà de 560px de large (navigateur desktop/tablette uniquement — no-op sur l'app Android, toujours en largeur téléphone) ; corrige l'espacement aberrant de la bottom tab bar observé en navigateur desktop large.
+- [x] Vérifié : `vue-tsc --noEmit` 0 erreur, `npm run build` réussit, `php artisan test` 18/18 vert, parcours switch-role testé en navigateur (particulier→artisan→particulier, bonnes redirections et bons onglets), APK rebuild + réinstallé sur le device réel.
 
 ### 🔄 EN ATTENTE
 
-- [ ] Réinstaller l'APK le plus récent sur le device Infinix dès qu'il est reconnecté en USB (voir ci-dessus)
+(aucun point bloquant actuellement)
 - [ ] **Fixed-price flow** : l'utilisateur termine manuellement la fin du parcours forfait dans son propre navigateur (artisan accept → submit-amount → particulier confirm-amount → avis) — couvert indépendamment par `MissionFixedPriceFlowTest.php`, donc pas un trou de test, juste un trou de clic-navigateur-par-moi
 
 ### 📋 PROCHAINES PRIORITÉS (Phase 1, pas Phase 2)

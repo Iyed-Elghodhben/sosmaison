@@ -42,6 +42,11 @@ export const useAuthStore = defineStore('auth', {
       await this.setAuth(data.data!.user, data.data!.token);
     },
 
+    async switchRole() {
+      const { data } = await authApi.switchRole();
+      await this.setAuth(data.data!.user, data.data!.token);
+    },
+
     async logout() {
       try {
         await authApi.logout();

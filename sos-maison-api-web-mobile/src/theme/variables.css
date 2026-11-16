@@ -127,3 +127,31 @@ button:focus-visible {
   box-shadow: 0 0 0 3px rgba(var(--ion-color-primary-rgb), 0.25);
   border-radius: var(--app-radius-sm);
 }
+
+/* Tab-root screens (reached directly from the bottom tab bar) skip the
+   system ion-header entirely — a toolbar with nothing but a static title
+   and no actions is dead chrome. The title moves in-content instead. */
+.page-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
+  margin: var(--app-space-sm) var(--app-space-xs) var(--app-space-md);
+}
+
+/* On viewports wider than a phone (desktop/tablet browser testing — the
+   Android app itself is always phone-width), let the app sit as a capped,
+   centered column instead of stretching full-bleed; otherwise flex-based
+   chrome like the bottom tab bar spreads its icons apart absurdly. */
+@media (min-width: 560px) {
+  body {
+    background: var(--app-line);
+  }
+
+  ion-app {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    box-shadow: 0 0 60px -12px rgba(21, 37, 33, 0.35);
+  }
+}

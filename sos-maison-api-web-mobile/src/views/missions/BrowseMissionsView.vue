@@ -1,14 +1,10 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>Missions disponibles</ion-title>
-      </ion-toolbar>
-    </ion-header>
     <ion-content class="ion-padding">
       <ion-refresher slot="fixed" @ionRefresh="refresh">
         <ion-refresher-content />
       </ion-refresher>
+      <h1 class="page-title">Missions disponibles</h1>
       <div class="mission-list">
         <router-link
           v-for="m in missions.openMissions"
@@ -39,7 +35,7 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
+import { IonPage, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
 import { searchOutline } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import CategoryIcon from '@/components/CategoryIcon.vue';
