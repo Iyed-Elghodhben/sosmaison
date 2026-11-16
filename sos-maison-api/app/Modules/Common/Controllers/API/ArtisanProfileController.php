@@ -7,6 +7,7 @@ use App\Modules\Common\Requests\BrowseArtisansRequest;
 use App\Modules\Common\Requests\UpdateArtisanCategoriesRequest;
 use App\Modules\Common\Requests\UpdateArtisanProfileRequest;
 use App\Modules\Common\Services\ArtisanProfileService;
+use App\Modules\Marketplace\Services\MissionService;
 
 class ArtisanProfileController extends Controller
 {
@@ -40,9 +41,12 @@ class ArtisanProfileController extends Controller
         );
     }
 
-    public function showPublic(int $id)
+    public function showPublic(int $id, MissionService $missions)
     {
-        return $this->success($this->service->getPublic($id));
+        return $this->success([
+            'user' => $this->service->getPublic($id),
+            'completed_missions' => $missions->completedByArtisan($id),
+        ]);
     }
 
     public function browse(BrowseArtisansRequest $request)

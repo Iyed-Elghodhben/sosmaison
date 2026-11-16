@@ -53,6 +53,19 @@ class MissionService
             ->values();
     }
 
+    /**
+     * An artisan's finished work history — shown on their public profile
+     * as proof of work, alongside any portfolio photos they've uploaded.
+     */
+    public function completedByArtisan(int $artisanUserId): Collection
+    {
+        return Mission::where('assigned_artisan_id', $artisanUserId)
+            ->whereIn('status', ['completed', 'reviewed'])
+            ->with('serviceCategory')
+            ->latest('ended_at')
+            ->get();
+    }
+
     public function cancel(Mission $mission, User $particulier): Mission
     {
         $this->assertOwner($mission, $particulier);

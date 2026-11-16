@@ -1,5 +1,14 @@
 import ApiService from '../services/ApiService';
 
+export interface PortfolioItem {
+  id: number;
+  artisan_profile_id: number;
+  image_path: string;
+  image_url: string;
+  caption: string | null;
+  created_at: string;
+}
+
 export interface ArtisanProfile {
   id: number;
   user_id: number;
@@ -18,6 +27,7 @@ export interface ArtisanProfile {
   rating_avg: number;
   rating_count: number;
   categories?: { id: number; name: string; slug: string }[];
+  portfolio_items?: PortfolioItem[];
 }
 
 export interface ParticulierProfile {
@@ -37,6 +47,15 @@ export const getParticulierProfile = () => ApiService.get<ParticulierProfile>('/
 export const updateParticulierProfile = (payload: Partial<ParticulierProfile>) => ApiService.put<ParticulierProfile>('/profile/particulier', payload);
 
 export const getPublicArtisan = (id: number) => ApiService.get(`/artisans/${id}`);
+
+export const addPortfolioItem = (photo: File, caption?: string) => {
+  const form = new FormData();
+  form.append('photo', photo);
+  if (caption) form.append('caption', caption);
+  return ApiService.post<PortfolioItem>('/profile/artisan/portfolio', form);
+};
+
+export const deletePortfolioItem = (id: number) => ApiService.delete(`/profile/artisan/portfolio/${id}`);
 
 export interface NearbyArtisan extends ArtisanProfile {
   user: { id: number; name: string };

@@ -43,6 +43,29 @@
         </div>
       </div>
 
+      <div v-if="artisan.artisan_profile?.portfolio_items?.length" class="card">
+        <h3 class="section-title">Réalisations</h3>
+        <div class="portfolio-grid">
+          <div v-for="item in artisan.artisan_profile.portfolio_items" :key="item.id" class="portfolio-tile">
+            <img :src="item.image_url" :alt="item.caption || 'Réalisation'" />
+            <p v-if="item.caption" class="portfolio-caption">{{ item.caption }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="completedMissions.length" class="card">
+        <h3 class="section-title">Missions terminées</h3>
+        <div class="mission-list">
+          <div v-for="m in completedMissions" :key="m.id" class="mission-row">
+            <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
+            <div class="mission-row-body">
+              <h4>{{ m.service_category?.name }}</h4>
+              <p>{{ m.description }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <ion-button expand="block" router-link="/missions/post">
         Publier une mission
       </ion-button>
@@ -56,6 +79,7 @@ import { useRoute } from 'vue-router';
 import { IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonIcon, IonButton } from '@ionic/vue';
 import { personCircleOutline, star, cashOutline, locationOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
+import type { Mission } from '@/core/apis/mission.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 
 const AVAILABILITY_LABELS: Record<string, string> = {
@@ -66,10 +90,12 @@ const AVAILABILITY_LABELS: Record<string, string> = {
 
 const route = useRoute();
 const artisan = ref<any>(null);
+const completedMissions = ref<Mission[]>([]);
 
 onMounted(async () => {
   const { data } = await profileApi.getPublicArtisan(Number(route.params.id));
-  artisan.value = data.data;
+  artisan.value = data.data!.user;
+  completedMissions.value = data.data!.completed_missions;
 });
 </script>
 
@@ -172,5 +198,63 @@ onMounted(async () => {
   flex-wrap: wrap;
   gap: var(--app-space-sm);
   padding-top: var(--app-space-sm);
+}
+
+.section-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-ink);
+  margin: 0 0 var(--app-space-sm);
+}
+
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--app-space-sm);
+}
+
+.portfolio-tile img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-line);
+}
+
+.portfolio-caption {
+  font-size: 11px;
+  color: var(--app-ink-soft);
+  margin: 4px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mission-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.mission-row {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.mission-row-body h4 {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+  margin: 0 0 2px;
+}
+
+.mission-row-body p {
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

@@ -4,6 +4,7 @@ use App\Modules\Common\Controllers\API\ArtisanProfileController;
 use App\Modules\Common\Controllers\API\AuthController;
 use App\Modules\Common\Controllers\API\NotificationController;
 use App\Modules\Common\Controllers\API\ParticulierProfileController;
+use App\Modules\Common\Controllers\API\PortfolioController;
 use App\Modules\Common\Controllers\API\ServiceCategoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,8 @@ Route::prefix('api/v1')->group(function () {
             Route::put('/', [ArtisanProfileController::class, 'update']);
             Route::get('categories', [ArtisanProfileController::class, 'categories']);
             Route::put('categories', [ArtisanProfileController::class, 'setCategories']);
+            Route::post('portfolio', [PortfolioController::class, 'store']);
+            Route::delete('portfolio/{id}', [PortfolioController::class, 'destroy']);
         });
 
         Route::middleware('role:particulier')->prefix('profile/particulier')->group(function () {

@@ -89,6 +89,31 @@
 
         <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading">Enregistrer</ion-button>
       </form>
+
+      <div class="card">
+        <h3 class="portfolio-title">Mon portfolio</h3>
+        <p class="hint">Partagez des photos de vos réalisations pour rassurer les particuliers.</p>
+
+        <div v-if="profile?.portfolio_items?.length" class="portfolio-grid">
+          <div v-for="item in profile.portfolio_items" :key="item.id" class="portfolio-tile">
+            <img :src="item.image_url" :alt="item.caption || 'Réalisation'" />
+            <button type="button" class="portfolio-remove" @click="removePortfolioItem(item.id)">
+              <ion-icon :icon="closeCircle" />
+            </button>
+            <p v-if="item.caption" class="portfolio-caption">{{ item.caption }}</p>
+          </div>
+        </div>
+
+        <ion-item lines="full">
+          <ion-label position="stacked">Légende (optionnel)</ion-label>
+          <ion-input v-model="newCaption" placeholder="Ex : Rénovation salle de bain" />
+        </ion-item>
+        <input ref="fileInput" type="file" accept="image/*" class="hidden-file-input" @change="onFileSelected" />
+        <ion-button expand="block" fill="outline" class="ion-margin-top" :disabled="uploadingPhoto" @click="fileInput?.click()">
+          <ion-icon slot="start" :icon="cameraOutline" />
+          Ajouter une photo
+        </ion-button>
+      </div>
     </ion-content>
     <BottomTabBar />
   </ion-page>
@@ -100,7 +125,7 @@ import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
   IonItem, IonLabel, IonInput, IonButton, IonSelect, IonSelectOption, IonIcon,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, cameraOutline, closeCircle } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ArtisanProfile } from '@/core/apis/profile.apis';
@@ -119,6 +144,9 @@ const AVAILABILITY_LABELS: Record<string, string> = {
 const profile = ref<ArtisanProfile | null>(null);
 const loading = ref(false);
 const switching = ref(false);
+const uploadingPhoto = ref(false);
+const newCaption = ref('');
+const fileInput = ref<HTMLInputElement>();
 const auth = useAuthStore();
 const toast = useToastStore();
 const router = useRouter();
@@ -148,6 +176,35 @@ async function save() {
     toast.show(errorMessage(e), 'danger');
   } finally {
     loading.value = false;
+  }
+}
+
+async function onFileSelected(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  uploadingPhoto.value = true;
+  try {
+    const { data } = await profileApi.addPortfolioItem(file, newCaption.value || undefined);
+    profile.value!.portfolio_items = [data.data!, ...(profile.value!.portfolio_items ?? [])];
+    newCaption.value = '';
+    toast.show('Photo ajoutée.');
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  } finally {
+    uploadingPhoto.value = false;
+    input.value = '';
+  }
+}
+
+async function removePortfolioItem(id: number) {
+  try {
+    await profileApi.deletePortfolioItem(id);
+    profile.value!.portfolio_items = profile.value!.portfolio_items?.filter((i) => i.id !== id) ?? [];
+    toast.show('Photo supprimée.');
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
   }
 }
 
@@ -271,5 +328,70 @@ async function logout() {
   box-shadow: var(--app-shadow-card);
   padding: var(--app-space-md) var(--app-space-md) var(--app-space-lg);
   margin-bottom: var(--app-space-md);
+}
+
+.portfolio-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-ink);
+  margin: 0 0 4px;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--app-ink-soft);
+  margin: 0 0 var(--app-space-md);
+}
+
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--app-space-sm);
+  margin-bottom: var(--app-space-md);
+}
+
+.portfolio-tile {
+  position: relative;
+}
+
+.portfolio-tile img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-line);
+}
+
+.portfolio-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(21, 37, 33, 0.55);
+  border: none;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.portfolio-remove ion-icon {
+  color: #ffffff;
+  font-size: 16px;
+}
+
+.portfolio-caption {
+  font-size: 11px;
+  color: var(--app-ink-soft);
+  margin: 4px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hidden-file-input {
+  display: none;
 }
 </style>

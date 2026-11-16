@@ -26,4 +26,9 @@ class ArtisanProfile extends Model
             'service_category_id'
         );
     }
+
+    public function portfolioItems()
+    {
+        return $this->hasMany(PortfolioItem::class)->latest();
+    }
 }

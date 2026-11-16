@@ -52,6 +52,10 @@ class ApiService {
   public static put<T = any>(url: string, payload: any = {}) {
     return ApiService.instance.put<ApiEnvelope<T>>(url, payload);
   }
+
+  public static delete<T = any>(url: string) {
+    return ApiService.instance.delete<ApiEnvelope<T>>(url);
+  }
 }
 
 export default ApiService;

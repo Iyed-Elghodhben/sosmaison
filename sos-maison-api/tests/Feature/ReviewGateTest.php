@@ -116,7 +116,7 @@ class ReviewGateTest extends TestCase
 
         $this->getJson("/api/v1/artisans/{$artisan['user']['id']}", $artisan['headers'])
             ->assertOk()
-            ->assertJsonPath('data.artisan_profile.rating_count', 2)
-            ->assertJsonPath('data.artisan_profile.rating_avg', 4);
+            ->assertJsonPath('data.user.artisan_profile.rating_count', 2)
+            ->assertJsonPath('data.user.artisan_profile.rating_avg', 4);
     }
 }

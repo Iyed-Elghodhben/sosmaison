@@ -11,7 +11,7 @@ class ArtisanProfileService
 {
     public function getOwn(User $user): ArtisanProfile
     {
-        return $user->artisanProfile()->with('categories')->firstOrFail();
+        return $user->artisanProfile()->with(['categories', 'portfolioItems'])->firstOrFail();
     }
 
     public function update(User $user, array $data): ArtisanProfile
@@ -33,7 +33,7 @@ class ArtisanProfileService
     public function getPublic(int $artisanUserId): User
     {
         return User::where('role', 'artisan')
-            ->with('artisanProfile.categories')
+            ->with(['artisanProfile.categories', 'artisanProfile.portfolioItems'])
             ->findOrFail($artisanUserId);
     }
 
