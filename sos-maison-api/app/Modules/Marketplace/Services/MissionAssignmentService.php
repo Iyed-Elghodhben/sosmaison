@@ -3,6 +3,7 @@
 namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Common\Models\User;
+use App\Modules\Marketplace\Events\MissionUpdated;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
 use App\Modules\Marketplace\Models\Mission;
 use App\Modules\Marketplace\Models\Quote;
@@ -18,6 +19,7 @@ class MissionAssignmentService
         }
 
         $mission->update(['status' => 'accepted']);
+        broadcast(new MissionUpdated($mission))->toOthers();
 
         return $mission;
     }
@@ -35,6 +37,7 @@ class MissionAssignmentService
             ->update(['status' => 'withdrawn']);
 
         $mission->update(['status' => 'open', 'assigned_artisan_id' => null]);
+        broadcast(new MissionUpdated($mission))->toOthers();
 
         return $mission;
     }
@@ -52,6 +55,7 @@ class MissionAssignmentService
         }
 
         $mission->update(['status' => 'in_progress', 'started_at' => now()]);
+        broadcast(new MissionUpdated($mission))->toOthers();
 
         return $mission;
     }
@@ -65,6 +69,7 @@ class MissionAssignmentService
         }
 
         $mission->update(['final_amount_proposed' => $amount]);
+        broadcast(new MissionUpdated($mission))->toOthers();
 
         return $mission;
     }

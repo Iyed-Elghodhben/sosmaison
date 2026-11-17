@@ -4,6 +4,7 @@ namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Common\Models\User;
 use App\Modules\Common\Support\Geo;
+use App\Modules\Marketplace\Events\MissionUpdated;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
 use App\Modules\Marketplace\Models\Mission;
 use Illuminate\Support\Collection;
@@ -75,6 +76,7 @@ class MissionService
         }
 
         $mission->update(['status' => 'cancelled']);
+        broadcast(new MissionUpdated($mission))->toOthers();
 
         return $mission;
     }
@@ -105,6 +107,8 @@ class MissionService
             $mission->update(['ended_at' => now(), 'status' => 'pending_completion']);
         }
 
+        broadcast(new MissionUpdated($mission))->toOthers();
+
         return $mission;
     }
 
@@ -120,6 +124,7 @@ class MissionService
             'final_amount' => $mission->final_amount_proposed,
             'status' => 'completed',
         ]);
+        broadcast(new MissionUpdated($mission))->toOthers();
 
         return $mission;
     }

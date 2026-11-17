@@ -4,6 +4,7 @@ namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Common\Models\User;
 use App\Modules\Common\Services\NotificationService;
+use App\Modules\Marketplace\Events\MissionUpdated;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
 use App\Modules\Marketplace\Models\Mission;
 use App\Modules\Marketplace\Models\Quote;
@@ -76,6 +77,7 @@ class QuoteService
             'status' => 'assigned',
             'assigned_artisan_id' => $quote->artisan_id,
         ]);
+        broadcast(new MissionUpdated($mission))->toOthers();
 
         $this->notifications->createInApp(
             $quote->artisan_id,
