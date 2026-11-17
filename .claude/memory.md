@@ -75,3 +75,14 @@ Mise en place de la structure `.claude/` (convention iberis-hr-web), audit du co
 - ✅ Backend Laravel 9 complet et vérifié bout-en-bout par script curl (machine à états, review gate, reassignation, messages, ratings recalculés)
 - ✅ Scaffold mobile : config files + src/ complet (13 vues, 6 stores, 8 fichiers apis, ApiService/JwtService)
 - ❌ npm install interrompu (repris dans la session suivante)
+
+### Session 2026-11-17 - Messagerie temps réel (Reverb) + appel vocal WebRTC
+- ✅ Diagnostiqué le "Reverb ne démarre pas" de la session précédente : faux problème, juste un délai de bind du port (~2-3s) non attendu lors du test précédent. Confirmé par handshake WebSocket brut (101 Switching Protocols).
+- ✅ `EchoService.ts` (connect/disconnect/getSocketId), branché dans `auth.ts` (reconnecte à chaque login/switch-role pour rafraîchir le JWT d'auth) et `main.ts` (reconnecte au boot si session persistée). `X-Socket-ID` ajouté aux requêtes API pour que `->toOthers()` exclue bien l'émetteur.
+- ✅ Messagerie temps réel vérifiée bout-en-bout (2 sessions navigateur isolées, message apparaît instantanément sans reload, dans les deux sens).
+- ✅ Appel vocal WebRTC (voix seule) : `CallService.ts`, signalisation via whisper Echo sur le canal de messagerie existant (`private-mission.{id}`), zéro endpoint backend ajouté. Vérifié bout-en-bout en navigateur (getUserMedia stubbé — `http://<ip>` n'est pas un secure context, limitation de l'environnement de test uniquement).
+- ✅ **Piège découvert** : plusieurs process `npm run dev` lancés par erreur en parallèle (tentatives successives) ont cassé le HMR (état React/Vue incohérent, warnings "property accessed during render but not defined"). Leçon : toujours vérifier/tuer les process node existants avant d'en lancer un nouveau (`Get-CimInstance Win32_Process -Filter "name='node.exe'"` côté Windows) plutôt que d'empiler des instances.
+- ✅ **Piège réseau WSL↔Windows** : `127.0.0.1`/`localhost` depuis WSL n'atteint PAS de manière fiable un serveur bindé en loopback côté Windows sur cette machine (la "localhost forwarding" de WSL2 ne fonctionne pas ici). Solution : lancer `npm run dev -- --host 0.0.0.0` et accéder via l'IP de l'adaptateur `vEthernet (WSL (Hyper-V firewall))` (visible via `ipconfig` côté Windows, ex. `172.22.16.1`) plutôt que `127.0.0.1`/`localhost`.
+- ✅ `php artisan test` 25/25, `vue-tsc` 0 erreur, `npm run build` OK, APK rebuild + installé sur device réel (lancement sans crash confirmé par logcat).
+- ❌ Pas testé sur device réel : le micro réel et la permission runtime Android pour l'appel vocal (coupure ADB/USB en fin de session) — seule la signalisation a été vérifiée, en navigateur.
+- ❌ Toujours pas commité (ni cette session ni l'upgrade Laravel 9→12 de la session du 16) — prêt à committer sur demande explicite.
