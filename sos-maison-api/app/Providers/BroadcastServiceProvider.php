@@ -14,7 +14,10 @@ class BroadcastServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        Broadcast::routes();
+        // JWT guard (auth:api), not Laravel's default session-based 'web'
+        // guard — every other route in this app is a stateless bearer-token
+        // API too.
+        Broadcast::routes(['middleware' => ['auth:api'], 'prefix' => 'api/v1']);
 
         require base_path('routes/channels.php');
     }

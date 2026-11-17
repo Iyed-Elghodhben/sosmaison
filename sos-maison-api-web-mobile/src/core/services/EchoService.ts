@@ -1,0 +1,52 @@
+import Echo from 'laravel-echo';
+import Pusher from 'pusher-js';
+import JwtService from './JwtService';
+
+(window as unknown as { Pusher: typeof Pusher }).Pusher = Pusher;
+
+let echoInstance: Echo<'reverb'> | null = null;
+
+function apiBase(): string {
+  return import.meta.env.VITE_APP_API_URL ?? 'http://127.0.0.1:8787/api/v1';
+}
+
+export function connectEcho(): Echo<'reverb'> {
+  disconnectEcho();
+
+  const port = Number(import.meta.env.VITE_REVERB_PORT ?? 8080);
+
+  echoInstance = new Echo({
+    broadcaster: 'reverb',
+    key: import.meta.env.VITE_REVERB_APP_KEY,
+    wsHost: import.meta.env.VITE_REVERB_HOST ?? '127.0.0.1',
+    wsPort: port,
+    wssPort: port,
+    forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'http') === 'https',
+    enabledTransports: ['ws', 'wss'],
+    authEndpoint: `${apiBase()}/broadcasting/auth`,
+    auth: {
+      headers: {
+        Authorization: `Bearer ${JwtService.getToken() ?? ''}`,
+      },
+    },
+  });
+
+  return echoInstance;
+}
+
+export function disconnectEcho(): void {
+  echoInstance?.disconnect();
+  echoInstance = null;
+}
+
+export function getEcho(): Echo<'reverb'> | null {
+  return echoInstance;
+}
+
+export function getSocketId(): string | undefined {
+  try {
+    return echoInstance?.socketId();
+  } catch {
+    return undefined;
+  }
+}

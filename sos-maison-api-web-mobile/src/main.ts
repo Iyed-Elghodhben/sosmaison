@@ -4,6 +4,8 @@ import router from './router';
 import pinia from './stores';
 import ApiService from '@/core/services/ApiService';
 import { jwtServiceReady } from '@/core/services/JwtService';
+import { connectEcho } from '@/core/services/EchoService';
+import { useAuthStore } from '@/stores/auth';
 
 import { IonicVue } from '@ionic/vue';
 
@@ -24,6 +26,11 @@ ApiService.init();
 
 jwtServiceReady.then(() => {
   const app = createApp(App).use(IonicVue).use(pinia).use(router);
+
+  if (useAuthStore().isAuthenticated) {
+    connectEcho();
+  }
+
   router.isReady().finally(() => {
     app.mount('#app');
   });

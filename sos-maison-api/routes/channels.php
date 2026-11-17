@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Common\Models\User;
+use App\Modules\Marketplace\Models\Mission;
 use Illuminate\Support\Facades\Broadcast;
 
 /*
@@ -13,6 +15,10 @@ use Illuminate\Support\Facades\Broadcast;
 |
 */
 
-Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
-    return (int) $user->id === (int) $id;
+// Chat + call-signaling channel, scoped to the two mission participants
+// (same rule as the REST messaging endpoints: Mission::participantIds()).
+Broadcast::channel('mission.{missionId}', function (User $user, int $missionId) {
+    $mission = Mission::find($missionId);
+
+    return $mission && in_array($user->id, $mission->participantIds(), true);
 });

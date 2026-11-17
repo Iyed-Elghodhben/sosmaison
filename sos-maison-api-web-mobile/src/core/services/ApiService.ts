@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 import JwtService from './JwtService';
+import { getSocketId } from './EchoService';
 
 export interface ApiEnvelope<T = any> {
   status: 'success' | 'error';
@@ -26,6 +27,10 @@ class ApiService {
       const token = JwtService.getToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+      }
+      const socketId = getSocketId();
+      if (socketId) {
+        config.headers['X-Socket-ID'] = socketId;
       }
       return config;
     });

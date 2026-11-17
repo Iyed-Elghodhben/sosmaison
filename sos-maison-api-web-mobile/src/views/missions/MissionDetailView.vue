@@ -114,6 +114,32 @@
         Laisser un avis
       </ion-button>
 
+      <!-- Voice call -->
+      <div v-if="mission.assigned_artisan_id" class="call-banner" :class="`call-banner--${callState}`">
+        <template v-if="callState === 'idle'">
+          <ion-button fill="clear" @click="startCall">
+            <ion-icon slot="start" :icon="callOutline" />
+            Appeler
+          </ion-button>
+        </template>
+        <template v-else-if="callState === 'calling'">
+          <ion-icon :icon="callOutline" />
+          <span>Appel en cours...</span>
+          <ion-button fill="clear" color="danger" @click="hangup">Annuler</ion-button>
+        </template>
+        <template v-else-if="callState === 'ringing'">
+          <ion-icon :icon="callOutline" />
+          <span>Appel entrant</span>
+          <ion-button fill="clear" color="danger" @click="declineCall">Refuser</ion-button>
+          <ion-button fill="clear" color="success" @click="acceptCall">Accepter</ion-button>
+        </template>
+        <template v-else-if="callState === 'in-call'">
+          <ion-icon :icon="callOutline" />
+          <span>En appel</span>
+          <ion-button fill="clear" color="danger" @click="hangup">Raccrocher</ion-button>
+        </template>
+      </div>
+
       <!-- Messaging -->
       <div v-if="mission.assigned_artisan_id" class="section">
         <h3 class="section-title">Messages</h3>
@@ -139,13 +165,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
   IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonIcon,
 } from '@ionic/vue';
-import { personCircleOutline, timeOutline, playOutline, starOutline, sendOutline } from 'ionicons/icons';
+import { personCircleOutline, timeOutline, playOutline, starOutline, sendOutline, callOutline } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useQuotesStore } from '@/stores/quotesStore';
 import { useAuthStore } from '@/stores/auth';
@@ -153,6 +179,8 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
+import { getEcho } from '@/core/services/EchoService';
+import { CallSession, type CallState } from '@/core/services/CallService';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -178,13 +206,49 @@ const messages = ref<Message[]>([]);
 const newMessage = ref('');
 const elapsed = ref('00:00:00');
 let timerHandle: number | undefined;
+let channelSubscribed = false;
+
+const callState = ref<CallState>('idle');
+const callSession = new CallSession(missionId, {
+  onStateChange: (s) => (callState.value = s),
+  onError: (msg) => toast.show(msg, 'danger'),
+});
 
 async function load() {
   await missions.fetchOne(missionId);
   if (mission.value?.assigned_artisan_id) {
     const { data } = await messageApi.listMessages(missionId);
     messages.value = data.data ?? [];
+    subscribeToChannel();
   }
+}
+
+function subscribeToChannel() {
+  if (channelSubscribed) return;
+  const echo = getEcho();
+  if (!echo) return;
+  channelSubscribed = true;
+  echo.private(`mission.${missionId}`).listen('.message.sent', (e: { message: Message }) => {
+    if (messages.value.some((m) => m.id === e.message.id)) return;
+    messages.value.push(e.message);
+  });
+  callSession.listen();
+}
+
+function startCall() {
+  callSession.startCall();
+}
+
+function acceptCall() {
+  callSession.acceptCall();
+}
+
+function declineCall() {
+  callSession.declineCall();
+}
+
+function hangup() {
+  callSession.endCall(true);
 }
 
 onMounted(() => {
@@ -200,7 +264,18 @@ onMounted(() => {
   }, 1000);
 });
 
-onUnmounted(() => window.clearInterval(timerHandle));
+watch(() => mission.value?.assigned_artisan_id, (id) => {
+  if (id) subscribeToChannel();
+});
+
+onUnmounted(() => {
+  window.clearInterval(timerHandle);
+  if (callState.value !== 'idle') callSession.endCall(true);
+  if (channelSubscribed) {
+    callSession.stopListening();
+    getEcho()?.leave(`mission.${missionId}`);
+  }
+});
 
 async function accept(quoteId: number) {
   try {
@@ -349,6 +424,31 @@ async function sendMessage() {
   flex-direction: column;
   gap: var(--app-space-sm);
   margin-bottom: var(--app-space-sm);
+}
+
+.call-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  background: var(--app-surface);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-sm) var(--app-space-md);
+  margin-bottom: var(--app-space-md);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.call-banner--calling,
+.call-banner--ringing,
+.call-banner--in-call {
+  background: var(--status-assigned-bg);
+  color: var(--status-assigned-fg);
+}
+
+.call-banner span {
+  flex: 1;
 }
 
 .quote-item {

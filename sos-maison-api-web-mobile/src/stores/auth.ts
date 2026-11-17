@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import JwtService from '@/core/services/JwtService';
+import { connectEcho, disconnectEcho } from '@/core/services/EchoService';
 import * as authApi from '@/core/apis/auth.apis';
 import type { User } from '@/core/apis/auth.apis';
 
@@ -24,12 +25,14 @@ export const useAuthStore = defineStore('auth', {
       this.user = user;
       this.isAuthenticated = true;
       if (token) await JwtService.saveToken(token);
+      connectEcho();
     },
 
     async purgeAuth() {
       this.user = null;
       this.isAuthenticated = false;
       await JwtService.destroyToken();
+      disconnectEcho();
     },
 
     async login(email: string, password: string) {

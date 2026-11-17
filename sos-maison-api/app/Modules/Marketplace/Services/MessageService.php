@@ -3,6 +3,7 @@
 namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Common\Models\User;
+use App\Modules\Marketplace\Events\MessageSent;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
 use App\Modules\Marketplace\Models\Message;
 use App\Modules\Marketplace\Models\Mission;
@@ -29,12 +30,16 @@ class MessageService
             throw new MissionStateException('This mission has no counterpart to message yet.');
         }
 
-        return Message::create([
+        $message = Message::create([
             'mission_id' => $mission->id,
             'sender_id' => $sender->id,
             'receiver_id' => $receiverId,
             'body' => $body,
         ]);
+
+        broadcast(new MessageSent($message))->toOthers();
+
+        return $message;
     }
 
     private function assertParticipant(Mission $mission, User $user): void
