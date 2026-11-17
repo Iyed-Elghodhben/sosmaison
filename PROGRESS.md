@@ -2,11 +2,16 @@
 
 Live status for this project. Read this first in any new session instead of re-deriving scope from scratch. Working memory: `.claude/` (active-tasks.md = plan détaillé, memory.md = décisions, patterns.md = conventions code, worker-report.md = detailed proof-of-work for the last CTO review round). Project guide: `CLAUDE.md` (root).
 
-Last updated: 2026-11-17 (session: real-time messaging via Laravel Reverb + in-app WebRTC voice calling, both verified end-to-end in browser).
+Last updated: 2026-11-17 (session: real-time messaging + WebRTC voice calling shipped and pushed; mission live-sync + notification sound added; UI cleanup; cross-device browser↔real-phone call test blocked on an unresolved Reverb WebSocket connectivity issue from the phone).
 
-## ⚠️ NOT COMMITTED YET — read `.claude/active-tasks.md` first
+## ⚠️ IN PROGRESS — read `.claude/active-tasks.md` first
 
-Real-time messaging (Laravel Reverb) and voice calling (WebRTC) are now fully implemented and verified end-to-end in the browser (two isolated sessions, bidirectional message push with zero reload; full call signaling offer→ringing→accept→answer→in-call→hangup confirmed both directions). Backend: 25/25 tests green. Mobile: `vue-tsc` 0 errors, build succeeds. Android: APK rebuilt with `RECORD_AUDIO`/`MODIFY_AUDIO_SETTINGS` permissions, installed on the real device, launches with no crash — but the voice call itself (real mic, real runtime permission prompt) has **not yet been tested on the physical device**, only in-browser with a stubbed microphone. No TURN server yet (STUN only), per the user's own accepted risk for now. This round, plus the Laravel 9→12/PHP 8.2 upgrade from the previous session, is all still uncommitted working-tree state — ready to commit on explicit request. See `.claude/active-tasks.md` for full detail.
+**Committed and pushed to `origin/master`** (commits `6b9f098`, `8e8e306`, `44a5c0d`): Laravel 9→12/PHP 8.2 upgrade, Laravel Reverb setup, real-time mission messaging, and WebRTC voice calling — all verified end-to-end in-browser (two isolated sessions).
+
+**Not committed yet** (uncommitted working tree, this round):
+- A UI cleanup of `MissionDetailView.vue`'s messaging/call card (was a near-empty, oddly-padded "Appeler" box; chat had no scroll container).
+- Mission live-sync: a `MissionUpdated` broadcast event pushes the fresh mission state to both participants on every status change (accept/decline/start timer/end/confirm amount/quote-accept), with a toast + a synthesized notification sound (`notifySound.ts`, no audio asset needed) on the receiving side. Verified end-to-end in-browser: stopping the timer as particulier via a direct API call instantly flipped the already-open artisan screen from the live timer to "Terminée" with zero manual refresh.
+- **Open issue, not yet resolved**: tried to verify the voice call between a browser tab and the real Android device. The phone loaded the mission fine over HTTP, but its Echo client never attempted `/broadcasting/auth` — meaning its WebSocket connection to Reverb (`ws://127.0.0.1:8080` via `adb reverse`) never actually established, even though `adb reverse` was confirmed active for both ports and Reverb itself answers directly fine from WSL. Root cause not found this session — see `.claude/active-tasks.md` for the full diagnostic trail and next steps. Test mission `#8` ("Test appel web-telephone", status `accepted`) was left in place to resume this without recreating fixtures.
 
 ## Scope (Phase 1 — approved 2026-11-14)
 
