@@ -32,6 +32,12 @@ export const useMissionsStore = defineStore('missions', {
       return this.current;
     },
 
+    setCurrent(mission: Mission) {
+      if (this.current?.id === mission.id) {
+        this.current = mission;
+      }
+    },
+
     async create(payload: Parameters<typeof missionApi.createMission>[0]) {
       const { data } = await missionApi.createMission(payload);
       return data.data!;

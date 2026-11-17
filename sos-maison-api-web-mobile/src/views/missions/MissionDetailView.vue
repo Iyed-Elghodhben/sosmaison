@@ -114,36 +114,38 @@
         Laisser un avis
       </ion-button>
 
-      <!-- Voice call -->
-      <div v-if="mission.assigned_artisan_id" class="call-banner" :class="`call-banner--${callState}`">
-        <template v-if="callState === 'idle'">
-          <ion-button fill="clear" @click="startCall">
-            <ion-icon slot="start" :icon="callOutline" />
-            Appeler
-          </ion-button>
-        </template>
-        <template v-else-if="callState === 'calling'">
-          <ion-icon :icon="callOutline" />
-          <span>Appel en cours...</span>
-          <ion-button fill="clear" color="danger" @click="hangup">Annuler</ion-button>
-        </template>
-        <template v-else-if="callState === 'ringing'">
-          <ion-icon :icon="callOutline" />
-          <span>Appel entrant</span>
-          <ion-button fill="clear" color="danger" @click="declineCall">Refuser</ion-button>
-          <ion-button fill="clear" color="success" @click="acceptCall">Accepter</ion-button>
-        </template>
-        <template v-else-if="callState === 'in-call'">
-          <ion-icon :icon="callOutline" />
-          <span>En appel</span>
-          <ion-button fill="clear" color="danger" @click="hangup">Raccrocher</ion-button>
-        </template>
-      </div>
+      <!-- Messaging + voice call -->
+      <div v-if="mission.assigned_artisan_id" class="card chat-card">
+        <div class="chat-card-header">
+          <h3 class="section-title">Messages</h3>
+          <button
+            v-if="callState === 'idle'"
+            type="button"
+            class="call-icon-btn"
+            aria-label="Appeler"
+            @click="startCall"
+          >
+            <ion-icon :icon="callOutline" />
+          </button>
+        </div>
 
-      <!-- Messaging -->
-      <div v-if="mission.assigned_artisan_id" class="section">
-        <h3 class="section-title">Messages</h3>
-        <div class="chat">
+        <div v-if="callState !== 'idle'" class="call-banner" :class="`call-banner--${callState}`">
+          <ion-icon :icon="callOutline" />
+          <span>{{ callStatusText }}</span>
+          <template v-if="callState === 'calling'">
+            <ion-button fill="clear" size="small" color="danger" @click="hangup">Annuler</ion-button>
+          </template>
+          <template v-else-if="callState === 'ringing'">
+            <ion-button fill="clear" size="small" color="danger" @click="declineCall">Refuser</ion-button>
+            <ion-button fill="clear" size="small" color="success" @click="acceptCall">Accepter</ion-button>
+          </template>
+          <template v-else-if="callState === 'in-call'">
+            <ion-button fill="clear" size="small" color="danger" @click="hangup">Raccrocher</ion-button>
+          </template>
+        </div>
+
+        <div class="chat" ref="chatScrollEl">
+          <p v-if="!messages.length" class="chat-empty">Aucun message pour l'instant.</p>
           <div
             v-for="m in messages"
             :key="m.id"
@@ -165,7 +167,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
@@ -181,6 +183,8 @@ import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
 import { getEcho } from '@/core/services/EchoService';
 import { CallSession, type CallState } from '@/core/services/CallService';
+import { playNotificationSound } from '@/core/helpers/notifySound';
+import type { Mission } from '@/core/apis/mission.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -205,6 +209,7 @@ const finalAmount = ref<number | undefined>();
 const messages = ref<Message[]>([]);
 const newMessage = ref('');
 const elapsed = ref('00:00:00');
+const chatScrollEl = ref<HTMLElement | null>(null);
 let timerHandle: number | undefined;
 let channelSubscribed = false;
 
@@ -214,13 +219,64 @@ const callSession = new CallSession(missionId, {
   onError: (msg) => toast.show(msg, 'danger'),
 });
 
+const callStatusText = computed(() => {
+  switch (callState.value) {
+    case 'calling':
+      return 'Appel en cours...';
+    case 'ringing':
+      return 'Appel entrant';
+    case 'in-call':
+      return 'En appel';
+    default:
+      return '';
+  }
+});
+
+function scrollChatToBottom() {
+  nextTick(() => {
+    const el = chatScrollEl.value;
+    if (el) el.scrollTop = el.scrollHeight;
+  });
+}
+
+watch(messages, scrollChatToBottom, { deep: true });
+
 async function load() {
   await missions.fetchOne(missionId);
   if (mission.value?.assigned_artisan_id) {
     const { data } = await messageApi.listMessages(missionId);
     messages.value = data.data ?? [];
     subscribeToChannel();
+    scrollChatToBottom();
   }
+}
+
+function describeMissionUpdate(previous: Mission | null, updated: Mission): string {
+  if (previous?.status === 'in_progress' && updated.status === 'completed') {
+    return isArtisan.value ? 'Le particulier a arrêté le compteur.' : 'Compteur arrêté.';
+  }
+  if (previous?.status !== 'in_progress' && updated.status === 'in_progress') {
+    return isParticulier.value ? "L'artisan a démarré le compteur." : 'Compteur démarré.';
+  }
+  if (previous?.final_amount_proposed === null && updated.final_amount_proposed !== null) {
+    return isParticulier.value ? 'Un montant final a été proposé.' : 'Montant envoyé.';
+  }
+  if (previous?.status === 'pending_completion' && updated.status === 'completed') {
+    return isArtisan.value ? 'Le montant a été confirmé.' : 'Montant confirmé.';
+  }
+  if (previous?.status === 'accepted' && updated.status === 'pending_completion') {
+    return isArtisan.value ? 'Le particulier a terminé la mission.' : 'Mission terminée.';
+  }
+  if (previous?.status === 'assigned' && updated.status === 'accepted') {
+    return "L'artisan a accepté la mission.";
+  }
+  if (previous?.status === 'assigned' && updated.status === 'open') {
+    return "L'artisan a refusé la mission.";
+  }
+  if (updated.status === 'cancelled') {
+    return 'La mission a été annulée.';
+  }
+  return 'La mission a été mise à jour.';
 }
 
 function subscribeToChannel() {
@@ -231,6 +287,12 @@ function subscribeToChannel() {
   echo.private(`mission.${missionId}`).listen('.message.sent', (e: { message: Message }) => {
     if (messages.value.some((m) => m.id === e.message.id)) return;
     messages.value.push(e.message);
+  });
+  echo.private(`mission.${missionId}`).listen('.mission.updated', (e: { mission: Mission }) => {
+    const text = describeMissionUpdate(mission.value, e.mission);
+    missions.setCurrent(e.mission);
+    toast.show(text);
+    playNotificationSound();
   });
   callSession.listen();
 }
@@ -426,25 +488,47 @@ async function sendMessage() {
   margin-bottom: var(--app-space-sm);
 }
 
+.chat-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--app-space-sm);
+}
+
+.chat-card-header .section-title {
+  margin: 0;
+}
+
+.call-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--status-assigned-bg);
+  color: var(--ion-color-primary);
+  font-size: 18px;
+  cursor: pointer;
+}
+
 .call-banner {
   display: flex;
   align-items: center;
   gap: var(--app-space-sm);
-  background: var(--app-surface);
-  border-radius: var(--app-radius-md);
-  box-shadow: var(--app-shadow-card);
-  padding: var(--app-space-sm) var(--app-space-md);
-  margin-bottom: var(--app-space-md);
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--app-ink);
-}
-
-.call-banner--calling,
-.call-banner--ringing,
-.call-banner--in-call {
   background: var(--status-assigned-bg);
   color: var(--status-assigned-fg);
+  border-radius: var(--app-radius-md);
+  padding: var(--app-space-sm) var(--app-space-md);
+  margin-bottom: var(--app-space-sm);
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .call-banner span {
@@ -516,6 +600,16 @@ async function sendMessage() {
   flex-direction: column;
   gap: var(--app-space-sm);
   margin-bottom: var(--app-space-sm);
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.chat-empty {
+  margin: var(--app-space-sm) 0;
+  font-size: 13px;
+  color: var(--app-ink-soft);
+  text-align: center;
 }
 
 .chat-bubble {
@@ -535,9 +629,8 @@ async function sendMessage() {
 
 .chat-bubble--theirs {
   align-self: flex-start;
-  background: var(--app-surface);
+  background: var(--ion-background-color);
   color: var(--app-ink);
-  box-shadow: var(--app-shadow-card);
   border-bottom-left-radius: 4px;
 }
 
