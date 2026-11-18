@@ -183,7 +183,7 @@ import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
 import { getEcho } from '@/core/services/EchoService';
 import { CallSession, type CallState } from '@/core/services/CallService';
-import { playNotificationSound } from '@/core/helpers/notifySound';
+import { playNotificationSound, startIncomingRingtone, startOutgoingRingback, stopRingtone } from '@/core/helpers/notifySound';
 import type { Mission } from '@/core/apis/mission.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
@@ -230,6 +230,12 @@ const callStatusText = computed(() => {
     default:
       return '';
   }
+});
+
+watch(callState, (state) => {
+  if (state === 'calling') startOutgoingRingback();
+  else if (state === 'ringing') startIncomingRingtone();
+  else stopRingtone();
 });
 
 function scrollChatToBottom() {
@@ -332,6 +338,7 @@ watch(() => mission.value?.assigned_artisan_id, (id) => {
 
 onUnmounted(() => {
   window.clearInterval(timerHandle);
+  stopRingtone();
   if (callState.value !== 'idle') callSession.endCall(true);
   if (channelSubscribed) {
     callSession.stopListening();

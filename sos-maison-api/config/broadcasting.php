@@ -42,7 +42,9 @@ return [
                 'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
             ],
             'client_options' => [
-                // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // Dev-only: self-signed cert (see REVERB_TLS_CERT), so the
+                // Laravel app's own publish calls to Reverb skip verification.
+                'verify' => false,
             ],
         ],
 

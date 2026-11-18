@@ -3,6 +3,9 @@
 /public/hot
 /public/storage
 /storage/*.key
+# Dev-only self-signed Reverb TLS cert/key — machine-specific, regenerate
+# locally per the instructions in .env.example (REVERB_TLS_CERT/KEY).
+/storage/certs
 /vendor
 .env
 .env.backup
