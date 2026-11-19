@@ -1,11 +1,20 @@
 import { defineStore } from 'pinia';
 import * as missionApi from '@/core/apis/mission.apis';
 import type { Mission } from '@/core/apis/mission.apis';
+import { ensureCallSession } from '@/core/services/CallManager';
 
 interface MissionsState {
   myMissions: Mission[];
   openMissions: Mission[];
   current: Mission | null;
+}
+
+const ACTIVE_STATUSES: Mission['status'][] = ['assigned', 'accepted', 'in_progress', 'pending_completion'];
+
+function registerCallSessionIfActive(mission: Mission) {
+  if (mission.assigned_artisan_id && ACTIVE_STATUSES.includes(mission.status)) {
+    ensureCallSession(mission.id);
+  }
 }
 
 export const useMissionsStore = defineStore('missions', {
@@ -19,6 +28,7 @@ export const useMissionsStore = defineStore('missions', {
     async fetchMine() {
       const { data } = await missionApi.myMissions();
       this.myMissions = data.data ?? [];
+      this.myMissions.forEach(registerCallSessionIfActive);
     },
 
     async fetchOpen() {
@@ -29,6 +39,7 @@ export const useMissionsStore = defineStore('missions', {
     async fetchOne(id: number) {
       const { data } = await missionApi.getMission(id);
       this.current = data.data ?? null;
+      if (this.current) registerCallSessionIfActive(this.current);
       return this.current;
     },
 

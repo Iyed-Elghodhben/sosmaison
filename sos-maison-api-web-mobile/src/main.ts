@@ -5,7 +5,14 @@ import pinia from './stores';
 import ApiService from '@/core/services/ApiService';
 import { jwtServiceReady } from '@/core/services/JwtService';
 import { connectEcho } from '@/core/services/EchoService';
+import {
+  syncActiveCallSessions,
+  ensureNotificationPermission,
+  ensureBatteryOptimizationExemption,
+  ensureCallSession,
+} from '@/core/services/CallManager';
 import { useAuthStore } from '@/stores/auth';
+import IncomingCall from '@/core/services/IncomingCallPlugin';
 
 import { IonicVue } from '@ionic/vue';
 
@@ -27,9 +34,32 @@ ApiService.init();
 jwtServiceReady.then(() => {
   const app = createApp(App).use(IonicVue).use(pinia).use(router);
 
-  if (useAuthStore().isAuthenticated) {
+  const auth = useAuthStore();
+  // Resolves once the active-mission call sessions have been synced, so the
+  // incomingCallAction listener below never acts on a session map that's
+  // still empty — without blocking app mount, which doesn't depend on it.
+  let callSessionsSynced: Promise<void> = Promise.resolve();
+  if (auth.isAuthenticated) {
     connectEcho();
+    if (auth.user) callSessionsSynced = syncActiveCallSessions(auth.user.role);
+    ensureNotificationPermission();
+    ensureBatteryOptimizationExemption();
   }
+
+  IncomingCall.addListener('incomingCallAction', async (payload) => {
+    await callSessionsSynced;
+    // Fall back to creating the session on the fly if the sync didn't
+    // register this mission (e.g. it just became active) — ensureCallSession
+    // is idempotent, and acceptCall() on a session with no offer yet now
+    // requests a fresh one from the caller instead of silently no-oping.
+    const session = ensureCallSession(payload.missionId);
+    if (payload.accept) {
+      session.acceptCall();
+      router.push(`/missions/${payload.missionId}`);
+    } else {
+      session.declineCall();
+    }
+  });
 
   router.isReady().finally(() => {
     app.mount('#app');

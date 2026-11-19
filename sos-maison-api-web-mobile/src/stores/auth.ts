@@ -1,6 +1,12 @@
 import { defineStore } from 'pinia';
 import JwtService from '@/core/services/JwtService';
 import { connectEcho, disconnectEcho } from '@/core/services/EchoService';
+import {
+  syncActiveCallSessions,
+  clearAllCallSessions,
+  ensureNotificationPermission,
+  ensureBatteryOptimizationExemption,
+} from '@/core/services/CallManager';
 import * as authApi from '@/core/apis/auth.apis';
 import type { User } from '@/core/apis/auth.apis';
 
@@ -22,16 +28,25 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     async setAuth(user: User, token?: string) {
+      clearAllCallSessions();
       this.user = user;
       this.isAuthenticated = true;
       if (token) await JwtService.saveToken(token);
       connectEcho();
+      syncActiveCallSessions(user.role);
+      ensureNotificationPermission();
+      ensureBatteryOptimizationExemption();
     },
 
     async purgeAuth() {
       this.user = null;
       this.isAuthenticated = false;
       await JwtService.destroyToken();
+      // Tear down call sessions (which hang up any live call over the
+      // still-connected Echo channel) before disconnecting Echo — otherwise
+      // the hangup whisper has no channel left to go out on and the other
+      // participant never finds out the call ended.
+      clearAllCallSessions();
       disconnectEcho();
     },
 

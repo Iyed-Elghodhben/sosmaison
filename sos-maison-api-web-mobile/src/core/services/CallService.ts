@@ -17,13 +17,26 @@ export interface CallHandlers {
   onError?: (message: string) => void;
 }
 
-const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+// STUN alone fails to connect under symmetric NAT (confirmed repeatedly on
+// real mobile networks — calls would connect then auto-hangup after the
+// ICE negotiation timeout, ~30-45s). Open Relay Project's public TURN
+// server is a free, no-signup fallback for relaying media when a direct
+// P2P path can't be found; swap for a self-hosted/paid TURN in production.
+const ICE_SERVERS: RTCIceServer[] = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+  {
+    urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+    username: 'openrelayproject',
+    credential: 'openrelayproject',
+  },
+];
 
 /**
  * Voice-only WebRTC session signaled over the same private Echo channel
  * used for mission messaging (whisper/client events), scoped to a single
- * mission — no backend endpoint needed. STUN only: may fail to connect on
- * real mobile networks with symmetric NAT (no TURN server yet).
+ * mission — no backend endpoint needed.
  */
 export class CallSession {
   private pc: RTCPeerConnection | null = null;
@@ -32,6 +45,11 @@ export class CallSession {
   private pendingOffer: RTCSessionDescriptionInit | null = null;
   private pendingRemoteCandidates: RTCIceCandidateInit[] = [];
   private remoteDescriptionSet = false;
+  // Set when acceptCall() is invoked on a session that never received an
+  // offer (e.g. a fresh session after the app process was killed and
+  // restarted) — we ask the caller to resend it, then finish accepting
+  // automatically once it arrives instead of leaving the tap dead.
+  private awaitingOfferForAutoAccept = false;
 
   state: CallState = 'idle';
 
@@ -41,6 +59,11 @@ export class CallSession {
   ) {
     this.remoteAudio = new Audio();
     this.remoteAudio.autoplay = true;
+  }
+
+  /** Lets a session's error-reporting target be updated after construction. */
+  setOnError(onError?: (message: string) => void) {
+    this.handlers.onError = onError;
   }
 
   private setState(s: CallState) {
@@ -57,6 +80,7 @@ export class CallSession {
   listen() {
     const channel = this.channel();
     channel.listenForWhisper('call-offer', (payload: OfferPayload) => this.handleOffer(payload));
+    channel.listenForWhisper('call-offer-request', () => this.resendOfferIfCalling());
     channel.listenForWhisper('call-answer', (payload: AnswerPayload) => this.handleAnswer(payload));
     channel.listenForWhisper('call-ice-candidate', (payload: IceCandidatePayload) => this.handleRemoteIce(payload));
     channel.listenForWhisper('call-hangup', () => this.endCall(false));
@@ -67,9 +91,20 @@ export class CallSession {
     if (!echo) return;
     const channel = echo.private(`mission.${this.missionId}`);
     channel.stopListeningForWhisper('call-offer');
+    channel.stopListeningForWhisper('call-offer-request');
     channel.stopListeningForWhisper('call-answer');
     channel.stopListeningForWhisper('call-ice-candidate');
     channel.stopListeningForWhisper('call-hangup');
+  }
+
+  /**
+   * Replies to a callee that asked us to resend our offer (see acceptCall())
+   * — only meaningful while we're still actively waiting as the caller.
+   */
+  private resendOfferIfCalling() {
+    if (this.state === 'calling' && this.pc?.localDescription) {
+      this.channel().whisper('call-offer', { sdp: this.pc.localDescription });
+    }
   }
 
   private async createPeerConnection() {
@@ -108,12 +143,40 @@ export class CallSession {
   }
 
   private handleOffer(payload: OfferPayload) {
-    if (this.state !== 'idle' || !payload?.sdp) return;
+    if (!payload?.sdp) return;
+    if (this.awaitingOfferForAutoAccept) {
+      // We asked the caller to resend because this session had no offer on
+      // file (e.g. created fresh after a cold app restart) — finish the
+      // accept the user already requested instead of just starting to ring.
+      this.awaitingOfferForAutoAccept = false;
+      this.pendingOffer = payload.sdp;
+      this.doAccept();
+      return;
+    }
+    if (this.state !== 'idle') return;
     this.pendingOffer = payload.sdp;
     this.setState('ringing');
   }
 
   async acceptCall() {
+    if (!this.pendingOffer) {
+      // No offer on file — most likely this CallSession was just created
+      // (app process was killed and restarted, then the user tapped
+      // Accepter on the native notification before Echo delivered the
+      // original whisper to this fresh instance). Ask the caller to resend
+      // it instead of silently doing nothing.
+      this.awaitingOfferForAutoAccept = true;
+      try {
+        this.channel().whisper('call-offer-request', {});
+      } catch {
+        // Realtime connection not ready yet — nothing more we can do here.
+      }
+      return;
+    }
+    await this.doAccept();
+  }
+
+  private async doAccept() {
     if (!this.pendingOffer) return;
     try {
       await this.createPeerConnection();
@@ -133,6 +196,7 @@ export class CallSession {
   declineCall() {
     this.channel().whisper('call-hangup', {});
     this.pendingOffer = null;
+    this.awaitingOfferForAutoAccept = false;
     this.setState('idle');
   }
 
@@ -177,6 +241,7 @@ export class CallSession {
     this.pendingOffer = null;
     this.pendingRemoteCandidates = [];
     this.remoteDescriptionSet = false;
+    this.awaitingOfferForAutoAccept = false;
     this.setState('idle');
   }
 }

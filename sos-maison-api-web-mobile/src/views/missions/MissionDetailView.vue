@@ -129,21 +129,6 @@
           </button>
         </div>
 
-        <div v-if="callState !== 'idle'" class="call-banner" :class="`call-banner--${callState}`">
-          <ion-icon :icon="callOutline" />
-          <span>{{ callStatusText }}</span>
-          <template v-if="callState === 'calling'">
-            <ion-button fill="clear" size="small" color="danger" @click="hangup">Annuler</ion-button>
-          </template>
-          <template v-else-if="callState === 'ringing'">
-            <ion-button fill="clear" size="small" color="danger" @click="declineCall">Refuser</ion-button>
-            <ion-button fill="clear" size="small" color="success" @click="acceptCall">Accepter</ion-button>
-          </template>
-          <template v-else-if="callState === 'in-call'">
-            <ion-button fill="clear" size="small" color="danger" @click="hangup">Raccrocher</ion-button>
-          </template>
-        </div>
-
         <div class="chat" ref="chatScrollEl">
           <p v-if="!messages.length" class="chat-empty">Aucun message pour l'instant.</p>
           <div
@@ -182,8 +167,8 @@ import { errorMessage } from '@/core/helpers/errorMessage';
 import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
 import { getEcho } from '@/core/services/EchoService';
-import { CallSession, type CallState } from '@/core/services/CallService';
-import { playNotificationSound, startIncomingRingtone, startOutgoingRingback, stopRingtone } from '@/core/helpers/notifySound';
+import { callStates, ensureCallSession, getCallSession } from '@/core/services/CallManager';
+import { playNotificationSound } from '@/core/helpers/notifySound';
 import type { Mission } from '@/core/apis/mission.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
@@ -213,30 +198,11 @@ const chatScrollEl = ref<HTMLElement | null>(null);
 let timerHandle: number | undefined;
 let channelSubscribed = false;
 
-const callState = ref<CallState>('idle');
-const callSession = new CallSession(missionId, {
-  onStateChange: (s) => (callState.value = s),
-  onError: (msg) => toast.show(msg, 'danger'),
-});
-
-const callStatusText = computed(() => {
-  switch (callState.value) {
-    case 'calling':
-      return 'Appel en cours...';
-    case 'ringing':
-      return 'Appel entrant';
-    case 'in-call':
-      return 'En appel';
-    default:
-      return '';
-  }
-});
-
-watch(callState, (state) => {
-  if (state === 'calling') startOutgoingRingback();
-  else if (state === 'ringing') startIncomingRingtone();
-  else stopRingtone();
-});
+// Only used to toggle the "start call" button — ringing/calling/in-call
+// feedback is owned entirely by GlobalCallOverlay.vue (mounted globally in
+// App.vue, so it covers this page too) to avoid showing two competing
+// call banners at once.
+const callState = computed(() => callStates[missionId] ?? 'idle');
 
 function scrollChatToBottom() {
   nextTick(() => {
@@ -300,23 +266,11 @@ function subscribeToChannel() {
     toast.show(text);
     playNotificationSound();
   });
-  callSession.listen();
+  ensureCallSession(missionId, (msg) => toast.show(msg, 'danger'));
 }
 
 function startCall() {
-  callSession.startCall();
-}
-
-function acceptCall() {
-  callSession.acceptCall();
-}
-
-function declineCall() {
-  callSession.declineCall();
-}
-
-function hangup() {
-  callSession.endCall(true);
+  getCallSession(missionId)?.startCall();
 }
 
 onMounted(() => {
@@ -338,11 +292,12 @@ watch(() => mission.value?.assigned_artisan_id, (id) => {
 
 onUnmounted(() => {
   window.clearInterval(timerHandle);
-  stopRingtone();
-  if (callState.value !== 'idle') callSession.endCall(true);
+  // Deliberately do NOT end the call or leave the channel here: the call
+  // session is owned globally (CallManager) so it keeps ringing/ongoing
+  // even if the user navigates away from this mission's page.
   if (channelSubscribed) {
-    callSession.stopListening();
-    getEcho()?.leave(`mission.${missionId}`);
+    getEcho()?.private(`mission.${missionId}`).stopListening('.message.sent');
+    getEcho()?.private(`mission.${missionId}`).stopListening('.mission.updated');
   }
 });
 
@@ -523,23 +478,6 @@ async function sendMessage() {
   color: var(--ion-color-primary);
   font-size: 18px;
   cursor: pointer;
-}
-
-.call-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-sm);
-  background: var(--status-assigned-bg);
-  color: var(--status-assigned-fg);
-  border-radius: var(--app-radius-md);
-  padding: var(--app-space-sm) var(--app-space-md);
-  margin-bottom: var(--app-space-sm);
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.call-banner span {
-  flex: 1;
 }
 
 .quote-item {
