@@ -5,28 +5,31 @@
         <ion-refresher-content />
       </ion-refresher>
       <h1 class="page-title">Notifications</h1>
-      <div class="notif-list">
-        <button
-          v-for="n in notifications"
-          :key="n.id"
-          type="button"
-          class="notif-card"
-          :class="{ 'notif-card--unread': !n.read_at }"
-          @click="markRead(n)"
-        >
-          <span class="notif-dot" v-if="!n.read_at" />
-          <div class="notif-card-body">
-            <h2>{{ n.title }}</h2>
-            <p v-if="n.body">{{ n.body }}</p>
-          </div>
-        </button>
-      </div>
-      <EmptyState
-        v-if="!notifications.length"
-        :icon="notificationsOutline"
-        title="Aucune notification"
-        subtitle="Vous serez prévenu ici dès qu'un artisan ou particulier agit sur l'une de vos missions."
-      />
+      <ListSkeleton v-if="loading" />
+      <template v-else>
+        <div class="notif-list">
+          <button
+            v-for="n in notifications"
+            :key="n.id"
+            type="button"
+            class="notif-card"
+            :class="{ 'notif-card--unread': !n.read_at }"
+            @click="markRead(n)"
+          >
+            <span class="notif-dot" v-if="!n.read_at" />
+            <div class="notif-card-body">
+              <h2>{{ n.title }}</h2>
+              <p v-if="n.body">{{ n.body }}</p>
+            </div>
+          </button>
+        </div>
+        <EmptyState
+          v-if="!notifications.length"
+          :icon="notificationsOutline"
+          title="Aucune notification"
+          subtitle="Vous serez prévenu ici dès qu'un artisan ou particulier agit sur l'une de vos missions."
+        />
+      </template>
     </ion-content>
     <BottomTabBar />
   </ion-page>
@@ -41,9 +44,11 @@ import type { AppNotification } from '@/core/apis/notification.apis';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import EmptyState from '@/components/EmptyState.vue';
+import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const notifications = ref<AppNotification[]>([]);
+const loading = ref(true);
 const toast = useToastStore();
 
 async function load() {
@@ -52,6 +57,8 @@ async function load() {
     notifications.value = data.data ?? [];
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
+  } finally {
+    loading.value = false;
   }
 }
 
@@ -109,8 +116,9 @@ onMounted(load);
 }
 
 .notif-card-body h2 {
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 2px;
 }

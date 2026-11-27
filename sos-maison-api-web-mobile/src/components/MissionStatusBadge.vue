@@ -35,8 +35,9 @@ const badgeStyle = computed(() => ({
   border-radius: 999px;
   background: var(--badge-bg);
   color: var(--badge-fg);
-  font-size: 12px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }

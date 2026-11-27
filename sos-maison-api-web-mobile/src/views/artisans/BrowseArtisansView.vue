@@ -3,7 +3,8 @@
     <ion-content class="ion-padding">
       <h1 class="page-title">Trouver un artisan</h1>
       <p class="hint">Choisissez un domaine pour voir les artisans disponibles près de chez vous.</p>
-      <div class="category-grid">
+      <ListSkeleton v-if="loading" grid :count="6" />
+      <div v-else class="category-grid">
         <router-link
           v-for="cat in categories"
           :key="cat.id"
@@ -26,13 +27,19 @@ import { IonPage, IonContent } from '@ionic/vue';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
+import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const categories = ref<ServiceCategory[]>([]);
+const loading = ref(true);
 
 onMounted(async () => {
-  const { data } = await categoryApi.listServiceCategories();
-  categories.value = data.data ?? [];
+  try {
+    const { data } = await categoryApi.listServiceCategories();
+    categories.value = data.data ?? [];
+  } finally {
+    loading.value = false;
+  }
 });
 
 function tileStyle(cat: ServiceCategory) {

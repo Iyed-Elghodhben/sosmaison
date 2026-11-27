@@ -26,7 +26,7 @@ const pinIcon = L.divIcon({
   className: 'location-pin',
   html: `<svg width="34" height="34" viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">
     <path d="M17 2c-6.1 0-11 4.9-11 11 0 8.3 11 19 11 19s11-10.7 11-19c0-6.1-4.9-11-11-11z"
-      fill="#0e9f6e" stroke="#ffffff" stroke-width="1.5" />
+      fill="#2f5d82" stroke="#ffffff" stroke-width="1.5" />
     <circle cx="17" cy="13" r="4" fill="#ffffff" />
   </svg>`,
   iconSize: [34, 34],
@@ -58,10 +58,19 @@ onMounted(() => {
   map.on('click', (e: L.LeafletMouseEvent) => {
     setPosition(e.latlng.lat, e.latlng.lng);
   });
+
+  // Leaflet sizes its tile grid from the container's dimensions at the
+  // moment it's created. If this component mounts before its parent page's
+  // layout/transition has settled (e.g. while an async GPS lookup is still
+  // in flight, as on the artisan-search screen), that initial reading can
+  // be wrong and tiles outside it silently never load — setView() alone
+  // doesn't fix this, only invalidateSize() does.
+  requestAnimationFrame(() => map?.invalidateSize());
 });
 
 watch(() => [props.lat, props.lng], ([lat, lng]) => {
   if (lat == null || lng == null || !map || !marker) return;
+  map.invalidateSize();
   marker.setLatLng([lat, lng]);
   map.setView([lat, lng], Math.max(map.getZoom(), 15));
 });

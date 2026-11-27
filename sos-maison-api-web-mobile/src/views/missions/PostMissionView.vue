@@ -102,8 +102,8 @@ async function useMyLocation() {
     const position = await Geolocation.getCurrentPosition();
     form.value.lat = position.coords.latitude;
     form.value.lng = position.coords.longitude;
-  } catch {
-    toast.show('Impossible de récupérer la position.', 'danger');
+  } catch (e: any) {
+    toast.show(e?.message || 'Impossible de récupérer la position.', 'danger');
   }
 }
 
@@ -139,8 +139,9 @@ async function submit() {
 }
 
 .position-hint {
+  font-family: var(--font-mono);
   text-align: center;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--app-ink-soft);
   margin: var(--app-space-sm) 0 0;
 }

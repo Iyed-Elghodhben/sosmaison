@@ -1,88 +1,102 @@
 /*
- * SOSMaison design tokens.
- * Palette: a confident teal-green (trust + "home fixed") on a mint-tinted
- * neutral ground, with a warm amber secondary for assignment/decision
- * moments (accepting a quote, confirming an amount). Status and category
- * colors are separate custom tokens, not Ionic named colors, so badges and
- * icon chips can use them without hijacking --ion-color-secondary/tertiary.
+ * SOSMaison design tokens — "Blueprint & Brass".
+ * An identity drawn from the trade itself rather than generic SaaS teal:
+ * blueprint blue for precision/trust, brass for the warmth of craftsmanship,
+ * pale blueprint-tinted paper instead of flat white. Numbers (prices,
+ * timers, distances, ratings) are set in monospace elsewhere in the app —
+ * like measurements annotated on a plan — while headings use a warm serif.
+ * Status and category colors are separate custom tokens, not Ionic named
+ * colors, so badges and icon chips can use them without hijacking
+ * --ion-color-secondary/tertiary, and stay visually distinct from the
+ * brand/brass accent (semantic color is not the same thing as accent color).
  */
 :root {
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Lora", Georgia, "Iowan Old Style", ui-serif, serif;
+  --font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
+
   /* Ionic color overrides */
-  --ion-color-primary: #0e9f6e;
-  --ion-color-primary-rgb: 14, 159, 110;
+  --ion-color-primary: #2f5d82;
+  --ion-color-primary-rgb: 47, 93, 130;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #0c8861;
-  --ion-color-primary-tint: #28ad80;
+  --ion-color-primary-shade: #1a3a52;
+  --ion-color-primary-tint: #4a749a;
 
-  --ion-color-secondary: #d97706;
-  --ion-color-secondary-rgb: 217, 119, 6;
+  --ion-color-secondary: #b07d3c;
+  --ion-color-secondary-rgb: 176, 125, 60;
   --ion-color-secondary-contrast: #ffffff;
   --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: #bf6905;
-  --ion-color-secondary-tint: #dd851f;
+  --ion-color-secondary-shade: #93652c;
+  --ion-color-secondary-tint: #c0914f;
 
-  --ion-color-danger: #dc2626;
-  --ion-color-danger-rgb: 220, 38, 38;
+  --ion-color-danger: #b3433a;
+  --ion-color-danger-rgb: 179, 67, 58;
   --ion-color-danger-contrast: #ffffff;
   --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #c22121;
-  --ion-color-danger-tint: #e03c3c;
+  --ion-color-danger-shade: #963329;
+  --ion-color-danger-tint: #c25e52;
 
-  --ion-background-color: #f3faf7;
-  --ion-background-color-rgb: 243, 250, 247;
-  --ion-text-color: #152521;
-  --ion-text-color-rgb: 21, 37, 33;
+  --ion-background-color: #eef2f4;
+  --ion-background-color-rgb: 238, 242, 244;
+  --ion-text-color: #1c2b3a;
+  --ion-text-color-rgb: 28, 43, 58;
+  --ion-font-family: var(--font-sans);
 
   --ion-toolbar-background: #ffffff;
   --ion-item-background: #ffffff;
 
   /* App tokens: surface + ink */
   --app-surface: #ffffff;
-  --app-ink: #152521;
-  --app-ink-soft: #5c6b66;
-  --app-line: #dceae3;
+  --app-ink: #1c2b3a;
+  --app-ink-soft: #52687a;
+  --app-line: #d7dfe3;
+  --app-brass: #b07d3c;
+  --app-brass-soft: #f3e6d4;
+  --app-brand-tint: #e3ecf2;
 
-  /* App tokens: spacing + shape */
+  /* App tokens: spacing + shape — tighter radii than before, so cards read
+     as index cards/ledger pages rather than a bubbly consumer app. */
   --app-space-xs: 4px;
   --app-space-sm: 8px;
   --app-space-md: 16px;
   --app-space-lg: 24px;
   --app-space-xl: 32px;
-  --app-radius-sm: 10px;
-  --app-radius-md: 14px;
-  --app-radius-lg: 20px;
-  --app-shadow-card: 0 1px 2px rgba(21, 37, 33, 0.04), 0 8px 20px -10px rgba(21, 37, 33, 0.18);
+  --app-radius-sm: 7px;
+  --app-radius-md: 10px;
+  --app-radius-lg: 14px;
+  --app-shadow-card: 0 1px 2px rgba(28, 43, 58, 0.05), 0 8px 20px -10px rgba(28, 43, 58, 0.2);
 
   /* Mission status palette (bg/fg pairs) */
-  --status-open-bg: #eaf1fe;
-  --status-open-fg: #2563eb;
-  --status-assigned-bg: #fef3e0;
-  --status-assigned-fg: #d97706;
-  --status-accepted-bg: #e6f6fd;
-  --status-accepted-fg: #0284c7;
-  --status-in_progress-bg: #e3f7ef;
-  --status-in_progress-fg: #0c8861;
-  --status-pending_completion-bg: #fef3e0;
-  --status-pending_completion-fg: #d97706;
-  --status-completed-bg: #e8f8ec;
-  --status-completed-fg: #16a34a;
-  --status-reviewed-bg: #f1f2f4;
-  --status-reviewed-fg: #6b7280;
-  --status-cancelled-bg: #fdeaea;
-  --status-cancelled-fg: #dc2626;
+  --status-open-bg: #e3ecf2;
+  --status-open-fg: #2f5d82;
+  --status-assigned-bg: #f3e6d4;
+  --status-assigned-fg: #93652c;
+  --status-accepted-bg: #dfeaf0;
+  --status-accepted-fg: #1f6680;
+  --status-in_progress-bg: #e3efe6;
+  --status-in_progress-fg: #2f6b47;
+  --status-pending_completion-bg: #f3e6d4;
+  --status-pending_completion-fg: #93652c;
+  --status-completed-bg: #e3efe6;
+  --status-completed-fg: #2f6b47;
+  --status-reviewed-bg: #e7e9ea;
+  --status-reviewed-fg: #5b6770;
+  --status-cancelled-bg: #f3e1df;
+  --status-cancelled-fg: #96332a;
 
   /* Service category palette (bg/fg pairs), keyed by slug */
-  --category-plomberie-bg: #e8effd;
-  --category-plomberie-fg: #2563eb;
-  --category-electricite-bg: #fdf1e1;
-  --category-electricite-fg: #d97706;
-  --category-jardinage-bg: #e8f8ec;
-  --category-jardinage-fg: #16a34a;
-  --category-menage-bg: #f1e9fd;
-  --category-menage-fg: #7c3aed;
-  --category-menuiserie-bg: #fbeee0;
-  --category-menuiserie-fg: #b45309;
+  --category-plomberie-bg: #dde8ef;
+  --category-plomberie-fg: #1f6680;
+  --category-electricite-bg: #f3e6d4;
+  --category-electricite-fg: #93652c;
+  --category-jardinage-bg: #e3efe6;
+  --category-jardinage-fg: #2f6b47;
+  --category-menage-bg: #ece6f0;
+  --category-menage-fg: #6b4f82;
+  --category-menuiserie-bg: #f0e4d8;
+  --category-menuiserie-fg: #8a5a2e;
 }
 
 /*
@@ -101,18 +115,32 @@ ion-header ion-toolbar {
   --min-height: 56px;
   --padding-start: 4px;
   --padding-end: 4px;
-  box-shadow: 0 1px 0 var(--app-line), 0 6px 16px -14px rgba(21, 37, 33, 0.25);
+  box-shadow: 0 1px 0 var(--app-line), 0 6px 16px -14px rgba(28, 43, 58, 0.25);
 }
 
 ion-header ion-title {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 ion-back-button {
   --color: var(--app-ink-soft);
   --icon-font-size: 22px;
+}
+
+/* Numeric input fields (rates, budgets, radii) read as measurements. */
+ion-input[type="number"] input {
+  font-family: var(--font-mono);
+}
+
+/* A faint blueprint-grid texture on every content area instead of flat
+   paper — the one atmospheric touch in an otherwise utilitarian app, kept
+   low-contrast enough to never compete with real content. */
+ion-content {
+  --background: linear-gradient(rgba(47, 93, 130, 0.05) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgba(47, 93, 130, 0.05) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--ion-background-color);
 }
 
 /* Default focus ring on plain <button> elements reads as a stray colored
@@ -128,29 +156,22 @@ button:focus-visible {
   border-radius: var(--app-radius-sm);
 }
 
-/* Role-switch pill in the profile header, modeled on iberis-hr-mobile's
-   ViewToggleButton: a compact one-tap toggle labeled with the mode you'd
-   switch TO, no confirmation step. */
-.role-switch-chip {
-  --border-radius: 20px;
-  --box-shadow: none;
-  height: 28px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: none;
-  letter-spacing: 0;
-  margin: 0 var(--app-space-xs) 0 0;
-}
-
 /* Tab-root screens (reached directly from the bottom tab bar) skip the
    system ion-header entirely — a toolbar with nothing but a static title
    and no actions is dead chrome. The title moves in-content instead. */
 .page-title {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 700;
   color: var(--app-ink);
   margin: var(--app-space-sm) var(--app-space-xs) var(--app-space-md);
+}
+
+/* Anywhere a value is a measurement — a price, a duration, a distance, a
+   rating count — rather than prose. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* On viewports wider than a phone (desktop/tablet browser testing — the
@@ -166,6 +187,6 @@ button:focus-visible {
     width: 100%;
     max-width: 480px;
     margin: 0 auto;
-    box-shadow: 0 0 60px -12px rgba(21, 37, 33, 0.35);
+    box-shadow: 0 0 60px -12px rgba(28, 43, 58, 0.35);
   }
 }

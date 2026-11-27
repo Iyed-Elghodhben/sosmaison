@@ -1,42 +1,42 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>Mon profil</ion-title>
-        <ion-buttons slot="end">
-          <ion-button fill="solid" color="primary" size="small" class="role-switch-chip" :disabled="switching" @click="switchRole">
-            Particulier
-          </ion-button>
-          <ion-button @click="logout">
-            <ion-icon slot="icon-only" :icon="logOutOutline" />
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
     <ion-content class="ion-padding">
-      <div v-if="profile" class="profile-summary">
-        <div class="profile-avatar"><ion-icon :icon="personCircleOutline" /></div>
-        <div class="profile-summary-body">
-          <h1>{{ profile.company_name || auth.user?.name }}</h1>
-          <div class="profile-rating">
-            <ion-icon :icon="star" />
-            <span>{{ profile.rating_avg || 0 }}</span>
-            <span class="profile-rating-count">({{ profile.rating_count }} avis)</span>
-          </div>
-        </div>
-        <span class="availability-chip" :class="`availability-chip--${profile.availability_status}`">
-          {{ AVAILABILITY_LABELS[profile.availability_status] }}
-        </span>
-      </div>
+      <h1 class="page-title">Mon profil</h1>
 
-      <div class="quick-actions">
+      <div v-if="profile" class="profile-card">
+        <div class="profile-card-top">
+          <div class="profile-avatar"><ion-icon :icon="personCircleOutline" /></div>
+          <div class="profile-card-body">
+            <h2>{{ profile.company_name || auth.user?.name }}</h2>
+            <div class="profile-rating">
+              <ion-icon :icon="star" />
+              <span>{{ profile.rating_avg || 0 }}</span>
+              <span class="profile-rating-count">({{ profile.rating_count }} avis)</span>
+            </div>
+          </div>
+          <span class="availability-chip" :class="`availability-chip--${profile.availability_status}`">
+            {{ AVAILABILITY_LABELS[profile.availability_status] }}
+          </span>
+        </div>
         <router-link to="/profile/artisan/categories" class="quick-action-pill">
           <ion-icon :icon="pricetagOutline" />
           Mes domaines d'activité
         </router-link>
       </div>
 
+      <div class="profile-actions">
+        <ion-button expand="block" fill="outline" :disabled="switching" @click="switchRole">
+          <ion-icon slot="start" :icon="swapHorizontalOutline" />
+          Passer en mode particulier
+        </ion-button>
+        <button type="button" class="logout-link" @click="logout">
+          <ion-icon :icon="logOutOutline" />
+          Se déconnecter
+        </button>
+      </div>
+
       <form v-if="profile" class="card" @submit.prevent="save">
+        <h3 class="section-title">Informations</h3>
         <ion-item lines="full">
           <ion-label position="stacked">Nom de l'entreprise</ion-label>
           <ion-input v-model="profile.company_name" />
@@ -129,10 +129,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
+  IonPage, IonContent,
   IonItem, IonLabel, IonInput, IonButton, IonSelect, IonSelectOption, IonIcon,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, cameraOutline, closeCircle, trashOutline } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, cameraOutline, closeCircle, trashOutline, swapHorizontalOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ArtisanProfile } from '@/core/apis/profile.apis';
@@ -168,8 +168,8 @@ async function useMyLocation() {
     const position = await Geolocation.getCurrentPosition();
     profile.value!.lat = position.coords.latitude;
     profile.value!.lng = position.coords.longitude;
-  } catch {
-    toast.show('Impossible de récupérer la position.', 'danger');
+  } catch (e: any) {
+    toast.show(e?.message || 'Impossible de récupérer la position.', 'danger');
   }
 }
 
@@ -246,18 +246,25 @@ async function logout() {
 </script>
 
 <style scoped>
-.profile-summary {
+.profile-card {
+  background: var(--app-brand-tint);
+  border-radius: var(--app-radius-lg);
+  padding: var(--app-space-md);
+  margin-bottom: var(--app-space-sm);
+}
+
+.profile-card-top {
   display: flex;
   align-items: center;
   gap: var(--app-space-md);
-  padding: var(--app-space-sm) var(--app-space-xs) var(--app-space-lg);
+  margin-bottom: var(--app-space-sm);
 }
 
 .profile-avatar {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(14, 159, 110, 0.12);
+  background: var(--app-surface);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -269,13 +276,14 @@ async function logout() {
   color: var(--ion-color-primary);
 }
 
-.profile-summary-body {
+.profile-card-body {
   flex: 1;
   min-width: 0;
 }
 
-.profile-summary-body h1 {
-  font-size: 17px;
+.profile-card-body h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
   margin: 0 0 2px;
   color: var(--app-ink);
@@ -285,7 +293,8 @@ async function logout() {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--app-ink);
 }
@@ -301,8 +310,9 @@ async function logout() {
 }
 
 .availability-chip {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
   white-space: nowrap;
@@ -311,13 +321,6 @@ async function logout() {
 .availability-chip--available { background: var(--status-completed-bg); color: var(--status-completed-fg); }
 .availability-chip--busy { background: var(--status-assigned-bg); color: var(--status-assigned-fg); }
 .availability-chip--offline { background: var(--status-reviewed-bg); color: var(--status-reviewed-fg); }
-
-.quick-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-sm);
-  margin-bottom: var(--app-space-md);
-}
 
 .quick-action-pill {
   display: flex;
@@ -340,6 +343,31 @@ async function logout() {
   flex: none;
 }
 
+.profile-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--app-space-sm);
+  margin-bottom: var(--app-space-lg);
+}
+
+.logout-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: var(--app-space-xs);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-ink-soft);
+}
+
+.logout-link ion-icon {
+  font-size: 16px;
+}
+
 .card {
   background: var(--app-surface);
   border-radius: var(--app-radius-lg);
@@ -348,8 +376,17 @@ async function logout() {
   margin-bottom: var(--app-space-md);
 }
 
-.portfolio-title {
+.section-title {
+  font-family: var(--font-display);
   font-size: 15px;
+  font-weight: 700;
+  color: var(--app-ink);
+  margin: 0 0 var(--app-space-md);
+}
+
+.portfolio-title {
+  font-family: var(--font-display);
+  font-size: 16px;
   font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 4px;
@@ -416,7 +453,7 @@ async function logout() {
   position: absolute;
   top: 4px;
   right: 4px;
-  background: rgba(21, 37, 33, 0.55);
+  background: rgba(28, 43, 58, 0.55);
   border: none;
   border-radius: 50%;
   width: 22px;

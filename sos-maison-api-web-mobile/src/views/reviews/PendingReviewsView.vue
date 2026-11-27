@@ -84,8 +84,9 @@ onMounted(() => reviewGate.refresh());
 }
 
 .mission-card-body h2 {
-  font-size: 14.5px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 2px;
 }

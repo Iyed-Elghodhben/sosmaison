@@ -5,46 +5,57 @@
         <ion-refresher-content />
       </ion-refresher>
       <h1 class="page-title">Missions disponibles</h1>
-      <div class="mission-list">
-        <router-link
-          v-for="m in missions.openMissions"
-          :key="m.id"
-          :to="`/missions/${m.id}`"
-          class="mission-card"
-        >
-          <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
-          <div class="mission-card-body">
-            <h2>{{ m.service_category?.name }}</h2>
-            <p>{{ m.description }}</p>
-            <p class="mission-card-meta">
-              {{ m.pricing_type === 'hourly' ? `${m.budget_hours ?? '?'} h · taux horaire` : `${m.budget_amount ?? '?'} DT · forfait` }}
-            </p>
-          </div>
-        </router-link>
-      </div>
-      <EmptyState
-        v-if="!missions.openMissions.length"
-        :icon="searchOutline"
-        title="Aucune mission disponible"
-        subtitle="Rien dans vos catégories ou votre rayon d'intervention pour le moment — revenez bientôt."
-      />
+      <ListSkeleton v-if="loading" />
+      <template v-else>
+        <div class="mission-list">
+          <router-link
+            v-for="m in missions.openMissions"
+            :key="m.id"
+            :to="`/missions/${m.id}`"
+            class="mission-card"
+          >
+            <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
+            <div class="mission-card-body">
+              <h2>{{ m.service_category?.name }}</h2>
+              <p>{{ m.description }}</p>
+              <p class="mission-card-meta">
+                {{ m.pricing_type === 'hourly' ? `${m.budget_hours ?? '?'} h · taux horaire` : `${m.budget_amount ?? '?'} DT · forfait` }}
+              </p>
+            </div>
+          </router-link>
+        </div>
+        <EmptyState
+          v-if="!missions.openMissions.length"
+          :icon="searchOutline"
+          title="Aucune mission disponible"
+          subtitle="Rien dans vos catégories ou votre rayon d'intervention pour le moment — revenez bientôt."
+        />
+      </template>
     </ion-content>
     <BottomTabBar />
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import { IonPage, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
 import { searchOutline } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const missions = useMissionsStore();
+const loading = ref(true);
 
-onMounted(() => missions.fetchOpen());
+onMounted(async () => {
+  try {
+    await missions.fetchOpen();
+  } finally {
+    loading.value = false;
+  }
+});
 
 async function refresh(event: CustomEvent) {
   await missions.fetchOpen();
@@ -77,8 +88,9 @@ async function refresh(event: CustomEvent) {
 }
 
 .mission-card-body h2 {
-  font-size: 14.5px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 2px;
 }
@@ -93,6 +105,7 @@ async function refresh(event: CustomEvent) {
 }
 
 .mission-card-meta {
+  font-family: var(--font-mono);
   margin-top: 2px !important;
   font-weight: 500;
   color: var(--ion-color-primary) !important;

@@ -27,6 +27,15 @@ import '@ionic/vue/css/text-transformation.css';
 import '@ionic/vue/css/flex-utils.css';
 import '@ionic/vue/css/display.css';
 
+// Self-hosted (no CDN dependency, works offline in the packaged app).
+// Lora: headings/titles — a warm, documented feel instead of another
+// grotesque. IBM Plex Mono: anything numeric (prices, timers, distances,
+// ratings) — reads like a measurement annotated on a blueprint.
+import '@fontsource/lora/600.css';
+import '@fontsource/lora/700.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
+
 import './theme/variables.css';
 
 ApiService.init();

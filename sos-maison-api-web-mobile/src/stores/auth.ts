@@ -7,6 +7,7 @@ import {
   ensureNotificationPermission,
   ensureBatteryOptimizationExemption,
 } from '@/core/services/CallManager';
+import { useReviewGateStore } from '@/stores/reviewGateStore';
 import * as authApi from '@/core/apis/auth.apis';
 import type { User } from '@/core/apis/auth.apis';
 
@@ -29,6 +30,7 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     async setAuth(user: User, token?: string) {
       clearAllCallSessions();
+      useReviewGateStore().clear();
       this.user = user;
       this.isAuthenticated = true;
       if (token) await JwtService.saveToken(token);

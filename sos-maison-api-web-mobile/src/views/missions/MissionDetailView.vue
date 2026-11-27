@@ -99,7 +99,7 @@
 
       <!-- Particulier: confirm final amount (fixed, pending_completion) -->
       <div v-if="isParticulier && mission.status === 'pending_completion' && mission.final_amount_proposed !== null" class="info-banner info-banner--amount">
-        L'artisan propose <strong>{{ mission.final_amount_proposed }} DT</strong>
+        L'artisan propose <strong class="num">{{ mission.final_amount_proposed }} DT</strong>
         <ion-button expand="block" class="ion-margin-top" @click="act(missions.confirmAmount)">Confirmer le montant</ion-button>
       </div>
 
@@ -374,7 +374,8 @@ async function sendMessage() {
 }
 
 .mission-head h2 {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
   margin: 0 0 4px;
   color: var(--app-ink);
@@ -395,6 +396,7 @@ async function sendMessage() {
 }
 
 .mission-amount {
+  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 700;
   color: var(--ion-color-primary);
@@ -420,8 +422,9 @@ async function sendMessage() {
 
 .timer-value {
   color: #ffffff;
-  font-size: 34px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 32px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   margin: 0 0 var(--app-space-md);
 }
@@ -431,7 +434,8 @@ async function sendMessage() {
 }
 
 .section-title {
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-size: 15px;
   font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 var(--app-space-sm);
@@ -501,13 +505,15 @@ async function sendMessage() {
 }
 
 .quote-item-body h4 {
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
   margin: 0;
   color: var(--app-ink);
 }
 
 .quote-item-amount {
+  font-family: var(--font-mono);
   font-size: 13.5px;
   font-weight: 700;
   color: var(--ion-color-primary);

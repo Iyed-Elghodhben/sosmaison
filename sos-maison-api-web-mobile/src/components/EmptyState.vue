@@ -38,18 +38,19 @@ defineProps<{
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgba(14, 159, 110, 0.12);
+  background: var(--app-brand-tint);
   margin-bottom: var(--app-space-md);
 }
 
 .empty-state-icon ion-icon {
   font-size: 26px;
-  color: var(--ion-color-primary, #0e9f6e);
+  color: var(--ion-color-primary);
 }
 
 .empty-state-title {
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 4px;
 }

@@ -24,9 +24,10 @@
           <ion-icon slot="start" :icon="locationOutline" />
           {{ position ? 'Position mise à jour' : 'Utiliser ma position actuelle' }}
         </ion-button>
+        <LocationPickerMap :lat="position?.lat ?? null" :lng="position?.lng ?? null" @update:position="onMapPosition" />
       </div>
 
-      <div v-if="loading" class="status-text">Recherche en cours…</div>
+      <ListSkeleton v-if="loading" />
 
       <div v-else-if="position" class="artisan-list">
         <router-link v-for="a in artisans" :key="a.id" :to="`/artisans/${a.user.id}`" class="artisan-card">
@@ -73,6 +74,8 @@ import type { NearbyArtisan } from '@/core/apis/profile.apis';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import EmptyState from '@/components/EmptyState.vue';
+import ListSkeleton from '@/components/ListSkeleton.vue';
+import LocationPickerMap from '@/components/LocationPickerMap.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const AVAILABILITY_LABELS: Record<string, string> = {
@@ -104,11 +107,16 @@ async function useMyLocation() {
     const pos = await Geolocation.getCurrentPosition();
     position.value = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     await search();
-  } catch {
-    toast.show('Impossible de récupérer la position.', 'danger');
+  } catch (e: any) {
+    toast.show(e?.message || 'Impossible de récupérer la position.', 'danger');
   } finally {
     locating.value = false;
   }
+}
+
+function onMapPosition(lat: number, lng: number) {
+  position.value = { lat, lng };
+  search();
 }
 
 function onRadiusChange(event: CustomEvent) {
@@ -150,15 +158,9 @@ async function search() {
 }
 
 .radius-value {
+  font-family: var(--font-mono);
   font-weight: 700;
   color: var(--ion-color-primary);
-}
-
-.status-text {
-  text-align: center;
-  color: var(--app-ink-soft);
-  font-size: 13.5px;
-  padding: var(--app-space-lg) 0;
 }
 
 .artisan-list {
@@ -183,7 +185,7 @@ async function search() {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(14, 159, 110, 0.12);
+  background: var(--app-brand-tint);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -201,8 +203,9 @@ async function search() {
 }
 
 .artisan-card-body h2 {
-  font-size: 14.5px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 2px;
 }
@@ -211,7 +214,8 @@ async function search() {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   font-weight: 600;
   color: var(--app-ink);
 }
@@ -232,8 +236,9 @@ async function search() {
 }
 
 .availability-chip {
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
   padding: 4px 9px;
   border-radius: 999px;
   white-space: nowrap;

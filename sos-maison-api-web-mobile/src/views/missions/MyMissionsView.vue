@@ -5,48 +5,60 @@
         <ion-refresher-content />
       </ion-refresher>
       <h1 class="page-title">Mes missions</h1>
-      <div class="mission-list">
-        <router-link
-          v-for="m in missions.myMissions"
-          :key="m.id"
-          :to="`/missions/${m.id}`"
-          class="mission-card"
+      <ListSkeleton v-if="loading" />
+      <template v-else>
+        <div class="mission-list">
+          <router-link
+            v-for="m in missions.myMissions"
+            :key="m.id"
+            :to="`/missions/${m.id}`"
+            class="mission-card"
+            :class="{ 'mission-card--active': m.status === 'in_progress' }"
+          >
+            <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
+            <div class="mission-card-body">
+              <h2>{{ m.service_category?.name }}</h2>
+              <p>{{ m.description }}</p>
+              <p class="mission-card-meta">{{ m.pricing_type === 'hourly' ? 'Taux horaire' : 'Forfait' }}</p>
+            </div>
+            <MissionStatusBadge :status="m.status" />
+          </router-link>
+        </div>
+        <EmptyState
+          v-if="!missions.myMissions.length"
+          :icon="hammerOutline"
+          title="Aucune mission pour le moment"
+          subtitle="Publiez une première mission pour recevoir des devis d'artisans près de chez vous."
         >
-          <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
-          <div class="mission-card-body">
-            <h2>{{ m.service_category?.name }}</h2>
-            <p>{{ m.description }}</p>
-            <p class="mission-card-meta">{{ m.pricing_type === 'hourly' ? 'Taux horaire' : 'Forfait' }}</p>
-          </div>
-          <MissionStatusBadge :status="m.status" />
-        </router-link>
-      </div>
-      <EmptyState
-        v-if="!missions.myMissions.length"
-        :icon="hammerOutline"
-        title="Aucune mission pour le moment"
-        subtitle="Publiez une première mission pour recevoir des devis d'artisans près de chez vous."
-      >
-        <ion-button router-link="/missions/post">Publier une mission</ion-button>
-      </EmptyState>
+          <ion-button router-link="/missions/post">Publier une mission</ion-button>
+        </EmptyState>
+      </template>
     </ion-content>
     <BottomTabBar />
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import { IonPage, IonContent, IonButton, IonRefresher, IonRefresherContent } from '@ionic/vue';
 import { hammerOutline } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const missions = useMissionsStore();
+const loading = ref(true);
 
-onMounted(() => missions.fetchMine());
+onMounted(async () => {
+  try {
+    await missions.fetchMine();
+  } finally {
+    loading.value = false;
+  }
+});
 
 async function refresh(event: CustomEvent) {
   await missions.fetchMine();
@@ -66,11 +78,20 @@ async function refresh(event: CustomEvent) {
   align-items: center;
   gap: var(--app-space-md);
   background: var(--app-surface);
+  border: 1px solid transparent;
   border-radius: var(--app-radius-md);
   box-shadow: var(--app-shadow-card);
   padding: var(--app-space-md);
   text-decoration: none;
   color: inherit;
+}
+
+/* The one mission actually running right now earns a tinted card instead
+   of a decorative accent bar — it should read as "this one's different"
+   at a glance among a list that's otherwise mostly closed-out history. */
+.mission-card--active {
+  background: var(--app-brand-tint);
+  border-color: #c3d6e3;
 }
 
 .mission-card-body {
@@ -79,8 +100,9 @@ async function refresh(event: CustomEvent) {
 }
 
 .mission-card-body h2 {
-  font-size: 14.5px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 2px;
 }
@@ -95,6 +117,7 @@ async function refresh(event: CustomEvent) {
 }
 
 .mission-card-meta {
+  font-family: var(--font-mono);
   margin-top: 2px !important;
   font-weight: 500;
 }

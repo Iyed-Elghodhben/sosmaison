@@ -86,10 +86,10 @@ function hangup() {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  border-radius: 14px;
-  background: #1f2937;
+  border-radius: var(--app-radius-md);
+  background: var(--ion-color-primary-shade);
   color: #fff;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 20px rgba(28, 43, 58, 0.3);
 }
 
 .global-call-overlay__text {
@@ -99,6 +99,6 @@ function hangup() {
 }
 
 .global-call-overlay--ringing {
-  background: #b45309;
+  background: var(--app-brass);
 }
 </style>

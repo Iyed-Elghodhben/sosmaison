@@ -25,7 +25,7 @@
       <div class="card">
         <div v-if="artisan.artisan_profile?.hourly_rate" class="info-row">
           <ion-icon :icon="cashOutline" />
-          <span>{{ artisan.artisan_profile.hourly_rate }} DT/h</span>
+          <span class="num">{{ artisan.artisan_profile.hourly_rate }} DT/h</span>
         </div>
         <div v-if="artisan.artisan_profile?.address" class="info-row">
           <ion-icon :icon="locationOutline" />
@@ -113,7 +113,7 @@ onMounted(async () => {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(14, 159, 110, 0.12);
+  background: var(--app-brand-tint);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -131,7 +131,8 @@ onMounted(async () => {
 }
 
 .profile-summary-body h1 {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
   margin: 0 0 2px;
   color: var(--app-ink);
@@ -141,7 +142,8 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--app-ink);
 }
@@ -157,8 +159,9 @@ onMounted(async () => {
 }
 
 .availability-chip {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
   white-space: nowrap;
@@ -203,7 +206,8 @@ onMounted(async () => {
 }
 
 .section-title {
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 16px;
   font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 var(--app-space-sm);
@@ -251,8 +255,9 @@ onMounted(async () => {
 }
 
 .mission-row-body h4 {
-  font-size: 13.5px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 2px;
 }

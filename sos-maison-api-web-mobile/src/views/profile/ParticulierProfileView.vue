@@ -1,28 +1,29 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>Mon profil</ion-title>
-        <ion-buttons slot="end">
-          <ion-button fill="solid" color="primary" size="small" class="role-switch-chip" :disabled="switching" @click="switchRole">
-            Artisan
-          </ion-button>
-          <ion-button @click="logout">
-            <ion-icon slot="icon-only" :icon="logOutOutline" />
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
     <ion-content class="ion-padding">
-      <div class="profile-summary">
+      <h1 class="page-title">Mon profil</h1>
+
+      <div class="profile-card">
         <div class="profile-avatar"><ion-icon :icon="personCircleOutline" /></div>
-        <div class="profile-summary-body">
-          <h1>{{ auth.user?.name }}</h1>
+        <div class="profile-card-body">
+          <h2>{{ auth.user?.name }}</h2>
           <p>{{ auth.user?.email }}</p>
         </div>
       </div>
 
+      <div class="profile-actions">
+        <ion-button expand="block" fill="outline" :disabled="switching" @click="switchRole">
+          <ion-icon slot="start" :icon="swapHorizontalOutline" />
+          Passer en mode artisan
+        </ion-button>
+        <button type="button" class="logout-link" @click="logout">
+          <ion-icon :icon="logOutOutline" />
+          Se déconnecter
+        </button>
+      </div>
+
       <form v-if="profile" class="card" @submit.prevent="save">
+        <h3 class="section-title">Coordonnées</h3>
         <ion-item lines="full">
           <ion-label position="stacked">Nom de l'entreprise (optionnel)</ion-label>
           <ion-input v-model="profile.company_name" />
@@ -48,10 +49,9 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonContent,
-  IonItem, IonLabel, IonInput, IonButton, IonIcon,
+  IonPage, IonContent, IonItem, IonLabel, IonInput, IonButton, IonIcon,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline, swapHorizontalOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ParticulierProfile } from '@/core/apis/profile.apis';
 import { useAuthStore } from '@/stores/auth';
@@ -104,18 +104,21 @@ async function logout() {
 </script>
 
 <style scoped>
-.profile-summary {
+.profile-card {
   display: flex;
   align-items: center;
   gap: var(--app-space-md);
-  padding: var(--app-space-sm) var(--app-space-xs) var(--app-space-lg);
+  background: var(--app-brand-tint);
+  border-radius: var(--app-radius-lg);
+  padding: var(--app-space-md);
+  margin-bottom: var(--app-space-sm);
 }
 
 .profile-avatar {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(14, 159, 110, 0.12);
+  background: var(--app-surface);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -127,17 +130,43 @@ async function logout() {
   color: var(--ion-color-primary);
 }
 
-.profile-summary-body h1 {
-  font-size: 17px;
+.profile-card-body h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
   margin: 0 0 2px;
   color: var(--app-ink);
 }
 
-.profile-summary-body p {
+.profile-card-body p {
   font-size: 13px;
   color: var(--app-ink-soft);
   margin: 0;
+}
+
+.profile-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--app-space-sm);
+  margin-bottom: var(--app-space-lg);
+}
+
+.logout-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: var(--app-space-xs);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-ink-soft);
+}
+
+.logout-link ion-icon {
+  font-size: 16px;
 }
 
 .card {
@@ -145,5 +174,13 @@ async function logout() {
   border-radius: var(--app-radius-lg);
   box-shadow: var(--app-shadow-card);
   padding: var(--app-space-md) var(--app-space-md) var(--app-space-lg);
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-ink);
+  margin: 0 0 var(--app-space-sm);
 }
 </style>

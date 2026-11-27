@@ -61,7 +61,11 @@ router.beforeEach(async (to) => {
   if (!GATE_EXEMPT_ROUTES.includes(to.name as string)) {
     const reviewGate = useReviewGateStore();
     try {
-      await reviewGate.refresh();
+      // Throttled: re-checking this on every single navigation (including
+      // plain tab switches) added a full network round-trip to every page
+      // change for a value that only changes after specific actions
+      // (ending a mission, confirming an amount, etc.).
+      await reviewGate.refresh({ throttleMs: 30_000 });
     } catch {
       await auth.purgeAuth();
       return { name: 'login' };

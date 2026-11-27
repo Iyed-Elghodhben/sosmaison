@@ -2,45 +2,50 @@
   <ion-page>
     <ion-content class="ion-padding">
       <h1 class="page-title">Mes devis</h1>
-      <div class="quote-list">
-        <router-link v-for="q in quotes.myQuotes" :key="q.id" :to="`/missions/${q.mission_id}`" class="quote-card">
-          <CategoryIcon :slug="q.mission?.service_category?.slug" :icon="q.mission?.service_category?.icon" />
-          <div class="quote-card-body">
-            <h2>{{ q.mission?.description }}</h2>
-            <p class="quote-amount">
-              <template v-if="q.amount">{{ q.amount }} DT</template>
-              <template v-else-if="q.proposed_hourly_rate">{{ q.proposed_hourly_rate }} DT/h</template>
-            </p>
-            <span class="quote-status" :class="`quote-status--${q.status}`">{{ QUOTE_LABELS[q.status] }}</span>
-          </div>
-          <ion-button v-if="q.status === 'pending'" fill="outline" color="danger" size="small" @click.stop="withdraw(q.id)">
-            Retirer
-          </ion-button>
-        </router-link>
-      </div>
-      <EmptyState
-        v-if="!quotes.myQuotes.length"
-        :icon="documentTextOutline"
-        title="Aucun devis envoyé"
-        subtitle="Parcourez les missions disponibles pour proposer votre premier devis."
-      >
-        <ion-button router-link="/missions/browse">Voir les missions</ion-button>
-      </EmptyState>
+      <ListSkeleton v-if="loading" />
+      <template v-else>
+        <div class="quote-list">
+          <router-link v-for="q in quotes.myQuotes" :key="q.id" :to="`/missions/${q.mission_id}`" class="quote-card">
+            <CategoryIcon :slug="q.mission?.service_category?.slug" :icon="q.mission?.service_category?.icon" />
+            <div class="quote-card-body">
+              <h2>{{ q.mission?.description }}</h2>
+              <p class="quote-amount">
+                <template v-if="q.amount">{{ q.amount }} DT</template>
+                <template v-else-if="q.proposed_hourly_rate">{{ q.proposed_hourly_rate }} DT/h</template>
+              </p>
+              <span class="quote-status" :class="`quote-status--${q.status}`">{{ QUOTE_LABELS[q.status] }}</span>
+            </div>
+            <ion-button v-if="q.status === 'pending'" fill="outline" color="danger" size="small" @click.stop="withdraw(q.id)">
+              Retirer
+            </ion-button>
+          </router-link>
+        </div>
+        <EmptyState
+          v-if="!quotes.myQuotes.length"
+          :icon="documentTextOutline"
+          title="Aucun devis envoyé"
+          subtitle="Parcourez les missions disponibles pour proposer votre premier devis."
+        >
+          <ion-button router-link="/missions/browse">Voir les missions</ion-button>
+        </EmptyState>
+      </template>
     </ion-content>
     <BottomTabBar />
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import { IonPage, IonContent, IonButton } from '@ionic/vue';
 import { documentTextOutline } from 'ionicons/icons';
 import { useQuotesStore } from '@/stores/quotesStore';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const quotes = useQuotesStore();
+const loading = ref(true);
 
 const QUOTE_LABELS: Record<string, string> = {
   pending: 'En attente',
@@ -49,7 +54,13 @@ const QUOTE_LABELS: Record<string, string> = {
   withdrawn: 'Retiré',
 };
 
-onMounted(() => quotes.fetchMine());
+onMounted(async () => {
+  try {
+    await quotes.fetchMine();
+  } finally {
+    loading.value = false;
+  }
+});
 
 function withdraw(id: number) {
   quotes.withdraw(id);
@@ -81,8 +92,9 @@ function withdraw(id: number) {
 }
 
 .quote-card-body h2 {
-  font-size: 14.5px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 2px;
   overflow: hidden;
@@ -91,6 +103,7 @@ function withdraw(id: number) {
 }
 
 .quote-amount {
+  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 700;
   color: var(--ion-color-primary);
@@ -99,8 +112,9 @@ function withdraw(id: number) {
 
 .quote-status {
   display: inline-block;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
 }
