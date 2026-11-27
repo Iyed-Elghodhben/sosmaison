@@ -22,6 +22,16 @@ dist/
 
 # Test tooling artifacts
 .playwright-mcp/
+chrome-lan-profile/
+chrome-lan-profile2/
+sos-maison-api-web-mobile/cdp-*.mjs
+sos-maison-api-web-mobile/cdp-*.txt
+sos-maison-api-web-mobile/*_screen.png
+sos-maison-api-web-mobile/*.log
 
 # OS / editor
 .DS_Store
+.vscode/
+
+# Claude Code local settings (personal, not shared)
+.claude/settings.local.json
