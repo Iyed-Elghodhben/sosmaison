@@ -5,22 +5,22 @@
         <div class="hero-glow" />
         <div class="brand-mark"><ion-icon :icon="hammerOutline" /></div>
         <h1>SOSMaison</h1>
-        <p>Trouvez un artisan de confiance, près de chez vous.</p>
+        <p>{{ t('auth.tagline') }}</p>
       </div>
 
       <form class="card" @submit.prevent="submit">
         <AuthField
           v-model="email"
-          label="Email"
+          :label="t('auth.email')"
           :icon="mailOutline"
           type="email"
           autocomplete="email"
-          placeholder="vous@exemple.com"
+          :placeholder="t('auth.emailPlaceholder')"
           required
         />
         <AuthField
           v-model="password"
-          label="Mot de passe"
+          :label="t('auth.password')"
           :icon="lockClosedOutline"
           type="password"
           autocomplete="current-password"
@@ -30,13 +30,13 @@
 
         <ion-button expand="block" class="submit-button" type="submit" :disabled="loading">
           <ion-spinner v-if="loading" name="crescent" />
-          <span v-else>Se connecter</span>
+          <span v-else>{{ t('auth.login') }}</span>
         </ion-button>
       </form>
 
       <p class="switch-line">
-        Pas encore de compte ?
-        <router-link to="/register">Créer un compte</router-link>
+        {{ t('auth.noAccount') }}
+        <router-link to="/register">{{ t('auth.createAccount') }}</router-link>
       </p>
     </ion-content>
   </ion-page>
@@ -45,6 +45,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { IonPage, IonContent, IonButton, IonIcon, IonSpinner } from '@ionic/vue';
 import { hammerOutline, mailOutline, lockClosedOutline } from 'ionicons/icons';
 import { useAuthStore } from '@/stores/auth';
@@ -52,6 +53,7 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import AuthField from '@/components/AuthField.vue';
 
+const { t } = useI18n();
 const email = ref('');
 const password = ref('');
 const loading = ref(false);
@@ -65,7 +67,7 @@ async function submit() {
     await auth.login(email.value, password.value);
     router.push(auth.isArtisan ? '/missions/browse' : '/missions/post');
   } catch (e) {
-    toast.show(errorMessage(e, 'Identifiants invalides.'), 'danger');
+    toast.show(errorMessage(e, t('auth.invalidCredentials')), 'danger');
   } finally {
     loading.value = false;
   }

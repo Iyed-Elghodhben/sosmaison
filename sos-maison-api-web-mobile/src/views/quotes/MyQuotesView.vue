@@ -1,7 +1,7 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <h1 class="page-title">Mes devis</h1>
+      <h1 class="page-title">{{ t('quotes.title') }}</h1>
       <ListSkeleton v-if="loading" />
       <template v-else>
         <div class="quote-list">
@@ -13,20 +13,20 @@
                 <template v-if="q.amount">{{ q.amount }} DT</template>
                 <template v-else-if="q.proposed_hourly_rate">{{ q.proposed_hourly_rate }} DT/h</template>
               </p>
-              <span class="quote-status" :class="`quote-status--${q.status}`">{{ QUOTE_LABELS[q.status] }}</span>
+              <span class="quote-status" :class="`quote-status--${q.status}`">{{ t(`quotes.status.${q.status}`) }}</span>
             </div>
             <ion-button v-if="q.status === 'pending'" fill="outline" color="danger" size="small" @click.stop="withdraw(q.id)">
-              Retirer
+              {{ t('quotes.withdraw') }}
             </ion-button>
           </router-link>
         </div>
         <EmptyState
           v-if="!quotes.myQuotes.length"
           :icon="documentTextOutline"
-          title="Aucun devis envoyé"
-          subtitle="Parcourez les missions disponibles pour proposer votre premier devis."
+          :title="t('quotes.emptyTitle')"
+          :subtitle="t('quotes.emptySubtitle')"
         >
-          <ion-button router-link="/missions/browse">Voir les missions</ion-button>
+          <ion-button router-link="/missions/browse">{{ t('quotes.emptyAction') }}</ion-button>
         </EmptyState>
       </template>
     </ion-content>
@@ -36,6 +36,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { IonPage, IonContent, IonButton } from '@ionic/vue';
 import { documentTextOutline } from 'ionicons/icons';
 import { useQuotesStore } from '@/stores/quotesStore';
@@ -44,15 +45,9 @@ import EmptyState from '@/components/EmptyState.vue';
 import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
+const { t } = useI18n();
 const quotes = useQuotesStore();
 const loading = ref(true);
-
-const QUOTE_LABELS: Record<string, string> = {
-  pending: 'En attente',
-  accepted: 'Accepté',
-  rejected: 'Refusé',
-  withdrawn: 'Retiré',
-};
 
 onMounted(async () => {
   try {

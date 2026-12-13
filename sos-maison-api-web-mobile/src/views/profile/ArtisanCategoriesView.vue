@@ -3,11 +3,11 @@
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button default-href="/profile/artisan" /></ion-buttons>
-        <ion-title>Mes domaines d'activité</ion-title>
+        <ion-title>{{ t('profile.myCategories') }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
-      <p class="hint">Sélectionnez tous les domaines dans lesquels vous intervenez.</p>
+      <p class="hint">{{ t('profile.categoriesHint') }}</p>
       <div class="category-grid">
         <button
           v-for="cat in categories"
@@ -19,12 +19,12 @@
           @click="toggle(cat.id)"
         >
           <CategoryIcon :slug="cat.slug" :icon="cat.icon" />
-          <span>{{ cat.name }}</span>
+          <span>{{ categoryName(cat.slug, cat.name) }}</span>
           <ion-icon v-if="selected.includes(cat.id)" class="category-tile-check" :icon="checkmarkCircle" />
         </button>
       </div>
       <ion-button expand="block" class="ion-margin-top" @click="save" :disabled="loading">
-        Enregistrer
+        {{ t('common.save') }}
       </ion-button>
     </ion-content>
   </ion-page>
@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonButton, IonIcon } from '@ionic/vue';
 import { checkmarkCircle } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
@@ -39,8 +40,11 @@ import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
+import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 
+const { t } = useI18n();
+const { categoryName } = useCategoryName();
 const categories = ref<ServiceCategory[]>([]);
 const selected = ref<number[]>([]);
 const loading = ref(false);
@@ -69,7 +73,7 @@ async function save() {
   loading.value = true;
   try {
     await profileApi.setArtisanCategories(selected.value);
-    toast.show('Catégories mises à jour.');
+    toast.show(t('profile.categoriesSaved'));
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   } finally {

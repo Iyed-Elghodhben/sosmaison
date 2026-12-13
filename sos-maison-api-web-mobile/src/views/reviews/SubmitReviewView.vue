@@ -3,12 +3,12 @@
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button default-href="/reviews/pending" /></ion-buttons>
-        <ion-title>Laisser un avis</ion-title>
+        <ion-title>{{ t('reviews.submitTitle') }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
       <div class="card">
-        <p class="rating-label">Votre note</p>
+        <p class="rating-label">{{ t('reviews.yourRating') }}</p>
         <div class="star-picker">
           <button
             v-for="n in [1, 2, 3, 4, 5]"
@@ -23,13 +23,13 @@
         </div>
 
         <ion-item lines="none">
-          <ion-label position="stacked">Commentaire</ion-label>
-          <ion-textarea v-model="comment" placeholder="Comment s'est passée la mission ?" />
+          <ion-label position="stacked">{{ t('reviews.comment') }}</ion-label>
+          <ion-textarea v-model="comment" :placeholder="t('reviews.commentPlaceholder')" />
         </ion-item>
       </div>
 
       <ion-button expand="block" @click="submit" :disabled="loading">
-        Envoyer l'avis
+        {{ t('reviews.submit') }}
       </ion-button>
     </ion-content>
   </ion-page>
@@ -38,6 +38,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
   IonItem, IonLabel, IonTextarea, IonButton, IonIcon,
@@ -48,6 +49,7 @@ import { useReviewGateStore } from '@/stores/reviewGateStore';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const missionId = Number(route.params.id);
@@ -61,7 +63,7 @@ async function submit() {
   loading.value = true;
   try {
     await reviewApi.submitReview(missionId, { rating: rating.value, comment: comment.value });
-    toast.show('Avis envoyé.');
+    toast.show(t('reviews.sent'));
     const remaining = await reviewGate.refresh();
     router.push(remaining.length ? '/reviews/pending' : '/');
   } catch (e) {

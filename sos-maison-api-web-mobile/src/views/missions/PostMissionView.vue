@@ -1,52 +1,52 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <h1 class="page-title">Publier une mission</h1>
+      <h1 class="page-title">{{ t('missions.post.title') }}</h1>
       <form class="card" @submit.prevent="submit">
         <ion-item lines="full">
-          <ion-label>Catégorie</ion-label>
+          <ion-label>{{ t('missions.post.category') }}</ion-label>
           <ion-select v-model="form.service_category_id" interface="action-sheet">
-            <ion-select-option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</ion-select-option>
+            <ion-select-option v-for="c in categories" :key="c.id" :value="c.id">{{ categoryName(c.slug, c.name) }}</ion-select-option>
           </ion-select>
         </ion-item>
         <div v-if="selectedCategory" class="category-preview">
-          <CategoryIcon :slug="selectedCategory.slug" :icon="selectedCategory.icon" :label="selectedCategory.name" show-label />
+          <CategoryIcon :slug="selectedCategory.slug" :icon="selectedCategory.icon" :label="categoryName(selectedCategory.slug, selectedCategory.name)" show-label />
         </div>
 
         <ion-item lines="full">
-          <ion-label position="stacked">Description de la panne</ion-label>
-          <ion-textarea v-model="form.description" required placeholder="Ex : fuite d'eau sous l'évier de la cuisine" />
+          <ion-label position="stacked">{{ t('missions.post.description') }}</ion-label>
+          <ion-textarea v-model="form.description" required :placeholder="t('missions.post.descriptionPlaceholder')" />
         </ion-item>
         <ion-item lines="full">
-          <ion-label>Type de paiement</ion-label>
+          <ion-label>{{ t('missions.post.paymentType') }}</ion-label>
           <ion-select v-model="form.pricing_type" interface="action-sheet">
-            <ion-select-option value="hourly">Taux horaire</ion-select-option>
-            <ion-select-option value="fixed">Forfait</ion-select-option>
+            <ion-select-option value="hourly">{{ t('common.hourlyRate') }}</ion-select-option>
+            <ion-select-option value="fixed">{{ t('common.fixedPrice') }}</ion-select-option>
           </ion-select>
         </ion-item>
         <ion-item v-if="form.pricing_type === 'hourly'" lines="full">
-          <ion-label position="stacked">Budget (heures)</ion-label>
+          <ion-label position="stacked">{{ t('missions.post.budgetHours') }}</ion-label>
           <ion-input v-model.number="form.budget_hours" type="number" />
         </ion-item>
         <ion-item v-else lines="full">
-          <ion-label position="stacked">Budget (montant, DT)</ion-label>
+          <ion-label position="stacked">{{ t('missions.post.budgetAmount') }}</ion-label>
           <ion-input v-model.number="form.budget_amount" type="number" />
         </ion-item>
         <ion-item lines="none">
-          <ion-label position="stacked">Adresse</ion-label>
-          <ion-input v-model="form.address" placeholder="Rue, ville" />
+          <ion-label position="stacked">{{ t('missions.post.address') }}</ion-label>
+          <ion-input v-model="form.address" :placeholder="t('missions.post.addressPlaceholder')" />
         </ion-item>
 
         <ion-button expand="block" fill="outline" class="ion-margin-top" @click="useMyLocation">
           <ion-icon slot="start" :icon="locationOutline" />
-          {{ form.lat ? 'Position mise à jour' : 'Utiliser ma position actuelle' }}
+          {{ form.lat ? t('common.updatePosition') : t('common.useMyLocation') }}
         </ion-button>
 
         <LocationPickerMap :lat="form.lat" :lng="form.lng" @update:position="onMapPosition" />
-        <p v-if="form.lat" class="position-hint">Position : {{ form.lat.toFixed(4) }}, {{ form.lng!.toFixed(4) }}</p>
+        <p v-if="form.lat" class="position-hint">{{ t('missions.post.positionHint', { lat: form.lat.toFixed(4), lng: form.lng!.toFixed(4) }) }}</p>
 
         <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading || !form.lat">
-          Publier la mission
+          {{ t('missions.post.submit') }}
         </ion-button>
       </form>
     </ion-content>
@@ -57,6 +57,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent,
   IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon,
@@ -68,10 +69,13 @@ import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
+import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 import LocationPickerMap from '@/components/LocationPickerMap.vue';
 
+const { t } = useI18n();
+const { categoryName } = useCategoryName();
 const categories = ref<ServiceCategory[]>([]);
 const loading = ref(false);
 const missions = useMissionsStore();
@@ -103,7 +107,7 @@ async function useMyLocation() {
     form.value.lat = position.coords.latitude;
     form.value.lng = position.coords.longitude;
   } catch (e: any) {
-    toast.show(e?.message || 'Impossible de récupérer la position.', 'danger');
+    toast.show(e?.message || t('common.locationError'), 'danger');
   }
 }
 
@@ -116,7 +120,7 @@ async function submit() {
   loading.value = true;
   try {
     const mission = await missions.create(form.value as any);
-    toast.show('Mission publiée.');
+    toast.show(t('missions.post.published'));
     router.push(`/missions/${mission.id}`);
   } catch (e) {
     toast.show(errorMessage(e), 'danger');

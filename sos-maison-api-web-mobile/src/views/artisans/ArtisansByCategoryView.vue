@@ -3,13 +3,13 @@
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button default-href="/artisans/browse" /></ion-buttons>
-        <ion-title>{{ category?.name || 'Artisans' }}</ion-title>
+        <ion-title>{{ categoryName(category?.slug, category?.name) || t('nav.artisans') }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
       <div class="search-card">
         <ion-item lines="none" class="radius-item">
-          <ion-label>Rayon de recherche</ion-label>
+          <ion-label>{{ t('artisans.searchRadius') }}</ion-label>
           <span class="radius-value">{{ radiusKm }} km</span>
         </ion-item>
         <ion-range
@@ -22,7 +22,7 @@
         />
         <ion-button expand="block" fill="outline" size="small" :disabled="locating" @click="useMyLocation">
           <ion-icon slot="start" :icon="locationOutline" />
-          {{ position ? 'Position mise à jour' : 'Utiliser ma position actuelle' }}
+          {{ position ? t('common.updatePosition') : t('common.useMyLocation') }}
         </ion-button>
         <LocationPickerMap :lat="position?.lat ?? null" :lng="position?.lng ?? null" @update:position="onMapPosition" />
       </div>
@@ -37,12 +37,12 @@
             <div class="artisan-rating">
               <ion-icon :icon="star" />
               <span>{{ a.rating_avg || 0 }}</span>
-              <span class="artisan-rating-count">({{ a.rating_count }} avis)</span>
+              <span class="artisan-rating-count">{{ t('artisans.reviewCount', { count: a.rating_count }) }}</span>
               <span class="artisan-distance">· {{ a.distance_km }} km</span>
             </div>
           </div>
           <span class="availability-chip" :class="`availability-chip--${a.availability_status}`">
-            {{ AVAILABILITY_LABELS[a.availability_status] }}
+            {{ t(`availability.${a.availability_status}`) }}
           </span>
         </router-link>
       </div>
@@ -50,8 +50,8 @@
       <EmptyState
         v-if="!loading && position && !artisans.length"
         :icon="searchOutline"
-        title="Aucun artisan trouvé"
-        subtitle="Essayez d'élargir le rayon de recherche."
+        :title="t('artisans.noneFoundTitle')"
+        :subtitle="t('artisans.noneFoundSubtitle')"
       />
     </ion-content>
     <BottomTabBar />
@@ -61,6 +61,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
   IonItem, IonLabel, IonRange, IonButton, IonIcon,
@@ -73,17 +74,14 @@ import * as profileApi from '@/core/apis/profile.apis';
 import type { NearbyArtisan } from '@/core/apis/profile.apis';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
+import { useCategoryName } from '@/core/composables/useCategoryName';
 import EmptyState from '@/components/EmptyState.vue';
 import ListSkeleton from '@/components/ListSkeleton.vue';
 import LocationPickerMap from '@/components/LocationPickerMap.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
-const AVAILABILITY_LABELS: Record<string, string> = {
-  available: 'Disponible',
-  busy: 'Occupé',
-  offline: 'Hors ligne',
-};
-
+const { t } = useI18n();
+const { categoryName } = useCategoryName();
 const route = useRoute();
 const categoryId = Number(route.params.categoryId);
 
@@ -108,7 +106,7 @@ async function useMyLocation() {
     position.value = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     await search();
   } catch (e: any) {
-    toast.show(e?.message || 'Impossible de récupérer la position.', 'danger');
+    toast.show(e?.message || t('common.locationError'), 'danger');
   } finally {
     locating.value = false;
   }
@@ -214,10 +212,19 @@ async function search() {
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   color: var(--app-ink);
+}
+
+.artisan-rating-count,
+.artisan-distance {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .artisan-rating ion-icon {

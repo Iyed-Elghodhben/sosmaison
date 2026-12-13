@@ -1,7 +1,7 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <h1 class="page-title">Mon profil</h1>
+      <h1 class="page-title">{{ t('profile.title') }}</h1>
 
       <div class="profile-card">
         <div class="profile-avatar"><ion-icon :icon="personCircleOutline" /></div>
@@ -12,32 +12,33 @@
       </div>
 
       <div class="profile-actions">
+        <LanguageSwitcher />
         <ion-button expand="block" fill="outline" :disabled="switching" @click="switchRole">
           <ion-icon slot="start" :icon="swapHorizontalOutline" />
-          Passer en mode artisan
+          {{ t('profile.switchToArtisan') }}
         </ion-button>
         <button type="button" class="logout-link" @click="logout">
           <ion-icon :icon="logOutOutline" />
-          Se déconnecter
+          {{ t('common.logout') }}
         </button>
       </div>
 
       <form v-if="profile" class="card" @submit.prevent="save">
-        <h3 class="section-title">Coordonnées</h3>
+        <h3 class="section-title">{{ t('profile.contactInfo') }}</h3>
         <ion-item lines="full">
-          <ion-label position="stacked">Nom de l'entreprise (optionnel)</ion-label>
+          <ion-label position="stacked">{{ t('profile.companyNameOptional') }}</ion-label>
           <ion-input v-model="profile.company_name" />
         </ion-item>
         <ion-item lines="full">
-          <ion-label position="stacked">Téléphone</ion-label>
+          <ion-label position="stacked">{{ t('profile.phone') }}</ion-label>
           <ion-input v-model="profile.phone" />
         </ion-item>
         <ion-item lines="none">
-          <ion-label position="stacked">Adresse</ion-label>
+          <ion-label position="stacked">{{ t('profile.address') }}</ion-label>
           <ion-input v-model="profile.address" />
         </ion-item>
         <ion-button expand="block" class="ion-margin-top" type="submit" :disabled="loading">
-          Enregistrer
+          {{ t('common.save') }}
         </ion-button>
       </form>
     </ion-content>
@@ -48,6 +49,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent, IonItem, IonLabel, IonInput, IonButton, IonIcon,
 } from '@ionic/vue';
@@ -58,7 +60,9 @@ import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import BottomTabBar from '@/components/BottomTabBar.vue';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 
+const { t } = useI18n();
 const profile = ref<ParticulierProfile | null>(null);
 const loading = ref(false);
 const switching = ref(false);
@@ -76,7 +80,7 @@ async function save() {
   try {
     const { data } = await profileApi.updateParticulierProfile(profile.value!);
     profile.value = data.data!;
-    toast.show('Profil mis à jour.');
+    toast.show(t('profile.updated'));
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   } finally {
@@ -88,7 +92,7 @@ async function switchRole() {
   switching.value = true;
   try {
     await auth.switchRole();
-    toast.show('Vous êtes maintenant en mode artisan.');
+    toast.show(t('profile.switchedToArtisan'));
     router.replace('/missions/browse');
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
@@ -150,6 +154,10 @@ async function logout() {
   align-items: center;
   gap: var(--app-space-sm);
   margin-bottom: var(--app-space-lg);
+}
+
+.profile-actions > :deep(.language-switcher) {
+  width: 100%;
 }
 
 .logout-link {

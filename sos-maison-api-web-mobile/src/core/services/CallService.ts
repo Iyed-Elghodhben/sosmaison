@@ -1,4 +1,7 @@
 import { getEcho } from './EchoService';
+import i18n from '@/core/plugins/i18n';
+
+const t = (key: string) => i18n.global.t(key);
 
 export type CallState = 'idle' | 'calling' | 'ringing' | 'in-call';
 
@@ -73,7 +76,7 @@ export class CallSession {
 
   private channel() {
     const echo = getEcho();
-    if (!echo) throw new Error('Connexion temps réel indisponible.');
+    if (!echo) throw new Error(t('call.realtimeUnavailable'));
     return echo.private(`mission.${this.missionId}`);
   }
 
@@ -137,7 +140,7 @@ export class CallSession {
       await this.pc!.setLocalDescription(offer);
       this.channel().whisper('call-offer', { sdp: offer });
     } catch {
-      this.handlers.onError?.('Impossible de démarrer l\'appel (accès au micro refusé ?).');
+      this.handlers.onError?.(t('call.startFailed'));
       this.endCall(false);
     }
   }
@@ -188,7 +191,7 @@ export class CallSession {
       this.channel().whisper('call-answer', { sdp: answer });
       this.setState('in-call');
     } catch {
-      this.handlers.onError?.('Impossible de répondre à l\'appel (accès au micro refusé ?).');
+      this.handlers.onError?.(t('call.answerFailed'));
       this.endCall(true);
     }
   }

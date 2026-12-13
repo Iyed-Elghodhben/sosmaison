@@ -8,8 +8,10 @@
       :class="{ 'tab-button--active': route.path === tab.to }"
       @click="router.push(tab.to)"
     >
-      <ion-icon :icon="tab.icon" />
-      <span>{{ tab.label }}</span>
+      <span class="tab-icon-wrap">
+        <ion-icon :icon="tab.icon" />
+      </span>
+      <span class="tab-label">{{ t(tab.label) }}</span>
     </button>
   </ion-footer>
 </template>
@@ -17,6 +19,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { IonFooter, IonIcon } from '@ionic/vue';
 import { addCircleOutline, listOutline, searchOutline, peopleOutline, documentTextOutline, notificationsOutline, personCircleOutline } from 'ionicons/icons';
 import { useAuthStore } from '@/stores/auth';
@@ -24,20 +27,21 @@ import { useAuthStore } from '@/stores/auth';
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+const { t } = useI18n();
 
 const particulierTabs = [
-  { to: '/missions/post', label: 'Publier', icon: addCircleOutline },
-  { to: '/artisans/browse', label: 'Artisans', icon: peopleOutline },
-  { to: '/missions/mine', label: 'Mes missions', icon: listOutline },
-  { to: '/notifications', label: 'Notifications', icon: notificationsOutline },
-  { to: '/profile/particulier', label: 'Profil', icon: personCircleOutline },
+  { to: '/missions/post', label: 'nav.publish', icon: addCircleOutline },
+  { to: '/artisans/browse', label: 'nav.artisans', icon: peopleOutline },
+  { to: '/missions/mine', label: 'nav.myMissions', icon: listOutline },
+  { to: '/notifications', label: 'nav.notifications', icon: notificationsOutline },
+  { to: '/profile/particulier', label: 'nav.profile', icon: personCircleOutline },
 ];
 
 const artisanTabs = [
-  { to: '/missions/browse', label: 'Missions', icon: searchOutline },
-  { to: '/quotes/mine', label: 'Mes devis', icon: documentTextOutline },
-  { to: '/notifications', label: 'Notifications', icon: notificationsOutline },
-  { to: '/profile/artisan', label: 'Profil', icon: personCircleOutline },
+  { to: '/missions/browse', label: 'nav.missions', icon: searchOutline },
+  { to: '/quotes/mine', label: 'nav.myQuotes', icon: documentTextOutline },
+  { to: '/notifications', label: 'nav.notifications', icon: notificationsOutline },
+  { to: '/profile/artisan', label: 'nav.profile', icon: personCircleOutline },
 ];
 
 const tabs = computed(() => (auth.isArtisan ? artisanTabs : particulierTabs));
@@ -56,24 +60,42 @@ const tabs = computed(() => (auth.isArtisan ? artisanTabs : particulierTabs));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   background: none;
   border: none;
-  padding: 6px 2px;
+  padding: 4px 2px;
   color: var(--app-ink-soft);
   font: inherit;
 }
 
-.tab-button ion-icon {
-  font-size: 22px;
+.tab-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  transition: background-color 0.15s ease;
 }
 
-.tab-button span {
+.tab-icon-wrap ion-icon {
+  font-size: 21px;
+}
+
+.tab-label {
   font-size: 10.5px;
   font-weight: 600;
 }
 
 .tab-button--active {
   color: var(--ion-color-primary);
+}
+
+.tab-button--active .tab-icon-wrap {
+  background: var(--app-brand-tint);
+}
+
+.tab-button--active .tab-label {
+  font-weight: 700;
 }
 </style>

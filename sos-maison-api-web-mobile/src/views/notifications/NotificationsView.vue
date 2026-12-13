@@ -4,7 +4,7 @@
       <ion-refresher slot="fixed" @ionRefresh="refresh">
         <ion-refresher-content />
       </ion-refresher>
-      <h1 class="page-title">Notifications</h1>
+      <h1 class="page-title">{{ t('notifications.title') }}</h1>
       <ListSkeleton v-if="loading" />
       <template v-else>
         <div class="notif-list">
@@ -26,8 +26,8 @@
         <EmptyState
           v-if="!notifications.length"
           :icon="notificationsOutline"
-          title="Aucune notification"
-          subtitle="Vous serez prévenu ici dès qu'un artisan ou particulier agit sur l'une de vos missions."
+          :title="t('notifications.emptyTitle')"
+          :subtitle="t('notifications.emptySubtitle')"
         />
       </template>
     </ion-content>
@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { IonPage, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
 import { notificationsOutline } from 'ionicons/icons';
 import * as notificationApi from '@/core/apis/notification.apis';
@@ -47,6 +48,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
+const { t } = useI18n();
 const notifications = ref<AppNotification[]>([]);
 const loading = ref(true);
 const toast = useToastStore();

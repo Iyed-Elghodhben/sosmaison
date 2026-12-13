@@ -4,7 +4,7 @@
       <ion-refresher slot="fixed" @ionRefresh="refresh">
         <ion-refresher-content />
       </ion-refresher>
-      <h1 class="page-title">Mes missions</h1>
+      <h1 class="page-title">{{ t('missions.mine.title') }}</h1>
       <ListSkeleton v-if="loading" />
       <template v-else>
         <div class="mission-list">
@@ -17,9 +17,9 @@
           >
             <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
             <div class="mission-card-body">
-              <h2>{{ m.service_category?.name }}</h2>
+              <h2>{{ categoryName(m.service_category?.slug, m.service_category?.name) }}</h2>
               <p>{{ m.description }}</p>
-              <p class="mission-card-meta">{{ m.pricing_type === 'hourly' ? 'Taux horaire' : 'Forfait' }}</p>
+              <p class="mission-card-meta">{{ m.pricing_type === 'hourly' ? t('common.hourlyRate') : t('common.fixedPrice') }}</p>
             </div>
             <MissionStatusBadge :status="m.status" />
           </router-link>
@@ -27,10 +27,10 @@
         <EmptyState
           v-if="!missions.myMissions.length"
           :icon="hammerOutline"
-          title="Aucune mission pour le moment"
-          subtitle="Publiez une première mission pour recevoir des devis d'artisans près de chez vous."
+          :title="t('missions.mine.emptyTitle')"
+          :subtitle="t('missions.mine.emptySubtitle')"
         >
-          <ion-button router-link="/missions/post">Publier une mission</ion-button>
+          <ion-button router-link="/missions/post">{{ t('missions.mine.emptyAction') }}</ion-button>
         </EmptyState>
       </template>
     </ion-content>
@@ -40,15 +40,19 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { IonPage, IonContent, IonButton, IonRefresher, IonRefresherContent } from '@ionic/vue';
 import { hammerOutline } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
+import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
+const { t } = useI18n();
+const { categoryName } = useCategoryName();
 const missions = useMissionsStore();
 const loading = ref(true);
 

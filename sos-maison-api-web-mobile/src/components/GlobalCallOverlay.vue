@@ -3,14 +3,14 @@
     <ion-icon :icon="callOutline" />
     <span class="global-call-overlay__text">{{ statusText }}</span>
     <template v-if="state === 'calling'">
-      <ion-button fill="clear" size="small" color="light" @click="hangup">Annuler</ion-button>
+      <ion-button fill="clear" size="small" color="light" @click="hangup">{{ t('call.cancel') }}</ion-button>
     </template>
     <template v-else-if="state === 'ringing'">
-      <ion-button fill="clear" size="small" color="danger" @click="decline">Refuser</ion-button>
-      <ion-button fill="clear" size="small" color="success" @click="accept">Accepter</ion-button>
+      <ion-button fill="clear" size="small" color="danger" @click="decline">{{ t('call.decline') }}</ion-button>
+      <ion-button fill="clear" size="small" color="success" @click="accept">{{ t('call.accept') }}</ion-button>
     </template>
     <template v-else-if="state === 'in-call'">
-      <ion-button fill="clear" size="small" color="light" @click="hangup">Raccrocher</ion-button>
+      <ion-button fill="clear" size="small" color="light" @click="hangup">{{ t('call.hangup') }}</ion-button>
     </template>
   </div>
 </template>
@@ -18,6 +18,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { IonIcon, IonButton } from '@ionic/vue';
 import { callOutline } from 'ionicons/icons';
 import { callStates, getCallSession, activeMissionId } from '@/core/services/CallManager';
@@ -25,6 +26,7 @@ import { startIncomingRingtone, startOutgoingRingback, stopRingtone } from '@/co
 
 const router = useRouter();
 const route = useRoute();
+const { t } = useI18n();
 
 const missionId = computed(() => activeMissionId());
 const state = computed(() => (missionId.value !== null ? callStates[missionId.value] : 'idle'));
@@ -32,11 +34,11 @@ const state = computed(() => (missionId.value !== null ? callStates[missionId.va
 const statusText = computed(() => {
   switch (state.value) {
     case 'calling':
-      return 'Appel en cours...';
+      return t('call.calling');
     case 'ringing':
-      return 'Appel entrant';
+      return t('call.ringing');
     case 'in-call':
-      return 'En appel';
+      return t('call.inCall');
     default:
       return '';
   }

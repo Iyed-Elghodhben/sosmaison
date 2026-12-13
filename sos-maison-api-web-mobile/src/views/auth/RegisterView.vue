@@ -7,8 +7,8 @@
     </ion-header>
     <ion-content class="ion-padding">
       <div class="intro">
-        <h1>Créer un compte</h1>
-        <p>Rejoignez SOSMaison en tant que particulier ou artisan.</p>
+        <h1>{{ t('auth.registerTitle') }}</h1>
+        <p>{{ t('auth.registerTagline') }}</p>
       </div>
 
       <div class="role-picker">
@@ -19,8 +19,8 @@
           @click="role = 'particulier'"
         >
           <ion-icon :icon="personOutline" />
-          <span class="role-title">Particulier</span>
-          <span class="role-sub">Je cherche un artisan</span>
+          <span class="role-title">{{ t('auth.roleParticulier') }}</span>
+          <span class="role-sub">{{ t('auth.roleParticulierSub') }}</span>
         </button>
         <button
           type="button"
@@ -29,26 +29,26 @@
           @click="role = 'artisan'"
         >
           <ion-icon :icon="hammerOutline" />
-          <span class="role-title">Artisan</span>
-          <span class="role-sub">Je propose mes services</span>
+          <span class="role-title">{{ t('auth.roleArtisan') }}</span>
+          <span class="role-sub">{{ t('auth.roleArtisanSub') }}</span>
         </button>
       </div>
 
       <form class="card" @submit.prevent="submit">
-        <AuthField v-model="name" label="Nom" :icon="personCircleOutline" autocomplete="name" placeholder="Votre nom" required />
-        <AuthField v-model="phone" label="Téléphone" :icon="callOutline" type="tel" autocomplete="tel" placeholder="Optionnel" />
-        <AuthField v-model="email" label="Email" :icon="mailOutline" type="email" autocomplete="email" placeholder="vous@exemple.com" required />
-        <AuthField v-model="password" label="Mot de passe" :icon="lockClosedOutline" type="password" autocomplete="new-password" placeholder="6 caractères minimum" required />
+        <AuthField v-model="name" :label="t('auth.name')" :icon="personCircleOutline" autocomplete="name" :placeholder="t('auth.namePlaceholder')" required />
+        <AuthField v-model="phone" :label="t('auth.phone')" :icon="callOutline" type="tel" autocomplete="tel" :placeholder="t('auth.phoneOptional')" />
+        <AuthField v-model="email" :label="t('auth.email')" :icon="mailOutline" type="email" autocomplete="email" :placeholder="t('auth.emailPlaceholder')" required />
+        <AuthField v-model="password" :label="t('auth.password')" :icon="lockClosedOutline" type="password" autocomplete="new-password" :placeholder="t('auth.passwordRegisterPlaceholder')" required />
 
         <ion-button expand="block" class="submit-button" type="submit" :disabled="loading">
           <ion-spinner v-if="loading" name="crescent" />
-          <span v-else>Créer mon compte</span>
+          <span v-else>{{ t('auth.createAccountSubmit') }}</span>
         </ion-button>
       </form>
 
       <p class="switch-line">
-        Déjà un compte ?
-        <router-link to="/login">Se connecter</router-link>
+        {{ t('auth.haveAccount') }}
+        <router-link to="/login">{{ t('auth.login') }}</router-link>
       </p>
     </ion-content>
   </ion-page>
@@ -57,6 +57,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent,
   IonButton, IonIcon, IonSpinner,
@@ -69,6 +70,7 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import AuthField from '@/components/AuthField.vue';
 
+const { t } = useI18n();
 const role = ref<'particulier' | 'artisan'>('particulier');
 const name = ref('');
 const phone = ref('');
@@ -85,7 +87,7 @@ async function submit() {
     await auth.register({ name: name.value, email: email.value, password: password.value, role: role.value, phone: phone.value });
     router.push(auth.isArtisan ? '/missions/browse' : '/missions/post');
   } catch (e) {
-    toast.show(errorMessage(e, "Impossible de créer le compte."), 'danger');
+    toast.show(errorMessage(e, t('auth.createFailed')), 'danger');
   } finally {
     loading.value = false;
   }

@@ -1,14 +1,17 @@
 <template>
   <div class="map-wrap">
     <div ref="mapEl" class="map-el" />
-    <p class="map-hint">Touchez la carte ou déplacez le repère pour ajuster la position</p>
+    <p class="map-hint">{{ t('artisans.mapHint') }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, watch, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   lat: number | null;

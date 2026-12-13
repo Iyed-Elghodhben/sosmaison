@@ -3,7 +3,7 @@
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button default-href="/" /></ion-buttons>
-        <ion-title>Mission #{{ missionId }}</ion-title>
+        <ion-title>{{ t('missions.detail.titlePrefix', { id: missionId }) }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding" v-if="mission">
@@ -12,22 +12,22 @@
           <CategoryIcon :slug="mission.service_category?.slug" :icon="mission.service_category?.icon" />
           <MissionStatusBadge :status="mission.status" />
         </div>
-        <h2>{{ mission.service_category?.name }}</h2>
+        <h2>{{ categoryName(mission.service_category?.slug, mission.service_category?.name) }}</h2>
         <p class="mission-description">{{ mission.description }}</p>
-        <p class="mission-pricing">{{ mission.pricing_type === 'hourly' ? 'Taux horaire' : 'Forfait' }}</p>
-        <p v-if="mission.final_amount !== null" class="mission-amount">Montant final : {{ mission.final_amount }} DT</p>
+        <p class="mission-pricing">{{ mission.pricing_type === 'hourly' ? t('common.hourlyRate') : t('common.fixedPrice') }}</p>
+        <p v-if="mission.final_amount !== null" class="mission-amount">{{ t('missions.detail.finalAmount', { amount: mission.final_amount }) }}</p>
       </div>
 
       <!-- Live timer, in progress -->
       <div v-if="mission.status === 'in_progress'" class="timer-card">
-        <p class="timer-label">Compteur en cours</p>
+        <p class="timer-label">{{ t('missions.detail.timerLabel') }}</p>
         <p class="timer-value">{{ elapsed }}</p>
-        <ion-button v-if="isParticulier" expand="block" color="light" @click="act(missions.end)">Terminer la mission</ion-button>
+        <ion-button v-if="isParticulier" expand="block" color="light" @click="act(missions.end)">{{ t('missions.detail.endMission') }}</ion-button>
       </div>
 
       <!-- Particulier: pending quotes to pick from -->
       <div v-if="isParticulier && mission.status === 'open'" class="section">
-        <h3 class="section-title">Devis reçus</h3>
+        <h3 class="section-title">{{ t('missions.detail.quotesReceived') }}</h3>
         <div class="quote-list">
           <div v-for="q in pendingQuotes" :key="q.id" class="quote-item">
             <div class="quote-item-avatar"><ion-icon :icon="personCircleOutline" /></div>
@@ -39,68 +39,68 @@
               </p>
               <p v-if="q.message" class="quote-item-message">{{ q.message }}</p>
             </div>
-            <ion-button size="small" @click="accept(q.id)">Choisir</ion-button>
+            <ion-button size="small" @click="accept(q.id)">{{ t('missions.detail.choose') }}</ion-button>
           </div>
         </div>
-        <EmptyState v-if="!pendingQuotes.length" :icon="timeOutline" title="En attente de devis" subtitle="Les artisans de votre zone verront la mission sous peu." />
-        <ion-button expand="block" color="danger" fill="outline" class="ion-margin-top" @click="cancel">Annuler la mission</ion-button>
+        <EmptyState v-if="!pendingQuotes.length" :icon="timeOutline" :title="t('missions.detail.waitingQuotesTitle')" :subtitle="t('missions.detail.waitingQuotesSubtitle')" />
+        <ion-button expand="block" color="danger" fill="outline" class="ion-margin-top" @click="cancel">{{ t('missions.detail.cancelMission') }}</ion-button>
       </div>
 
       <!-- Artisan: submit a quote -->
       <div v-if="isArtisan && mission.status === 'open' && !myQuote" class="card section">
-        <h3 class="section-title">Envoyer un devis</h3>
+        <h3 class="section-title">{{ t('missions.detail.sendQuote') }}</h3>
         <ion-item v-if="mission.pricing_type === 'fixed'" lines="full">
-          <ion-label position="stacked">Montant (DT)</ion-label>
+          <ion-label position="stacked">{{ t('missions.detail.quoteAmount') }}</ion-label>
           <ion-input v-model.number="quoteForm.amount" type="number" />
         </ion-item>
         <ion-item v-else lines="full">
-          <ion-label position="stacked">Taux horaire proposé (DT/h)</ion-label>
+          <ion-label position="stacked">{{ t('missions.detail.quoteHourlyRate') }}</ion-label>
           <ion-input v-model.number="quoteForm.proposed_hourly_rate" type="number" />
         </ion-item>
         <ion-item lines="none">
-          <ion-label position="stacked">Message</ion-label>
-          <ion-textarea v-model="quoteForm.message" placeholder="Disponibilités, expérience..." />
+          <ion-label position="stacked">{{ t('missions.detail.quoteMessage') }}</ion-label>
+          <ion-textarea v-model="quoteForm.message" :placeholder="t('missions.detail.quoteMessagePlaceholder')" />
         </ion-item>
-        <ion-button expand="block" class="ion-margin-top" @click="submitQuote">Envoyer le devis</ion-button>
+        <ion-button expand="block" class="ion-margin-top" @click="submitQuote">{{ t('missions.detail.sendQuote') }}</ion-button>
       </div>
       <div v-else-if="isArtisan && mission.status === 'open' && myQuote" class="info-banner">
         <ion-icon :icon="timeOutline" />
-        Devis envoyé, en attente de réponse du particulier.
+        {{ t('missions.detail.quoteSentWaiting') }}
       </div>
 
       <!-- Artisan: accept/decline assignment -->
       <div v-if="isArtisan && mission.status === 'assigned' && mission.assigned_artisan_id === authId" class="card section">
-        <p class="section-hint">Vous avez été choisi pour cette mission.</p>
-        <ion-button expand="block" @click="act(missions.acceptAssignment)">Accepter</ion-button>
-        <ion-button expand="block" color="danger" fill="outline" @click="act(missions.declineAssignment)">Refuser</ion-button>
+        <p class="section-hint">{{ t('missions.detail.chosenHint') }}</p>
+        <ion-button expand="block" @click="act(missions.acceptAssignment)">{{ t('missions.detail.accept') }}</ion-button>
+        <ion-button expand="block" color="danger" fill="outline" @click="act(missions.declineAssignment)">{{ t('missions.detail.decline') }}</ion-button>
       </div>
 
       <!-- Artisan: start timer (hourly, accepted) -->
       <div v-if="isArtisan && mission.status === 'accepted' && mission.pricing_type === 'hourly'">
         <ion-button expand="block" @click="act(missions.startTimer)">
           <ion-icon slot="start" :icon="playOutline" />
-          Démarrer le compteur
+          {{ t('missions.detail.startTimer') }}
         </ion-button>
       </div>
 
       <!-- Particulier: end an accepted fixed mission -->
       <div v-if="isParticulier && mission.status === 'accepted' && mission.pricing_type === 'fixed'">
-        <ion-button expand="block" @click="act(missions.end)">Terminer la mission</ion-button>
+        <ion-button expand="block" @click="act(missions.end)">{{ t('missions.detail.endMission') }}</ion-button>
       </div>
 
       <!-- Artisan: submit final amount (fixed, pending_completion) -->
       <div v-if="isArtisan && mission.status === 'pending_completion' && mission.final_amount_proposed === null" class="card section">
         <ion-item lines="none">
-          <ion-label position="stacked">Montant final (DT)</ion-label>
+          <ion-label position="stacked">{{ t('missions.detail.finalAmountLabel') }}</ion-label>
           <ion-input v-model.number="finalAmount" type="number" />
         </ion-item>
-        <ion-button expand="block" class="ion-margin-top" @click="submitAmount">Envoyer le montant</ion-button>
+        <ion-button expand="block" class="ion-margin-top" @click="submitAmount">{{ t('missions.detail.sendAmount') }}</ion-button>
       </div>
 
       <!-- Particulier: confirm final amount (fixed, pending_completion) -->
       <div v-if="isParticulier && mission.status === 'pending_completion' && mission.final_amount_proposed !== null" class="info-banner info-banner--amount">
-        L'artisan propose <strong class="num">{{ mission.final_amount_proposed }} DT</strong>
-        <ion-button expand="block" class="ion-margin-top" @click="act(missions.confirmAmount)">Confirmer le montant</ion-button>
+        {{ t('missions.detail.artisanProposes') }} <strong class="num">{{ mission.final_amount_proposed }} DT</strong>
+        <ion-button expand="block" class="ion-margin-top" @click="act(missions.confirmAmount)">{{ t('missions.detail.confirmAmount') }}</ion-button>
       </div>
 
       <!-- Review CTA -->
@@ -111,18 +111,18 @@
         :router-link="`/missions/${missionId}/review`"
       >
         <ion-icon slot="start" :icon="starOutline" />
-        Laisser un avis
+        {{ t('missions.detail.leaveReview') }}
       </ion-button>
 
       <!-- Messaging + voice call -->
       <div v-if="mission.assigned_artisan_id" class="card chat-card">
         <div class="chat-card-header">
-          <h3 class="section-title">Messages</h3>
+          <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
           <button
             v-if="callState === 'idle'"
             type="button"
             class="call-icon-btn"
-            aria-label="Appeler"
+            :aria-label="t('missions.detail.call')"
             @click="startCall"
           >
             <ion-icon :icon="callOutline" />
@@ -130,7 +130,7 @@
         </div>
 
         <div class="chat" ref="chatScrollEl">
-          <p v-if="!messages.length" class="chat-empty">Aucun message pour l'instant.</p>
+          <p v-if="!messages.length" class="chat-empty">{{ t('missions.detail.noMessages') }}</p>
           <div
             v-for="m in messages"
             :key="m.id"
@@ -141,7 +141,7 @@
           </div>
         </div>
         <div class="chat-input">
-          <ion-input v-model="newMessage" placeholder="Votre message" @keyup.enter="sendMessage" />
+          <ion-input v-model="newMessage" :placeholder="t('missions.detail.messagePlaceholder')" @keyup.enter="sendMessage" />
           <ion-button fill="clear" @click="sendMessage">
             <ion-icon slot="icon-only" :icon="sendOutline" />
           </ion-button>
@@ -154,6 +154,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
   IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonIcon,
@@ -170,10 +171,13 @@ import { getEcho } from '@/core/services/EchoService';
 import { callStates, ensureCallSession, getCallSession } from '@/core/services/CallManager';
 import { playNotificationSound } from '@/core/helpers/notifySound';
 import type { Mission } from '@/core/apis/mission.apis';
+import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import EmptyState from '@/components/EmptyState.vue';
 
+const { t } = useI18n();
+const { categoryName } = useCategoryName();
 const route = useRoute();
 const missionId = Number(route.params.id);
 const missions = useMissionsStore();
@@ -225,30 +229,30 @@ async function load() {
 
 function describeMissionUpdate(previous: Mission | null, updated: Mission): string {
   if (previous?.status === 'in_progress' && updated.status === 'completed') {
-    return isArtisan.value ? 'Le particulier a arrêté le compteur.' : 'Compteur arrêté.';
+    return isArtisan.value ? t('missions.detail.updates.counterStoppedByParticulier') : t('missions.detail.updates.counterStopped');
   }
   if (previous?.status !== 'in_progress' && updated.status === 'in_progress') {
-    return isParticulier.value ? "L'artisan a démarré le compteur." : 'Compteur démarré.';
+    return isParticulier.value ? t('missions.detail.updates.counterStartedByArtisan') : t('missions.detail.updates.counterStarted');
   }
   if (previous?.final_amount_proposed === null && updated.final_amount_proposed !== null) {
-    return isParticulier.value ? 'Un montant final a été proposé.' : 'Montant envoyé.';
+    return isParticulier.value ? t('missions.detail.updates.amountProposed') : t('missions.detail.updates.amountSent');
   }
   if (previous?.status === 'pending_completion' && updated.status === 'completed') {
-    return isArtisan.value ? 'Le montant a été confirmé.' : 'Montant confirmé.';
+    return isArtisan.value ? t('missions.detail.updates.amountConfirmedByArtisan') : t('missions.detail.updates.amountConfirmed');
   }
   if (previous?.status === 'accepted' && updated.status === 'pending_completion') {
-    return isArtisan.value ? 'Le particulier a terminé la mission.' : 'Mission terminée.';
+    return isArtisan.value ? t('missions.detail.updates.finishedByParticulier') : t('missions.detail.updates.missionFinished');
   }
   if (previous?.status === 'assigned' && updated.status === 'accepted') {
-    return "L'artisan a accepté la mission.";
+    return t('missions.detail.updates.acceptedByArtisan');
   }
   if (previous?.status === 'assigned' && updated.status === 'open') {
-    return "L'artisan a refusé la mission.";
+    return t('missions.detail.updates.declinedByArtisan');
   }
   if (updated.status === 'cancelled') {
-    return 'La mission a été annulée.';
+    return t('missions.detail.updates.cancelled');
   }
-  return 'La mission a été mise à jour.';
+  return t('missions.detail.updates.updated');
 }
 
 function subscribeToChannel() {
@@ -322,7 +326,7 @@ async function submitQuote() {
   try {
     await quotes.submit(missionId, quoteForm.value);
     await load();
-    toast.show('Devis envoyé.');
+    toast.show(t('missions.detail.quoteSent'));
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   }

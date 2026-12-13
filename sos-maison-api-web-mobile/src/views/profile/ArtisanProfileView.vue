@@ -1,7 +1,7 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <h1 class="page-title">Mon profil</h1>
+      <h1 class="page-title">{{ t('profile.title') }}</h1>
 
       <div v-if="profile" class="profile-card">
         <div class="profile-card-top">
@@ -11,88 +11,89 @@
             <div class="profile-rating">
               <ion-icon :icon="star" />
               <span>{{ profile.rating_avg || 0 }}</span>
-              <span class="profile-rating-count">({{ profile.rating_count }} avis)</span>
+              <span class="profile-rating-count">{{ t('artisans.reviewCount', { count: profile.rating_count }) }}</span>
             </div>
           </div>
           <span class="availability-chip" :class="`availability-chip--${profile.availability_status}`">
-            {{ AVAILABILITY_LABELS[profile.availability_status] }}
+            {{ t(`availability.${profile.availability_status}`) }}
           </span>
         </div>
         <router-link to="/profile/artisan/categories" class="quick-action-pill">
           <ion-icon :icon="pricetagOutline" />
-          Mes domaines d'activité
+          {{ t('profile.myCategories') }}
         </router-link>
       </div>
 
       <div class="profile-actions">
+        <LanguageSwitcher />
         <ion-button expand="block" fill="outline" :disabled="switching" @click="switchRole">
           <ion-icon slot="start" :icon="swapHorizontalOutline" />
-          Passer en mode particulier
+          {{ t('profile.switchToParticulier') }}
         </ion-button>
         <button type="button" class="logout-link" @click="logout">
           <ion-icon :icon="logOutOutline" />
-          Se déconnecter
+          {{ t('common.logout') }}
         </button>
       </div>
 
       <form v-if="profile" class="card" @submit.prevent="save">
-        <h3 class="section-title">Informations</h3>
+        <h3 class="section-title">{{ t('profile.info') }}</h3>
         <ion-item lines="full">
-          <ion-label position="stacked">Nom de l'entreprise</ion-label>
+          <ion-label position="stacked">{{ t('profile.companyName') }}</ion-label>
           <ion-input v-model="profile.company_name" />
         </ion-item>
         <ion-item lines="full">
-          <ion-label position="stacked">Téléphone</ion-label>
+          <ion-label position="stacked">{{ t('profile.phone') }}</ion-label>
           <ion-input v-model="profile.phone" />
         </ion-item>
         <ion-item lines="full">
-          <ion-label position="stacked">Adresse</ion-label>
+          <ion-label position="stacked">{{ t('profile.address') }}</ion-label>
           <ion-input v-model="profile.address" />
         </ion-item>
         <ion-item lines="full">
-          <ion-label position="stacked">Site web</ion-label>
+          <ion-label position="stacked">{{ t('profile.website') }}</ion-label>
           <ion-input v-model="profile.website" />
         </ion-item>
         <ion-item lines="full">
-          <ion-label position="stacked">Page Facebook</ion-label>
+          <ion-label position="stacked">{{ t('profile.facebookPage') }}</ion-label>
           <ion-input v-model="profile.fb_page" />
         </ion-item>
         <ion-item lines="full">
-          <ion-label position="stacked">Taux horaire (DT/h)</ion-label>
+          <ion-label position="stacked">{{ t('profile.hourlyRateField') }}</ion-label>
           <ion-input v-model.number="profile.hourly_rate" type="number" />
         </ion-item>
         <ion-item lines="full">
-          <ion-label>Préférence</ion-label>
+          <ion-label>{{ t('profile.preference') }}</ion-label>
           <ion-select v-model="profile.pricing_preference" interface="action-sheet">
-            <ion-select-option value="hourly">Horaire</ion-select-option>
-            <ion-select-option value="fixed">Forfait</ion-select-option>
-            <ion-select-option value="both">Les deux</ion-select-option>
+            <ion-select-option value="hourly">{{ t('profile.preferenceHourly') }}</ion-select-option>
+            <ion-select-option value="fixed">{{ t('profile.preferenceFixed') }}</ion-select-option>
+            <ion-select-option value="both">{{ t('profile.preferenceBoth') }}</ion-select-option>
           </ion-select>
         </ion-item>
         <ion-item lines="full">
-          <ion-label position="stacked">Rayon d'intervention (km)</ion-label>
+          <ion-label position="stacked">{{ t('profile.interventionRadius') }}</ion-label>
           <ion-input v-model.number="profile.intervention_radius_km" type="number" />
         </ion-item>
         <ion-item lines="none">
-          <ion-label>Disponibilité</ion-label>
+          <ion-label>{{ t('profile.availability') }}</ion-label>
           <ion-select v-model="profile.availability_status" interface="action-sheet">
-            <ion-select-option value="available">Disponible</ion-select-option>
-            <ion-select-option value="busy">Occupé</ion-select-option>
-            <ion-select-option value="offline">Hors ligne</ion-select-option>
+            <ion-select-option value="available">{{ t('availability.available') }}</ion-select-option>
+            <ion-select-option value="busy">{{ t('availability.busy') }}</ion-select-option>
+            <ion-select-option value="offline">{{ t('availability.offline') }}</ion-select-option>
           </ion-select>
         </ion-item>
 
         <ion-button expand="block" fill="outline" class="ion-margin-top" @click="useMyLocation">
           <ion-icon slot="start" :icon="locationOutline" />
-          {{ profile.lat ? 'Position mise à jour' : 'Utiliser ma position actuelle' }}
+          {{ profile.lat ? t('common.updatePosition') : t('common.useMyLocation') }}
         </ion-button>
 
-        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading">Enregistrer</ion-button>
+        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading">{{ t('common.save') }}</ion-button>
       </form>
 
       <div class="card">
-        <h3 class="portfolio-title">Mon portfolio</h3>
-        <p class="hint">Partagez les photos d'un chantier (avant/après, étapes...) pour rassurer les particuliers.</p>
+        <h3 class="portfolio-title">{{ t('profile.myPortfolio') }}</h3>
+        <p class="hint">{{ t('profile.portfolioHint') }}</p>
 
         <div v-for="project in profile?.portfolio_projects" :key="project.id" class="portfolio-project">
           <div class="portfolio-project-head">
@@ -103,7 +104,7 @@
           </div>
           <div class="portfolio-grid">
             <div v-for="item in project.items" :key="item.id" class="portfolio-tile">
-              <img :src="item.image_url" alt="Réalisation" />
+              <img :src="item.image_url" :alt="t('artisans.achievementAlt')" />
               <button type="button" class="portfolio-remove" @click="removeItem(project.id, item.id)">
                 <ion-icon :icon="closeCircle" />
               </button>
@@ -112,13 +113,13 @@
         </div>
 
         <ion-item lines="full">
-          <ion-label position="stacked">Légende du chantier (optionnel)</ion-label>
-          <ion-input v-model="newCaption" placeholder="Ex : Rénovation salle de bain" />
+          <ion-label position="stacked">{{ t('profile.projectCaption') }}</ion-label>
+          <ion-input v-model="newCaption" :placeholder="t('profile.projectCaptionPlaceholder')" />
         </ion-item>
         <input ref="fileInput" type="file" accept="image/*" multiple class="hidden-file-input" @change="onFilesSelected" />
         <ion-button expand="block" fill="outline" class="ion-margin-top" :disabled="uploadingProject" @click="fileInput?.click()">
           <ion-icon slot="start" :icon="cameraOutline" />
-          Ajouter des photos
+          {{ t('profile.addPhotos') }}
         </ion-button>
       </div>
     </ion-content>
@@ -128,6 +129,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent,
   IonItem, IonLabel, IonInput, IonButton, IonSelect, IonSelectOption, IonIcon,
@@ -141,12 +143,9 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import { useRouter } from 'vue-router';
 import BottomTabBar from '@/components/BottomTabBar.vue';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 
-const AVAILABILITY_LABELS: Record<string, string> = {
-  available: 'Disponible',
-  busy: 'Occupé',
-  offline: 'Hors ligne',
-};
+const { t } = useI18n();
 
 const profile = ref<ArtisanProfile | null>(null);
 const loading = ref(false);
@@ -169,7 +168,7 @@ async function useMyLocation() {
     profile.value!.lat = position.coords.latitude;
     profile.value!.lng = position.coords.longitude;
   } catch (e: any) {
-    toast.show(e?.message || 'Impossible de récupérer la position.', 'danger');
+    toast.show(e?.message || t('common.locationError'), 'danger');
   }
 }
 
@@ -178,7 +177,7 @@ async function save() {
   try {
     const { data } = await profileApi.updateArtisanProfile(profile.value!);
     profile.value = data.data!;
-    toast.show('Profil mis à jour.');
+    toast.show(t('profile.updated'));
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   } finally {
@@ -196,7 +195,7 @@ async function onFilesSelected(event: Event) {
     const { data } = await profileApi.addPortfolioProject(files, newCaption.value || undefined);
     profile.value!.portfolio_projects = [data.data!, ...(profile.value!.portfolio_projects ?? [])];
     newCaption.value = '';
-    toast.show(files.length > 1 ? 'Photos ajoutées.' : 'Photo ajoutée.');
+    toast.show(files.length > 1 ? t('profile.photosAdded') : t('profile.photoAdded'));
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   } finally {
@@ -209,7 +208,7 @@ async function removeProject(projectId: number) {
   try {
     await profileApi.deletePortfolioProject(projectId);
     profile.value!.portfolio_projects = profile.value!.portfolio_projects?.filter((p) => p.id !== projectId) ?? [];
-    toast.show('Projet supprimé.');
+    toast.show(t('profile.projectDeleted'));
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   }
@@ -220,7 +219,7 @@ async function removeItem(projectId: number, itemId: number) {
     await profileApi.deletePortfolioItem(itemId);
     const project = profile.value!.portfolio_projects?.find((p) => p.id === projectId);
     if (project) project.items = project.items.filter((i) => i.id !== itemId);
-    toast.show('Photo supprimée.');
+    toast.show(t('profile.photoDeleted'));
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   }
@@ -230,7 +229,7 @@ async function switchRole() {
   switching.value = true;
   try {
     await auth.switchRole();
-    toast.show('Vous êtes maintenant en mode particulier.');
+    toast.show(t('profile.switchedToParticulier'));
     router.replace('/missions/post');
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
@@ -349,6 +348,10 @@ async function logout() {
   align-items: center;
   gap: var(--app-space-sm);
   margin-bottom: var(--app-space-lg);
+}
+
+.profile-actions > :deep(.language-switcher) {
+  width: 100%;
 }
 
 .logout-link {

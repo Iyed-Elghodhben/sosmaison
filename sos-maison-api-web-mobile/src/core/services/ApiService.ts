@@ -1,12 +1,33 @@
-import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
+import axios, { type AxiosInstance, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import JwtService from './JwtService';
 import { getSocketId } from './EchoService';
+import { getLocale } from './LocaleService';
 
 export interface ApiEnvelope<T = any> {
   status: 'success' | 'error';
   message: string;
   data?: T;
   errors?: Record<string, string[]> | [];
+}
+
+interface RetryableConfig extends InternalAxiosRequestConfig {
+  __retryCount?: number;
+}
+
+const MAX_RETRIES = 3;
+const RETRY_DELAY_MS = 400; // doubles each attempt: 400ms, 800ms, 1600ms
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Only GET requests are retried: they're idempotent, so a transient network
+// blip or a 5xx can be safely retried without risking a duplicate side
+// effect (a retried POST could double-submit a quote, a message, etc.).
+function shouldRetry(error: any, config?: RetryableConfig): boolean {
+  if (!config || config.method?.toLowerCase() !== 'get') return false;
+  const attempt = config.__retryCount ?? 0;
+  if (attempt >= MAX_RETRIES) return false;
+  const status = error?.response?.status;
+  return !error.response || status >= 500;
 }
 
 /**
@@ -32,12 +53,20 @@ class ApiService {
       if (socketId) {
         config.headers['X-Socket-ID'] = socketId;
       }
+      config.headers['Accept-Language'] = getLocale();
       return config;
     });
 
     ApiService.instance.interceptors.response.use(
       (response) => response,
       async (error) => {
+        const config: RetryableConfig | undefined = error.config;
+        if (shouldRetry(error, config)) {
+          config!.__retryCount = (config!.__retryCount ?? 0) + 1;
+          await delay(RETRY_DELAY_MS * 2 ** (config!.__retryCount - 1));
+          return ApiService.instance.request(config!);
+        }
+
         if (error?.response?.status === 401) {
           await JwtService.destroyToken();
         }

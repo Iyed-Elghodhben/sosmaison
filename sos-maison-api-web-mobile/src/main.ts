@@ -4,6 +4,7 @@ import router from './router';
 import pinia from './stores';
 import ApiService from '@/core/services/ApiService';
 import { jwtServiceReady } from '@/core/services/JwtService';
+import { localeServiceReady } from '@/core/services/LocaleService';
 import { connectEcho } from '@/core/services/EchoService';
 import {
   syncActiveCallSessions,
@@ -12,7 +13,9 @@ import {
   ensureCallSession,
 } from '@/core/services/CallManager';
 import { useAuthStore } from '@/stores/auth';
+import { useLocaleStore } from '@/stores/localeStore';
 import IncomingCall from '@/core/services/IncomingCallPlugin';
+import i18n from '@/core/plugins/i18n';
 
 import { IonicVue } from '@ionic/vue';
 
@@ -40,8 +43,10 @@ import './theme/variables.css';
 
 ApiService.init();
 
-jwtServiceReady.then(() => {
-  const app = createApp(App).use(IonicVue).use(pinia).use(router);
+Promise.all([jwtServiceReady, localeServiceReady]).then(() => {
+  const app = createApp(App).use(IonicVue).use(pinia).use(router).use(i18n);
+
+  useLocaleStore().init();
 
   const auth = useAuthStore();
   // Resolves once the active-mission call sessions have been synced, so the

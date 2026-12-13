@@ -17,7 +17,7 @@
         v-if="type === 'password'"
         type="button"
         class="field-toggle"
-        :aria-label="reveal ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+        :aria-label="reveal ? t('auth.hidePassword') : t('auth.showPassword')"
         @click="reveal = !reveal"
       >
         <ion-icon :icon="reveal ? eyeOffOutline : eyeOutline" />
@@ -28,9 +28,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { IonIcon, IonInput } from '@ionic/vue';
 import { eyeOffOutline, eyeOutline } from 'ionicons/icons';
 import type { AutocompleteTypes } from '@ionic/core';
+
+const { t } = useI18n();
 
 const props = withDefaults(defineProps<{
   modelValue: string;

@@ -4,22 +4,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { MissionStatus } from '@/core/apis/mission.apis';
 
 const props = defineProps<{ status: MissionStatus }>();
+const { t } = useI18n();
 
-const LABELS: Record<MissionStatus, string> = {
-  open: 'Ouverte',
-  assigned: 'Devis accepté',
-  accepted: 'Confirmée',
-  in_progress: 'En cours',
-  pending_completion: 'En attente',
-  completed: 'Terminée',
-  reviewed: 'Clôturée',
-  cancelled: 'Annulée',
-};
-
-const label = computed(() => LABELS[props.status] ?? props.status);
+const label = computed(() => t(`status.${props.status}`));
 
 const badgeStyle = computed(() => ({
   '--badge-bg': `var(--status-${props.status}-bg, #f1f2f4)`,

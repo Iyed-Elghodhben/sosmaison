@@ -1,14 +1,17 @@
 <template>
   <span class="category-chip" :style="chipStyle">
     <ion-icon :icon="iconComponent" />
-    <span v-if="showLabel && label" class="category-chip-label">{{ label }}</span>
+    <span v-if="showLabel && displayLabel" class="category-chip-label">{{ displayLabel }}</span>
   </span>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { IonIcon } from '@ionic/vue';
 import { waterOutline, flashOutline, leafOutline, sparklesOutline, hammerOutline, constructOutline } from 'ionicons/icons';
+
+const { t, te } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -29,6 +32,14 @@ const ICONS: Record<string, string> = {
 };
 
 const iconComponent = computed(() => (props.icon && ICONS[props.icon]) || constructOutline);
+
+// Category names are seeded in French on the backend; a slug-keyed
+// translation takes priority so the label follows the app's language,
+// falling back to whatever the API sent for any category we don't know.
+const displayLabel = computed(() => {
+  const key = `categories.${props.slug}`;
+  return props.slug && te(key) ? t(key) : props.label;
+});
 
 const chipStyle = computed(() => {
   const slug = props.slug ?? 'default';

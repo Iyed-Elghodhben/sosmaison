@@ -1,19 +1,16 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <h1 class="page-title">Avis à laisser</h1>
+      <h1 class="page-title">{{ t('reviews.pendingTitle') }}</h1>
       <div class="notice">
         <ion-icon :icon="starOutline" />
-        <p>
-          Vous devez laisser un avis pour chaque mission terminée avant de pouvoir
-          continuer à utiliser l'application.
-        </p>
+        <p>{{ t('reviews.pendingNotice') }}</p>
       </div>
       <div class="mission-list">
         <router-link v-for="m in reviewGate.pendingReviews" :key="m.id" :to="`/missions/${m.id}/review`" class="mission-card">
           <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
           <div class="mission-card-body">
-            <h2>{{ m.service_category?.name }}</h2>
+            <h2>{{ categoryName(m.service_category?.slug, m.service_category?.name) }}</h2>
             <p>{{ m.description }}</p>
           </div>
           <ion-icon :icon="chevronForwardOutline" class="chevron" />
@@ -25,11 +22,15 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { IonPage, IonContent, IonIcon } from '@ionic/vue';
 import { starOutline, chevronForwardOutline } from 'ionicons/icons';
 import { useReviewGateStore } from '@/stores/reviewGateStore';
 import CategoryIcon from '@/components/CategoryIcon.vue';
+import { useCategoryName } from '@/core/composables/useCategoryName';
 
+const { t } = useI18n();
+const { categoryName } = useCategoryName();
 const reviewGate = useReviewGateStore();
 
 onMounted(() => reviewGate.refresh());

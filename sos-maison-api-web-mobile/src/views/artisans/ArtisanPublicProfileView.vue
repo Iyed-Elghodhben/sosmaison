@@ -3,7 +3,7 @@
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button default-href="/artisans/browse" /></ion-buttons>
-        <ion-title>Profil artisan</ion-title>
+        <ion-title>{{ t('artisans.publicProfileTitle') }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding" v-if="artisan">
@@ -14,11 +14,11 @@
           <div class="profile-rating">
             <ion-icon :icon="star" />
             <span>{{ artisan.artisan_profile?.rating_avg || 0 }}</span>
-            <span class="profile-rating-count">({{ artisan.artisan_profile?.rating_count ?? 0 }} avis)</span>
+            <span class="profile-rating-count">{{ t('artisans.reviewCount', { count: artisan.artisan_profile?.rating_count ?? 0 }) }}</span>
           </div>
         </div>
         <span v-if="artisan.artisan_profile" class="availability-chip" :class="`availability-chip--${artisan.artisan_profile.availability_status}`">
-          {{ AVAILABILITY_LABELS[artisan.artisan_profile.availability_status] }}
+          {{ t(`availability.${artisan.artisan_profile.availability_status}`) }}
         </span>
       </div>
 
@@ -37,31 +37,31 @@
             :key="c.id"
             :slug="c.slug"
             :icon="c.icon"
-            :label="c.name"
+            :label="categoryName(c.slug, c.name)"
             show-label
           />
         </div>
       </div>
 
       <div v-if="artisan.artisan_profile?.portfolio_projects?.length" class="card">
-        <h3 class="section-title">Réalisations</h3>
+        <h3 class="section-title">{{ t('artisans.achievements') }}</h3>
         <div v-for="project in artisan.artisan_profile.portfolio_projects" :key="project.id" class="portfolio-project">
           <p v-if="project.caption" class="portfolio-project-caption">{{ project.caption }}</p>
           <div class="portfolio-grid">
             <div v-for="item in project.items" :key="item.id" class="portfolio-tile">
-              <img :src="item.image_url" alt="Réalisation" />
+              <img :src="item.image_url" :alt="t('artisans.achievementAlt')" />
             </div>
           </div>
         </div>
       </div>
 
       <div v-if="completedMissions.length" class="card">
-        <h3 class="section-title">Missions terminées</h3>
+        <h3 class="section-title">{{ t('artisans.completedMissions') }}</h3>
         <div class="mission-list">
           <div v-for="m in completedMissions" :key="m.id" class="mission-row">
             <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
             <div class="mission-row-body">
-              <h4>{{ m.service_category?.name }}</h4>
+              <h4>{{ categoryName(m.service_category?.slug, m.service_category?.name) }}</h4>
               <p>{{ m.description }}</p>
             </div>
           </div>
@@ -69,7 +69,7 @@
       </div>
 
       <ion-button expand="block" router-link="/missions/post">
-        Publier une mission
+        {{ t('artisans.publishMission') }}
       </ion-button>
     </ion-content>
   </ion-page>
@@ -78,18 +78,16 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonIcon, IonButton } from '@ionic/vue';
 import { personCircleOutline, star, cashOutline, locationOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { Mission } from '@/core/apis/mission.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
+import { useCategoryName } from '@/core/composables/useCategoryName';
 
-const AVAILABILITY_LABELS: Record<string, string> = {
-  available: 'Disponible',
-  busy: 'Occupé',
-  offline: 'Hors ligne',
-};
-
+const { t } = useI18n();
+const { categoryName } = useCategoryName();
 const route = useRoute();
 const artisan = ref<any>(null);
 const completedMissions = ref<Mission[]>([]);
