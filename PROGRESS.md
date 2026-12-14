@@ -2,7 +2,7 @@
 
 Live status for this project. Read this first in any new session instead of re-deriving scope from scratch. Working memory: `.claude/` (active-tasks.md = plan détaillé, memory.md = décisions, patterns.md = conventions code, worker-report.md = detailed proof-of-work for the last CTO review round). Project guide: `CLAUDE.md` (root).
 
-Last updated: 2026-12-13 (session: finished an in-progress, undocumented i18n (FR/EN/AR) migration found sitting unfinished in the working tree — see new section below. Previous entry, 2026-11-19, kept below for history).
+Last updated: 2026-12-13 (session, continued: after finishing i18n, added messaging presence/read-receipts/emoji picker (redesigned Messenger-style after user feedback) — all verified live, device + browser. Fixed a real bug the user spotted via screenshot: the "no messages" empty state flashed briefly before real messages loaded. Typing indicator's Vue logic is proven correct (manual invocation reliably works every time) and Reverb reliably relays the event server-side, but real end-to-end delivery was inconsistent in testing for reasons not fully pinned down — possibly WebSocket connection staleness after a very long test session, not confirmed as an app bug. A native-input listener was added alongside Ionic's `@ionInput` as a hardening measure regardless. A big new feature request (real job-category taxonomy + web-based admin CRUD for categories) came in and is **not started** — needs an architecture decision with the user first (where the admin UI lives, how it's secured) before any code. See `.claude/active-tasks.md` for full detail on all of the above. Previous entries kept below for history.)
 
 ## ⚠️ IN PROGRESS — read `.claude/active-tasks.md` first
 
