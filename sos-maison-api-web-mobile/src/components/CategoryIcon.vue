@@ -9,7 +9,12 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { IonIcon } from '@ionic/vue';
-import { waterOutline, flashOutline, leafOutline, sparklesOutline, hammerOutline, constructOutline } from 'ionicons/icons';
+import {
+  waterOutline, flashOutline, leafOutline, sparklesOutline, hammerOutline, constructOutline,
+  carOutline, bicycleOutline, snowOutline, shieldOutline, colorPaletteOutline, businessOutline,
+  restaurantOutline, buildOutline, schoolOutline, flameOutline, medkitOutline, desktopOutline,
+  shirtOutline, cutOutline, wifiOutline, peopleOutline, cubeOutline, cameraOutline,
+} from 'ionicons/icons';
 
 const { t, te } = useI18n();
 
@@ -29,6 +34,24 @@ const ICONS: Record<string, string> = {
   leaf: leafOutline,
   sparkles: sparklesOutline,
   hammer: hammerOutline,
+  car: carOutline,
+  bicycle: bicycleOutline,
+  snow: snowOutline,
+  shield: shieldOutline,
+  'color-palette': colorPaletteOutline,
+  business: businessOutline,
+  restaurant: restaurantOutline,
+  build: buildOutline,
+  school: schoolOutline,
+  flame: flameOutline,
+  medkit: medkitOutline,
+  desktop: desktopOutline,
+  shirt: shirtOutline,
+  cut: cutOutline,
+  wifi: wifiOutline,
+  people: peopleOutline,
+  cube: cubeOutline,
+  camera: cameraOutline,
 };
 
 const iconComponent = computed(() => (props.icon && ICONS[props.icon]) || constructOutline);

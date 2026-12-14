@@ -66,5 +66,6 @@ class Kernel extends HttpKernel
 
         'role' => \App\Modules\Common\Middleware\EnsureRole::class,
         'review.gate' => \App\Modules\Marketplace\Middleware\EnsureNoPendingMandatoryReview::class,
+        'ensure.admin' => \App\Http\Middleware\EnsureAdmin::class,
     ];
 }
