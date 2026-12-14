@@ -117,7 +117,13 @@
       <!-- Messaging + voice call -->
       <div v-if="mission.assigned_artisan_id" class="card chat-card">
         <div class="chat-card-header">
-          <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
+          <div class="chat-card-heading">
+            <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
+            <p class="presence-line">
+              <span class="presence-dot" :class="{ 'presence-dot--online': otherOnline }" />
+              {{ otherTyping ? t('missions.detail.typing') : (otherOnline ? t('missions.detail.online') : t('missions.detail.offline')) }}
+            </p>
+          </div>
           <button
             v-if="callState === 'idle'"
             type="button"
@@ -130,18 +136,46 @@
         </div>
 
         <div class="chat" ref="chatScrollEl">
-          <p v-if="!messages.length" class="chat-empty">{{ t('missions.detail.noMessages') }}</p>
+          <div v-if="messagesLoaded && !messages.length" class="chat-empty">
+            <ion-icon :icon="chatbubbleEllipsesOutline" />
+            <p>{{ t('missions.detail.noMessages') }}</p>
+          </div>
           <div
             v-for="m in messages"
             :key="m.id"
             class="chat-bubble"
             :class="m.sender_id === authId ? 'chat-bubble--mine' : 'chat-bubble--theirs'"
           >
-            {{ m.body }}
+            <span>{{ m.body }}</span>
+            <ion-icon
+              v-if="m.sender_id === authId"
+              class="chat-bubble-status"
+              :icon="m.read_at ? checkmarkDoneOutline : checkmarkOutline"
+            />
           </div>
         </div>
+        <div v-if="showEmojiPicker" class="emoji-panel">
+          <button
+            v-for="e in EMOJIS"
+            :key="e"
+            type="button"
+            class="emoji-option"
+            @click="insertEmoji(e)"
+          >
+            {{ e }}
+          </button>
+        </div>
         <div class="chat-input">
-          <ion-input v-model="newMessage" :placeholder="t('missions.detail.messagePlaceholder')" @keyup.enter="sendMessage" />
+          <button type="button" class="emoji-toggle-btn" :aria-label="t('missions.detail.emoji')" @click="showEmojiPicker = !showEmojiPicker">
+            <ion-icon :icon="happyOutline" />
+          </button>
+          <ion-input
+            ref="messageInputEl"
+            v-model="newMessage"
+            :placeholder="t('missions.detail.messagePlaceholder')"
+            @keyup.enter="sendMessage"
+            @ionInput="handleTyping"
+          />
           <ion-button fill="clear" @click="sendMessage">
             <ion-icon slot="icon-only" :icon="sendOutline" />
           </ion-button>
@@ -159,7 +193,10 @@ import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
   IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonIcon,
 } from '@ionic/vue';
-import { personCircleOutline, timeOutline, playOutline, starOutline, sendOutline, callOutline } from 'ionicons/icons';
+import {
+  personCircleOutline, timeOutline, playOutline, starOutline, sendOutline, callOutline,
+  checkmarkOutline, checkmarkDoneOutline, happyOutline, chatbubbleEllipsesOutline,
+} from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useQuotesStore } from '@/stores/quotesStore';
 import { useAuthStore } from '@/stores/auth';
@@ -167,7 +204,7 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
-import { getEcho } from '@/core/services/EchoService';
+import { getEcho, joinPresence } from '@/core/services/EchoService';
 import { callStates, ensureCallSession, getCallSession } from '@/core/services/CallManager';
 import { playNotificationSound } from '@/core/helpers/notifySound';
 import type { Mission } from '@/core/apis/mission.apis';
@@ -196,11 +233,42 @@ const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artis
 const quoteForm = ref({ amount: undefined as number | undefined, proposed_hourly_rate: undefined as number | undefined, message: '' });
 const finalAmount = ref<number | undefined>();
 const messages = ref<Message[]>([]);
+const messagesLoaded = ref(false);
 const newMessage = ref('');
 const elapsed = ref('00:00:00');
 const chatScrollEl = ref<HTMLElement | null>(null);
+const messageInputEl = ref<InstanceType<typeof IonInput> | null>(null);
 let timerHandle: number | undefined;
 let channelSubscribed = false;
+
+const onlineUserIds = ref<Set<number>>(new Set());
+const otherParticipantId = computed(() => {
+  if (!mission.value) return undefined;
+  return mission.value.particulier_id === authId.value ? mission.value.assigned_artisan_id : mission.value.particulier_id;
+});
+const otherOnline = computed(() => !!otherParticipantId.value && onlineUserIds.value.has(otherParticipantId.value));
+
+const otherTyping = ref(false);
+let typingClearHandle: number | undefined;
+let lastTypingWhisperAt = 0;
+
+const showEmojiPicker = ref(false);
+// Single-codepoint only — compound/variation-selector sequences (🛠️, ❤️...)
+// render as a blank "tofu" box on some Windows Chrome builds that don't
+// fall back to a color-emoji font for them even with one in the CSS stack.
+const EMOJIS = ['😀', '😂', '😍', '👍', '🙏', '😢', '😮', '😡', '🎉', '💯', '👌', '🔧', '🔨', '💧', '⚡', '🧹', '🌿', '🏠', '✅', '⏰'];
+
+function insertEmoji(emoji: string) {
+  newMessage.value += emoji;
+  showEmojiPicker.value = false;
+}
+
+function handleTyping() {
+  const now = Date.now();
+  if (now - lastTypingWhisperAt < 1500) return;
+  lastTypingWhisperAt = now;
+  getEcho()?.private(`mission.${missionId}`).whisper('typing', {});
+}
 
 // Only used to toggle the "start call" button — ringing/calling/in-call
 // feedback is owned entirely by GlobalCallOverlay.vue (mounted globally in
@@ -222,8 +290,21 @@ async function load() {
   if (mission.value?.assigned_artisan_id) {
     const { data } = await messageApi.listMessages(missionId);
     messages.value = data.data ?? [];
+    messagesLoaded.value = true;
     subscribeToChannel();
     scrollChatToBottom();
+    markAsRead();
+  }
+}
+
+async function markAsRead() {
+  if (!messages.value.some((m) => m.receiver_id === authId.value && !m.read_at)) return;
+  try {
+    await messageApi.markMessagesRead(missionId);
+    const readAt = new Date().toISOString();
+    messages.value = messages.value.map((m) => (m.receiver_id === authId.value && !m.read_at ? { ...m, read_at: readAt } : m));
+  } catch {
+    // Best-effort — a failed read receipt isn't worth surfacing to the user.
   }
 }
 
@@ -263,6 +344,11 @@ function subscribeToChannel() {
   echo.private(`mission.${missionId}`).listen('.message.sent', (e: { message: Message }) => {
     if (messages.value.some((m) => m.id === e.message.id)) return;
     messages.value.push(e.message);
+    otherTyping.value = false;
+    markAsRead();
+  });
+  echo.private(`mission.${missionId}`).listen('.messages.read', (e: { reader_id: number; read_at: string }) => {
+    messages.value = messages.value.map((m) => (m.sender_id === authId.value && !m.read_at ? { ...m, read_at: e.read_at } : m));
   });
   echo.private(`mission.${missionId}`).listen('.mission.updated', (e: { mission: Mission }) => {
     const text = describeMissionUpdate(mission.value, e.mission);
@@ -270,7 +356,21 @@ function subscribeToChannel() {
     toast.show(text);
     playNotificationSound();
   });
+  echo.private(`mission.${missionId}`).listenForWhisper('typing', () => {
+    otherTyping.value = true;
+    window.clearTimeout(typingClearHandle);
+    typingClearHandle = window.setTimeout(() => { otherTyping.value = false; }, 3000);
+  });
   ensureCallSession(missionId, (msg) => toast.show(msg, 'danger'));
+
+  joinPresence(`mission.${missionId}`)
+    .here((users: { id: number }[]) => { onlineUserIds.value = new Set(users.map((u) => u.id)); })
+    .joining((user: { id: number }) => { onlineUserIds.value = new Set(onlineUserIds.value).add(user.id); })
+    .leaving((user: { id: number }) => {
+      const next = new Set(onlineUserIds.value);
+      next.delete(user.id);
+      onlineUserIds.value = next;
+    });
 }
 
 function startCall() {
@@ -279,6 +379,14 @@ function startCall() {
 
 onMounted(() => {
   load();
+  // Belt-and-suspenders alongside @ionInput: ion-input's custom event can
+  // lag behind the native one depending on how the keystroke was produced
+  // (paste, IME composition...), and a missed typing whisper is invisible
+  // to the user, so there's no harm binding both.
+  nextTick(() => {
+    const nativeInput = (messageInputEl.value as unknown as { $el?: HTMLElement })?.$el?.querySelector('input');
+    nativeInput?.addEventListener('input', handleTyping);
+  });
   timerHandle = window.setInterval(() => {
     if (mission.value?.status === 'in_progress' && mission.value.started_at) {
       const seconds = Math.floor((Date.now() - new Date(mission.value.started_at).getTime()) / 1000);
@@ -296,12 +404,21 @@ watch(() => mission.value?.assigned_artisan_id, (id) => {
 
 onUnmounted(() => {
   window.clearInterval(timerHandle);
-  // Deliberately do NOT end the call or leave the channel here: the call
-  // session is owned globally (CallManager) so it keeps ringing/ongoing
-  // even if the user navigates away from this mission's page.
+  window.clearTimeout(typingClearHandle);
+  // Deliberately do NOT end the call or leave the `mission.{id}` channel
+  // here: the call session is owned globally (CallManager) so it keeps
+  // ringing/ongoing even if the user navigates away from this page. The
+  // presence channel has no such global owner, so it's safe (and correct —
+  // otherwise we'd look "online" after leaving) to leave it here. Uses the
+  // exact-key leaveChannel(), not leave() — the latter also tears down
+  // "private-mission.{id}" (same base name), which would kill the call
+  // signaling channel CallManager still needs after navigating away.
   if (channelSubscribed) {
     getEcho()?.private(`mission.${missionId}`).stopListening('.message.sent');
+    getEcho()?.private(`mission.${missionId}`).stopListening('.messages.read');
     getEcho()?.private(`mission.${missionId}`).stopListening('.mission.updated');
+    getEcho()?.private(`mission.${missionId}`).stopListeningForWhisper('typing');
+    getEcho()?.leaveChannel(`presence-mission.${missionId}`);
   }
 });
 
@@ -474,6 +591,27 @@ async function sendMessage() {
   margin: 0;
 }
 
+.presence-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--app-ink-soft);
+}
+
+.presence-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--app-ink-soft);
+  flex: none;
+}
+
+.presence-dot--online {
+  background: var(--status-completed-fg);
+}
+
 .call-icon-btn {
   display: flex;
   align-items: center;
@@ -561,18 +699,35 @@ async function sendMessage() {
 }
 
 .chat-empty {
-  margin: var(--app-space-sm) 0;
-  font-size: 13px;
-  color: var(--app-ink-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: var(--app-space-md) 0;
   text-align: center;
 }
 
+.chat-empty ion-icon {
+  font-size: 22px;
+  color: var(--app-ink-soft);
+}
+
+.chat-empty p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-ink-soft);
+}
+
 .chat-bubble {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
   max-width: 78%;
   padding: 10px 14px;
   border-radius: var(--app-radius-md);
   font-size: 13.5px;
   line-height: 1.4;
+  font-family: var(--font-sans);
 }
 
 .chat-bubble--mine {
@@ -589,6 +744,13 @@ async function sendMessage() {
   border-bottom-left-radius: 4px;
 }
 
+.chat-bubble-status {
+  flex: none;
+  font-size: 14px;
+  margin-bottom: 1px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
 .chat-input {
   display: flex;
   align-items: center;
@@ -596,10 +758,67 @@ async function sendMessage() {
   background: var(--app-surface);
   border-radius: var(--app-radius-lg);
   box-shadow: var(--app-shadow-card);
-  padding: 2px 4px 2px var(--app-space-md);
+  padding: 2px 4px 2px 2px;
+  position: relative;
 }
 
 .chat-input ion-input {
   --padding-start: 0;
+}
+
+.emoji-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--app-ink-soft);
+  font-size: 19px;
+}
+
+.emoji-panel {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  background: var(--app-surface);
+  border-radius: 999px;
+  box-shadow: var(--app-shadow-card);
+  padding: 6px;
+  margin-bottom: var(--app-space-sm);
+  scrollbar-width: none;
+}
+
+.emoji-panel::-webkit-scrollbar {
+  display: none;
+}
+
+.emoji-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.1s ease, background 0.1s ease;
+}
+
+.emoji-option:hover {
+  background: var(--ion-background-color);
+  transform: scale(1.15);
+}
+
+.emoji-option:active {
+  transform: scale(0.95);
 }
 </style>

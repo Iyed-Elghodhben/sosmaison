@@ -8,7 +8,8 @@
     "updatePosition": "تم تحديث الموقع",
     "useMyLocation": "استخدام موقعي الحالي",
     "hourlyRate": "أجر بالساعة",
-    "fixedPrice": "سعر ثابت"
+    "fixedPrice": "سعر ثابت",
+    "realtimeUnavailable": "الاتصال في الوقت الفعلي غير متوفر."
   },
   "nav": {
     "publish": "نشر",
@@ -103,6 +104,10 @@
       "noMessages": "لا توجد رسائل بعد.",
       "messagePlaceholder": "رسالتك",
       "quoteSent": "تم إرسال العرض.",
+      "online": "متصل",
+      "offline": "غير متصل",
+      "typing": "يكتب الآن…",
+      "emoji": "الرموز التعبيرية",
       "updates": {
         "counterStoppedByParticulier": "أوقف العميل العداد.",
         "counterStopped": "تم إيقاف العداد.",
@@ -230,7 +235,6 @@
     "decline": "رفض",
     "accept": "قبول",
     "hangup": "إنهاء المكالمة",
-    "realtimeUnavailable": "الاتصال في الوقت الفعلي غير متوفر.",
     "startFailed": "تعذر بدء المكالمة (هل تم رفض الوصول إلى الميكروفون؟).",
     "answerFailed": "تعذر الرد على المكالمة (هل تم رفض الوصول إلى الميكروفون؟)."
   }

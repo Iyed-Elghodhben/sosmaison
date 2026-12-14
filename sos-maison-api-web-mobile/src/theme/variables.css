@@ -12,7 +12,11 @@
  */
 :root {
   /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* Emoji names appended last: without them, some Windows/Linux Chrome builds
+     render emoji as "tofu" boxes instead of falling back to the system's
+     color-emoji font on their own. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-display: "Lora", Georgia, "Iowan Old Style", ui-serif, serif;
   --font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
 

@@ -8,7 +8,8 @@
     "updatePosition": "Position mise à jour",
     "useMyLocation": "Utiliser ma position actuelle",
     "hourlyRate": "Taux horaire",
-    "fixedPrice": "Forfait"
+    "fixedPrice": "Forfait",
+    "realtimeUnavailable": "Connexion temps réel indisponible."
   },
   "nav": {
     "publish": "Publier",
@@ -103,6 +104,10 @@
       "noMessages": "Aucun message pour l'instant.",
       "messagePlaceholder": "Votre message",
       "quoteSent": "Devis envoyé.",
+      "online": "En ligne",
+      "offline": "Hors ligne",
+      "typing": "En train d'écrire…",
+      "emoji": "Émoji",
       "updates": {
         "counterStoppedByParticulier": "Le particulier a arrêté le compteur.",
         "counterStopped": "Compteur arrêté.",
@@ -230,7 +235,6 @@
     "decline": "Refuser",
     "accept": "Accepter",
     "hangup": "Raccrocher",
-    "realtimeUnavailable": "Connexion temps réel indisponible.",
     "startFailed": "Impossible de démarrer l'appel (accès au micro refusé ?).",
     "answerFailed": "Impossible de répondre à l'appel (accès au micro refusé ?)."
   }

@@ -8,6 +8,7 @@ export interface Message {
   receiver_id: number;
   body: string;
   created_at: string;
+  read_at?: string | null;
   sender?: User;
   receiver?: User;
 }
@@ -15,3 +16,5 @@ export interface Message {
 export const listMessages = (missionId: number) => ApiService.get<Message[]>(`/missions/${missionId}/messages`);
 export const sendMessage = (missionId: number, body: string) =>
   ApiService.post<Message>(`/missions/${missionId}/messages`, { body });
+export const markMessagesRead = (missionId: number) =>
+  ApiService.post<null>(`/missions/${missionId}/messages/read`, {});

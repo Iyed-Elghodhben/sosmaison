@@ -76,7 +76,7 @@ export class CallSession {
 
   private channel() {
     const echo = getEcho();
-    if (!echo) throw new Error(t('call.realtimeUnavailable'));
+    if (!echo) throw new Error(t('common.realtimeUnavailable'));
     return echo.private(`mission.${this.missionId}`);
   }
 

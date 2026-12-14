@@ -4,9 +4,11 @@ namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Common\Models\User;
 use App\Modules\Marketplace\Events\MessageSent;
+use App\Modules\Marketplace\Events\MessagesRead;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
 use App\Modules\Marketplace\Models\Message;
 use App\Modules\Marketplace\Models\Mission;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class MessageService
@@ -40,6 +42,22 @@ class MessageService
         broadcast(new MessageSent($message))->toOthers();
 
         return $message;
+    }
+
+    public function markRead(Mission $mission, User $user): void
+    {
+        $this->assertParticipant($mission, $user);
+
+        $readAt = Carbon::now();
+
+        $updated = Message::where('mission_id', $mission->id)
+            ->where('receiver_id', $user->id)
+            ->whereNull('read_at')
+            ->update(['read_at' => $readAt]);
+
+        if ($updated > 0) {
+            broadcast(new MessagesRead($mission->id, $user->id, $readAt->toIso8601String()))->toOthers();
+        }
     }
 
     private function assertParticipant(Mission $mission, User $user): void

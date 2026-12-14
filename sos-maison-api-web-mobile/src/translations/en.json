@@ -8,7 +8,8 @@
     "updatePosition": "Position updated",
     "useMyLocation": "Use my current location",
     "hourlyRate": "Hourly rate",
-    "fixedPrice": "Fixed price"
+    "fixedPrice": "Fixed price",
+    "realtimeUnavailable": "Real-time connection unavailable."
   },
   "nav": {
     "publish": "Post",
@@ -103,6 +104,10 @@
       "noMessages": "No messages yet.",
       "messagePlaceholder": "Your message",
       "quoteSent": "Quote sent.",
+      "online": "Online",
+      "offline": "Offline",
+      "typing": "Typing…",
+      "emoji": "Emoji",
       "updates": {
         "counterStoppedByParticulier": "The customer stopped the timer.",
         "counterStopped": "Timer stopped.",
@@ -230,7 +235,6 @@
     "decline": "Decline",
     "accept": "Accept",
     "hangup": "Hang up",
-    "realtimeUnavailable": "Real-time connection unavailable.",
     "startFailed": "Couldn't start the call (microphone access denied?).",
     "answerFailed": "Couldn't answer the call (microphone access denied?)."
   }

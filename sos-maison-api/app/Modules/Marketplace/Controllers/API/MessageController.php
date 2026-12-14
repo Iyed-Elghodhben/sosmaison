@@ -26,4 +26,11 @@ class MessageController extends Controller
             201
         );
     }
+
+    public function markRead(Mission $mission)
+    {
+        $this->service->markRead($mission, auth('api')->user());
+
+        return $this->success(null, 'Messages marked as read.');
+    }
 }
