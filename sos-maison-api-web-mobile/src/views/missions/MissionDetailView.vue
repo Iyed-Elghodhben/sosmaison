@@ -148,6 +148,11 @@
         </div>
 
         <div class="chat" ref="chatScrollEl">
+          <div v-if="!messagesLoaded" class="chat-skeleton">
+            <ion-skeleton-text :animated="true" class="chat-bubble-skeleton chat-bubble-skeleton--theirs" style="width: 55%" />
+            <ion-skeleton-text :animated="true" class="chat-bubble-skeleton chat-bubble-skeleton--mine" style="width: 40%" />
+            <ion-skeleton-text :animated="true" class="chat-bubble-skeleton chat-bubble-skeleton--theirs" style="width: 65%" />
+          </div>
           <div v-if="messagesLoaded && !messages.length" class="chat-empty">
             <ion-icon :icon="chatbubbleEllipsesOutline" />
             <p>{{ t('missions.detail.noMessages') }}</p>
@@ -194,6 +199,17 @@
         </div>
       </div>
     </ion-content>
+    <ion-content class="ion-padding" v-else>
+      <div class="card mission-head">
+        <div class="mission-head-top">
+          <ion-skeleton-text :animated="true" class="mission-icon-skeleton" />
+          <ion-skeleton-text :animated="true" class="mission-badge-skeleton" />
+        </div>
+        <ion-skeleton-text :animated="true" style="width: 50%; height: 20px; margin-top: 8px" />
+        <ion-skeleton-text :animated="true" style="width: 90%; height: 14px; margin-top: 10px" />
+        <ion-skeleton-text :animated="true" style="width: 35%; height: 12px; margin-top: 8px" />
+      </div>
+    </ion-content>
   </ion-page>
 </template>
 
@@ -203,7 +219,7 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
-  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonIcon,
+  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonIcon, IonSkeletonText,
 } from '@ionic/vue';
 import {
   personCircleOutline, timeOutline, playOutline, starOutline, sendOutline, callOutline,
@@ -520,6 +536,18 @@ async function sendMessage() {
   color: var(--app-ink);
 }
 
+.mission-icon-skeleton {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.mission-badge-skeleton {
+  width: 64px;
+  height: 22px;
+  border-radius: 999px;
+}
+
 .mission-photo {
   width: 100%;
   max-height: 180px;
@@ -792,6 +820,25 @@ async function sendMessage() {
   font-size: 14px;
   margin-bottom: 1px;
   color: rgba(255, 255, 255, 0.85);
+}
+
+.chat-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.chat-bubble-skeleton {
+  height: 34px;
+  border-radius: var(--app-radius-md);
+}
+
+.chat-bubble-skeleton--mine {
+  align-self: flex-end;
+}
+
+.chat-bubble-skeleton--theirs {
+  align-self: flex-start;
 }
 
 .chat-input {

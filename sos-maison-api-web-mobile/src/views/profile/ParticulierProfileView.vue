@@ -23,7 +23,14 @@
         </button>
       </div>
 
-      <form v-if="profile" class="card" @submit.prevent="save">
+      <div v-if="!profile" class="card">
+        <h3 class="section-title">{{ t('profile.contactInfo') }}</h3>
+        <div v-for="i in 3" :key="i" class="field-skeleton-row">
+          <ion-skeleton-text :animated="true" style="width: 35%; height: 11px" />
+          <ion-skeleton-text :animated="true" style="width: 100%; height: 18px; margin-top: 6px" />
+        </div>
+      </div>
+      <form v-else class="card" @submit.prevent="save">
         <h3 class="section-title">{{ t('profile.contactInfo') }}</h3>
         <ion-item lines="full">
           <ion-label position="stacked">{{ t('profile.companyNameOptional') }}</ion-label>
@@ -51,7 +58,7 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
-  IonPage, IonContent, IonItem, IonLabel, IonInput, IonButton, IonIcon,
+  IonPage, IonContent, IonItem, IonLabel, IonInput, IonButton, IonIcon, IonSkeletonText,
 } from '@ionic/vue';
 import { logOutOutline, personCircleOutline, swapHorizontalOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
@@ -190,5 +197,9 @@ async function logout() {
   font-weight: 700;
   color: var(--app-ink);
   margin: 0 0 var(--app-space-sm);
+}
+
+.field-skeleton-row {
+  margin-bottom: var(--app-space-md);
 }
 </style>

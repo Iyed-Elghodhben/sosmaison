@@ -37,6 +37,11 @@ export const useMissionsStore = defineStore('missions', {
     },
 
     async fetchOne(id: number) {
+      // Clear immediately, before the request resolves — otherwise the
+      // previously viewed mission stays visible (and editable-looking)
+      // while a different mission's detail page is loading, flashing the
+      // wrong mission's content for a moment.
+      if (this.current?.id !== id) this.current = null;
       const { data } = await missionApi.getMission(id);
       this.current = data.data ?? null;
       if (this.current) registerCallSessionIfActive(this.current);
