@@ -6,7 +6,7 @@
       type="button"
       class="tab-button"
       :class="{ 'tab-button--active': route.path === tab.to }"
-      @click="router.push(tab.to)"
+      @click="go(tab.to)"
     >
       <span class="tab-icon-wrap">
         <ion-icon :icon="tab.icon" />
@@ -45,6 +45,16 @@ const artisanTabs = [
 ];
 
 const tabs = computed(() => (auth.isArtisan ? artisanTabs : particulierTabs));
+
+// router.replace (not push) so switching tabs swaps the current page in
+// Ionic's stack instead of pushing another one on top of it every time —
+// otherwise revisiting a tab reuses whatever stale, scrolled, half-filled
+// page instance got left behind deeper in the stack from a previous visit,
+// and the stack keeps growing the longer the app is used.
+function go(to: string) {
+  if (route.path === to) return;
+  router.replace(to);
+}
 </script>
 
 <style scoped>

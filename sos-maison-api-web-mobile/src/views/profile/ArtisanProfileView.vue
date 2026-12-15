@@ -3,7 +3,18 @@
     <ion-content class="ion-padding">
       <h1 class="page-title">{{ t('profile.title') }}</h1>
 
-      <div v-if="profile" class="profile-card">
+      <div v-if="!profile" class="profile-card">
+        <div class="profile-card-top">
+          <ion-skeleton-text :animated="true" class="profile-avatar profile-avatar-skeleton" />
+          <div class="profile-card-body">
+            <ion-skeleton-text :animated="true" style="width: 60%; height: 18px" />
+            <ion-skeleton-text :animated="true" style="width: 40%; height: 13px; margin-top: 6px" />
+          </div>
+          <ion-skeleton-text :animated="true" class="availability-chip-skeleton" />
+        </div>
+        <ion-skeleton-text :animated="true" class="quick-action-pill-skeleton" />
+      </div>
+      <div v-else class="profile-card">
         <div class="profile-card-top">
           <div class="profile-avatar"><ion-icon :icon="personCircleOutline" /></div>
           <div class="profile-card-body">
@@ -24,7 +35,16 @@
         </router-link>
       </div>
 
-      <div v-if="stats" class="card stats-card">
+      <div v-if="!stats" class="card stats-card">
+        <h3 class="section-title">{{ t('profile.myStats') }}</h3>
+        <div class="stats-grid">
+          <div v-for="i in 3" :key="i" class="stat-tile">
+            <ion-skeleton-text :animated="true" style="width: 60%; height: 16px" />
+            <ion-skeleton-text :animated="true" style="width: 80%; height: 10px; margin-top: 4px" />
+          </div>
+        </div>
+      </div>
+      <div v-else class="card stats-card">
         <h3 class="section-title">{{ t('profile.myStats') }}</h3>
         <div v-if="stats.badges.length" class="badge-row">
           <span v-for="b in stats.badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
@@ -57,7 +77,14 @@
         </button>
       </div>
 
-      <form v-if="profile" class="card" @submit.prevent="save">
+      <div v-if="!profile" class="card">
+        <h3 class="section-title">{{ t('profile.info') }}</h3>
+        <div v-for="i in 7" :key="i" class="field-skeleton-row">
+          <ion-skeleton-text :animated="true" style="width: 35%; height: 11px" />
+          <ion-skeleton-text :animated="true" style="width: 100%; height: 18px; margin-top: 6px" />
+        </div>
+      </div>
+      <form v-else class="card" @submit.prevent="save">
         <h3 class="section-title">{{ t('profile.info') }}</h3>
         <ion-item lines="full">
           <ion-label position="stacked">{{ t('profile.companyName') }}</ion-label>
@@ -116,6 +143,10 @@
         <h3 class="portfolio-title">{{ t('profile.myPortfolio') }}</h3>
         <p class="hint">{{ t('profile.portfolioHint') }}</p>
 
+        <div v-if="!profile" class="portfolio-grid">
+          <ion-skeleton-text v-for="i in 3" :key="i" :animated="true" class="portfolio-tile-skeleton" />
+        </div>
+
         <div v-for="project in profile?.portfolio_projects" :key="project.id" class="portfolio-project">
           <div class="portfolio-project-head">
             <p v-if="project.caption" class="portfolio-project-caption">{{ project.caption }}</p>
@@ -147,6 +178,15 @@
       <div class="card">
         <h3 class="portfolio-title">{{ t('profile.quoteTemplates') }}</h3>
         <p class="hint">{{ t('profile.quoteTemplatesHint') }}</p>
+
+        <div v-if="!stats" class="template-row-skeleton-wrap">
+          <div v-for="i in 2" :key="i" class="template-row">
+            <div class="template-row-body">
+              <ion-skeleton-text :animated="true" style="width: 40%; height: 13px" />
+              <ion-skeleton-text :animated="true" style="width: 90%; height: 11px; margin-top: 4px" />
+            </div>
+          </div>
+        </div>
 
         <div v-for="tpl in quoteTemplates" :key="tpl.id" class="template-row">
           <div class="template-row-body">
@@ -180,7 +220,7 @@ import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent,
-  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon,
+  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonSkeletonText,
 } from '@ionic/vue';
 import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, cameraOutline, closeCircle, trashOutline, swapHorizontalOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
@@ -630,5 +670,41 @@ async function logout() {
 
 .hidden-file-input {
   display: none;
+}
+
+.profile-avatar-skeleton {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  flex: none;
+  margin: 0;
+}
+
+.availability-chip-skeleton {
+  width: 56px;
+  height: 22px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.quick-action-pill-skeleton {
+  width: 100%;
+  height: 40px;
+  border-radius: 999px;
+  margin-top: var(--app-space-sm);
+}
+
+.field-skeleton-row {
+  margin-bottom: var(--app-space-md);
+}
+
+.portfolio-tile-skeleton {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--app-radius-sm);
+}
+
+.template-row-skeleton-wrap {
+  margin-bottom: var(--app-space-sm);
 }
 </style>
