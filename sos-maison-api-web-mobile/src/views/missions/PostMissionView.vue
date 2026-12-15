@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
@@ -114,13 +114,28 @@ const form = ref({
 
 const selectedCategory = computed(() => categories.value.find((c) => c.id === form.value.service_category_id));
 
-onMounted(async () => {
-  const { data } = await categoryApi.listServiceCategories();
-  categories.value = data.data ?? [];
+function applyRebookPrefill() {
   const prefillCategoryId = Number(route.query.category_id);
   form.value.service_category_id = (prefillCategoryId && categories.value.some((c) => c.id === prefillCategoryId))
     ? prefillCategoryId
     : categories.value[0]?.id ?? null;
+  if (route.query.description) {
+    form.value.description = route.query.description as string;
+  }
+}
+
+onMounted(async () => {
+  const { data } = await categoryApi.listServiceCategories();
+  categories.value = data.data ?? [];
+  applyRebookPrefill();
+});
+
+// PostMissionView's route component instance is reused by Ionic's router outlet across tab
+// visits, so onMounted only fires once — re-apply the rebook prefill whenever "Post again"
+// navigates here again with new query params on an already-mounted instance.
+watch(() => route.fullPath, () => {
+  if (!route.query.category_id && !route.query.description) return;
+  if (categories.value.length) applyRebookPrefill();
 });
 
 function onPhotoSelected(event: Event) {
