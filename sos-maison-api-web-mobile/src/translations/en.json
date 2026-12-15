@@ -59,13 +59,16 @@
       "addressPlaceholder": "Street, city",
       "submit": "Post the job",
       "published": "Job posted.",
-      "positionHint": "Position: {lat}, {lng}"
+      "positionHint": "Position: {lat}, {lng}",
+      "addPhoto": "Add a photo",
+      "removePhoto": "Remove photo"
     },
     "mine": {
       "title": "My jobs",
       "emptyTitle": "No jobs yet",
       "emptySubtitle": "Post your first job to start getting quotes from nearby tradespeople.",
-      "emptyAction": "Post a job"
+      "emptyAction": "Post a job",
+      "rebook": "Post again"
     },
     "browse": {
       "title": "Available jobs",
@@ -108,6 +111,7 @@
       "offline": "Offline",
       "typing": "Typing…",
       "emoji": "Emoji",
+      "useTemplate": "Use a template",
       "updates": {
         "counterStoppedByParticulier": "The customer stopped the timer.",
         "counterStopped": "Timer stopped.",
@@ -152,7 +156,18 @@
     "completedMissions": "Completed jobs",
     "publishMission": "Post a job",
     "mapHint": "Tap the map or drag the pin to adjust the position",
-    "reviewCount": "({count} reviews)"
+    "reviewCount": "({count} reviews)",
+    "favorites": "My favorites",
+    "addFavorite": "Add to favorites",
+    "removeFavorite": "Remove from favorites",
+    "favoriteAdded": "Added to favorites.",
+    "favoriteRemoved": "Removed from favorites.",
+    "noFavoritesTitle": "No favorites yet",
+    "noFavoritesSubtitle": "Tap the heart on a tradesperson's profile to find them here."
+  },
+  "badges": {
+    "topRated": "Top rated",
+    "quickResponder": "Quick responder"
   },
   "profile": {
     "title": "My profile",
@@ -188,6 +203,18 @@
     "photoDeleted": "Photo deleted.",
     "categoriesHint": "Select every trade you work in.",
     "categoriesSaved": "Trades updated.",
+    "myStats": "My stats",
+    "statsCompleted": "Completed jobs",
+    "totalEarned": "Total earned",
+    "thisMonthEarned": "This month",
+    "quoteTemplates": "Quote templates",
+    "quoteTemplatesHint": "Prepare canned messages to reply to jobs faster.",
+    "addTemplate": "Add",
+    "templateLabel": "Label",
+    "templateLabelPlaceholder": "E.g.: Available today",
+    "templateMessage": "Message",
+    "templateAdded": "Template added.",
+    "templateDeleted": "Template deleted.",
     "language": "Language"
   },
   "reviews": {
@@ -219,13 +246,6 @@
     "available": "Available",
     "busy": "Busy",
     "offline": "Offline"
-  },
-  "categories": {
-    "plomberie": "Plumbing",
-    "electricite": "Electrical",
-    "jardinage": "Gardening",
-    "menage": "Cleaning",
-    "menuiserie": "Carpentry"
   },
   "call": {
     "calling": "Calling...",

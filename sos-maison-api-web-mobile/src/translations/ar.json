@@ -59,13 +59,16 @@
       "addressPlaceholder": "الشارع، المدينة",
       "submit": "نشر المهمة",
       "published": "تم نشر المهمة.",
-      "positionHint": "الموقع: {lat}, {lng}"
+      "positionHint": "الموقع: {lat}, {lng}",
+      "addPhoto": "إضافة صورة",
+      "removePhoto": "إزالة الصورة"
     },
     "mine": {
       "title": "مهامي",
       "emptyTitle": "لا توجد مهام حاليًا",
       "emptySubtitle": "انشر مهمتك الأولى لتلقي عروض من حرفيين بالقرب منك.",
-      "emptyAction": "نشر مهمة"
+      "emptyAction": "نشر مهمة",
+      "rebook": "نشر مجددًا"
     },
     "browse": {
       "title": "المهام المتاحة",
@@ -108,6 +111,7 @@
       "offline": "غير متصل",
       "typing": "يكتب الآن…",
       "emoji": "الرموز التعبيرية",
+      "useTemplate": "استخدام نموذج",
       "updates": {
         "counterStoppedByParticulier": "أوقف العميل العداد.",
         "counterStopped": "تم إيقاف العداد.",
@@ -152,7 +156,18 @@
     "completedMissions": "المهام المنجزة",
     "publishMission": "نشر مهمة",
     "mapHint": "المس الخريطة أو اسحب العلامة لضبط الموقع",
-    "reviewCount": "({count} تقييم)"
+    "reviewCount": "({count} تقييم)",
+    "favorites": "مفضلتي",
+    "addFavorite": "إضافة إلى المفضلة",
+    "removeFavorite": "إزالة من المفضلة",
+    "favoriteAdded": "تمت الإضافة إلى المفضلة.",
+    "favoriteRemoved": "تمت الإزالة من المفضلة.",
+    "noFavoritesTitle": "لا يوجد مفضلون",
+    "noFavoritesSubtitle": "اضغط على القلب في ملف الحرفي لإضافته هنا."
+  },
+  "badges": {
+    "topRated": "الأعلى تقييمًا",
+    "quickResponder": "رد سريع"
   },
   "profile": {
     "title": "ملفي الشخصي",
@@ -188,6 +203,18 @@
     "photoDeleted": "تم حذف الصورة.",
     "categoriesHint": "اختر جميع المجالات التي تعمل فيها.",
     "categoriesSaved": "تم تحديث المجالات.",
+    "myStats": "إحصائياتي",
+    "statsCompleted": "المهام المنجزة",
+    "totalEarned": "إجمالي الأرباح",
+    "thisMonthEarned": "هذا الشهر",
+    "quoteTemplates": "نماذج العروض",
+    "quoteTemplatesHint": "جهّز رسائل جاهزة للرد على المهام بسرعة أكبر.",
+    "addTemplate": "إضافة",
+    "templateLabel": "العنوان",
+    "templateLabelPlaceholder": "مثال: متاح اليوم",
+    "templateMessage": "الرسالة",
+    "templateAdded": "تمت إضافة النموذج.",
+    "templateDeleted": "تم حذف النموذج.",
     "language": "اللغة"
   },
   "reviews": {
@@ -219,13 +246,6 @@
     "available": "متاح",
     "busy": "مشغول",
     "offline": "غير متصل"
-  },
-  "categories": {
-    "plomberie": "السباكة",
-    "electricite": "الكهرباء",
-    "jardinage": "البستنة",
-    "menage": "التنظيف",
-    "menuiserie": "النجارة"
   },
   "call": {
     "calling": "جارٍ الاتصال...",

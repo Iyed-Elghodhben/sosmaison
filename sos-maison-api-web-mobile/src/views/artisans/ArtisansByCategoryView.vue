@@ -40,6 +40,7 @@
               <span class="artisan-rating-count">{{ t('artisans.reviewCount', { count: a.rating_count }) }}</span>
               <span class="artisan-distance">· {{ a.distance_km }} km</span>
             </div>
+            <span v-if="a.badges?.includes('top_rated')" class="badge-chip">{{ t('badges.topRated') }}</span>
           </div>
           <span class="availability-chip" :class="`availability-chip--${a.availability_status}`">
             {{ t(`availability.${a.availability_status}`) }}
@@ -240,6 +241,18 @@ async function search() {
 .artisan-distance {
   color: var(--app-ink-soft);
   font-weight: 500;
+}
+
+.badge-chip {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  white-space: nowrap;
 }
 
 .availability-chip {

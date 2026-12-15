@@ -11,8 +11,14 @@ use Illuminate\Support\Collection;
 
 class MissionService
 {
-    public function create(User $particulier, array $data): Mission
+    public function create(User $particulier, array $data, ?\Illuminate\Http\UploadedFile $photo = null): Mission
     {
+        unset($data['photo']);
+
+        if ($photo) {
+            $data['photo_path'] = $photo->store('missions', 'public');
+        }
+
         return Mission::create($data + ['particulier_id' => $particulier->id]);
     }
 

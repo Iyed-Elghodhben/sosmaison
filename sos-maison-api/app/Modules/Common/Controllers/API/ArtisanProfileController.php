@@ -7,6 +7,7 @@ use App\Modules\Common\Requests\BrowseArtisansRequest;
 use App\Modules\Common\Requests\UpdateArtisanCategoriesRequest;
 use App\Modules\Common\Requests\UpdateArtisanProfileRequest;
 use App\Modules\Common\Services\ArtisanProfileService;
+use App\Modules\Common\Services\FavoriteService;
 use App\Modules\Marketplace\Services\MissionService;
 
 class ArtisanProfileController extends Controller
@@ -41,12 +42,22 @@ class ArtisanProfileController extends Controller
         );
     }
 
-    public function showPublic(int $id, MissionService $missions)
+    public function showPublic(int $id, MissionService $missions, FavoriteService $favorites)
     {
+        $user = auth('api')->user();
+        $artisan = $this->service->getPublic($id);
+
         return $this->success([
-            'user' => $this->service->getPublic($id),
+            'user' => $artisan,
             'completed_missions' => $missions->completedByArtisan($id),
+            'is_favorited' => $user->isParticulier() ? $favorites->isFavorited($user, $id) : false,
+            'badges' => $artisan->artisanProfile ? $this->service->badgesFor($artisan->artisanProfile, $id) : [],
         ]);
+    }
+
+    public function stats()
+    {
+        return $this->success($this->service->stats(auth('api')->user()));
     }
 
     public function browse(BrowseArtisansRequest $request)

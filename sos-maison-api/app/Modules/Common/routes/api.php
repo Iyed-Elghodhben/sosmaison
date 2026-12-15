@@ -2,9 +2,11 @@
 
 use App\Modules\Common\Controllers\API\ArtisanProfileController;
 use App\Modules\Common\Controllers\API\AuthController;
+use App\Modules\Common\Controllers\API\FavoriteController;
 use App\Modules\Common\Controllers\API\NotificationController;
 use App\Modules\Common\Controllers\API\ParticulierProfileController;
 use App\Modules\Common\Controllers\API\PortfolioController;
+use App\Modules\Common\Controllers\API\QuoteTemplateController;
 use App\Modules\Common\Controllers\API\ServiceCategoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,11 +33,20 @@ Route::prefix('api/v1')->group(function () {
             Route::post('portfolio', [PortfolioController::class, 'store']);
             Route::delete('portfolio/items/{id}', [PortfolioController::class, 'destroyItem']);
             Route::delete('portfolio/{id}', [PortfolioController::class, 'destroyProject']);
+            Route::get('stats', [ArtisanProfileController::class, 'stats']);
+            Route::get('quote-templates', [QuoteTemplateController::class, 'index']);
+            Route::post('quote-templates', [QuoteTemplateController::class, 'store']);
+            Route::delete('quote-templates/{id}', [QuoteTemplateController::class, 'destroy']);
         });
 
         Route::middleware('role:particulier')->prefix('profile/particulier')->group(function () {
             Route::get('/', [ParticulierProfileController::class, 'show']);
             Route::put('/', [ParticulierProfileController::class, 'update']);
+        });
+
+        Route::middleware('role:particulier')->group(function () {
+            Route::get('favorites', [FavoriteController::class, 'index']);
+            Route::post('favorites/{artisanId}/toggle', [FavoriteController::class, 'toggle']);
         });
 
         Route::get('notifications', [NotificationController::class, 'index']);

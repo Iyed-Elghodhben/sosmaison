@@ -13,6 +13,7 @@
           <MissionStatusBadge :status="mission.status" />
         </div>
         <h2>{{ categoryName(mission.service_category?.slug, mission.service_category?.name) }}</h2>
+        <img v-if="mission.photo_url" :src="mission.photo_url" class="mission-photo" />
         <p class="mission-description">{{ mission.description }}</p>
         <p class="mission-pricing">{{ mission.pricing_type === 'hourly' ? t('common.hourlyRate') : t('common.fixedPrice') }}</p>
         <p v-if="mission.final_amount !== null" class="mission-amount">{{ t('missions.detail.finalAmount', { amount: mission.final_amount }) }}</p>
@@ -57,6 +58,17 @@
           <ion-label position="stacked">{{ t('missions.detail.quoteHourlyRate') }}</ion-label>
           <ion-input v-model.number="quoteForm.proposed_hourly_rate" type="number" />
         </ion-item>
+        <div v-if="quoteTemplates.length" class="template-row">
+          <button
+            v-for="tpl in quoteTemplates"
+            :key="tpl.id"
+            type="button"
+            class="template-chip"
+            @click="quoteForm.message = tpl.message"
+          >
+            {{ tpl.label }}
+          </button>
+        </div>
         <ion-item lines="none">
           <ion-label position="stacked">{{ t('missions.detail.quoteMessage') }}</ion-label>
           <ion-textarea v-model="quoteForm.message" :placeholder="t('missions.detail.quoteMessagePlaceholder')" />
@@ -204,6 +216,8 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
+import * as profileApi from '@/core/apis/profile.apis';
+import type { QuoteTemplate } from '@/core/apis/profile.apis';
 import { getEcho, joinPresence } from '@/core/services/EchoService';
 import { callStates, ensureCallSession, getCallSession } from '@/core/services/CallManager';
 import { playNotificationSound } from '@/core/helpers/notifySound';
@@ -231,6 +245,7 @@ const pendingQuotes = computed(() => (mission.value?.quotes ?? []).filter((q) =>
 const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artisan_id === authId.value));
 
 const quoteForm = ref({ amount: undefined as number | undefined, proposed_hourly_rate: undefined as number | undefined, message: '' });
+const quoteTemplates = ref<QuoteTemplate[]>([]);
 const finalAmount = ref<number | undefined>();
 const messages = ref<Message[]>([]);
 const messagesLoaded = ref(false);
@@ -379,6 +394,9 @@ function startCall() {
 
 onMounted(() => {
   load();
+  if (isArtisan.value) {
+    profileApi.listQuoteTemplates().then(({ data }) => { quoteTemplates.value = data.data ?? []; }).catch(() => {});
+  }
   // Belt-and-suspenders alongside @ionInput: ion-input's custom event can
   // lag behind the native one depending on how the keystroke was produced
   // (paste, IME composition...), and a missed typing whisper is invisible
@@ -502,11 +520,36 @@ async function sendMessage() {
   color: var(--app-ink);
 }
 
+.mission-photo {
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: var(--app-radius-md);
+  margin-bottom: var(--app-space-sm);
+}
+
 .mission-description {
   font-size: 14px;
   color: var(--app-ink-soft);
   margin: 0 0 var(--app-space-sm);
   line-height: 1.5;
+}
+
+.template-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--app-space-sm);
+}
+
+.template-chip {
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .mission-pricing {

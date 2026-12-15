@@ -16,7 +16,7 @@ class MissionController extends Controller
     public function store(CreateMissionRequest $request)
     {
         return $this->success(
-            $this->service->create(auth('api')->user(), $request->validated()),
+            $this->service->create(auth('api')->user(), $request->validated(), $request->file('photo')),
             'Mission created.',
             201
         );

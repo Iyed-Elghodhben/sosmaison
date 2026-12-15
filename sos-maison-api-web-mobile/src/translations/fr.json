@@ -59,13 +59,16 @@
       "addressPlaceholder": "Rue, ville",
       "submit": "Publier la mission",
       "published": "Mission publiée.",
-      "positionHint": "Position : {lat}, {lng}"
+      "positionHint": "Position : {lat}, {lng}",
+      "addPhoto": "Ajouter une photo",
+      "removePhoto": "Retirer la photo"
     },
     "mine": {
       "title": "Mes missions",
       "emptyTitle": "Aucune mission pour le moment",
       "emptySubtitle": "Publiez une première mission pour recevoir des devis d'artisans près de chez vous.",
-      "emptyAction": "Publier une mission"
+      "emptyAction": "Publier une mission",
+      "rebook": "Publier à nouveau"
     },
     "browse": {
       "title": "Missions disponibles",
@@ -108,6 +111,7 @@
       "offline": "Hors ligne",
       "typing": "En train d'écrire…",
       "emoji": "Émoji",
+      "useTemplate": "Utiliser un modèle",
       "updates": {
         "counterStoppedByParticulier": "Le particulier a arrêté le compteur.",
         "counterStopped": "Compteur arrêté.",
@@ -152,7 +156,18 @@
     "completedMissions": "Missions terminées",
     "publishMission": "Publier une mission",
     "mapHint": "Touchez la carte ou déplacez le repère pour ajuster la position",
-    "reviewCount": "({count} avis)"
+    "reviewCount": "({count} avis)",
+    "favorites": "Mes favoris",
+    "addFavorite": "Ajouter aux favoris",
+    "removeFavorite": "Retirer des favoris",
+    "favoriteAdded": "Ajouté aux favoris.",
+    "favoriteRemoved": "Retiré des favoris.",
+    "noFavoritesTitle": "Aucun favori",
+    "noFavoritesSubtitle": "Touchez le cœur sur le profil d'un artisan pour le retrouver ici."
+  },
+  "badges": {
+    "topRated": "Top noté",
+    "quickResponder": "Réponse rapide"
   },
   "profile": {
     "title": "Mon profil",
@@ -188,7 +203,19 @@
     "photoDeleted": "Photo supprimée.",
     "categoriesHint": "Sélectionnez tous les domaines dans lesquels vous intervenez.",
     "categoriesSaved": "Catégories mises à jour.",
-    "language": "Langue"
+    "language": "Langue",
+    "myStats": "Mes statistiques",
+    "statsCompleted": "Missions terminées",
+    "totalEarned": "Total gagné",
+    "thisMonthEarned": "Ce mois-ci",
+    "quoteTemplates": "Modèles de devis",
+    "quoteTemplatesHint": "Préparez des messages types pour répondre plus vite aux missions.",
+    "addTemplate": "Ajouter",
+    "templateLabel": "Titre",
+    "templateLabelPlaceholder": "Ex : Disponible aujourd'hui",
+    "templateMessage": "Message",
+    "templateAdded": "Modèle ajouté.",
+    "templateDeleted": "Modèle supprimé."
   },
   "reviews": {
     "pendingTitle": "Avis à laisser",
@@ -219,13 +246,6 @@
     "available": "Disponible",
     "busy": "Occupé",
     "offline": "Hors ligne"
-  },
-  "categories": {
-    "plomberie": "Plomberie",
-    "electricite": "Électricité",
-    "jardinage": "Jardinage",
-    "menage": "Femme de ménage",
-    "menuiserie": "Menuiserie"
   },
   "call": {
     "calling": "Appel en cours...",

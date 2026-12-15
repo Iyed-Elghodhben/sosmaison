@@ -5,15 +5,23 @@ namespace App\Modules\Marketplace\Models;
 use App\Modules\Common\Models\ServiceCategory;
 use App\Modules\Common\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Mission extends Model
 {
     protected $fillable = [
-        'particulier_id', 'service_category_id', 'description', 'pricing_type',
+        'particulier_id', 'service_category_id', 'description', 'photo_path', 'pricing_type',
         'budget_hours', 'budget_amount', 'status', 'assigned_artisan_id',
         'address', 'lat', 'lng', 'started_at', 'ended_at',
         'final_amount', 'final_amount_proposed',
     ];
+
+    protected $appends = ['photo_url'];
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null;
+    }
 
     protected $casts = [
         'started_at' => 'datetime',

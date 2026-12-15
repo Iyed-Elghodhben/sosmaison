@@ -22,6 +22,7 @@ class CreateMissionRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:255'],
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
+            'photo' => ['nullable', 'image', 'max:5120'],
         ];
     }
 }

@@ -24,6 +24,27 @@
         </router-link>
       </div>
 
+      <div v-if="stats" class="card stats-card">
+        <h3 class="section-title">{{ t('profile.myStats') }}</h3>
+        <div v-if="stats.badges.length" class="badge-row">
+          <span v-for="b in stats.badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <span class="stat-value">{{ stats.completed_count }}</span>
+            <span class="stat-label">{{ t('profile.statsCompleted') }}</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-value">{{ stats.total_earned }} DT</span>
+            <span class="stat-label">{{ t('profile.totalEarned') }}</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-value">{{ stats.this_month_earned }} DT</span>
+            <span class="stat-label">{{ t('profile.thisMonthEarned') }}</span>
+          </div>
+        </div>
+      </div>
+
       <div class="profile-actions">
         <LanguageSwitcher />
         <ion-button expand="block" fill="outline" :disabled="switching" @click="switchRole">
@@ -122,6 +143,33 @@
           {{ t('profile.addPhotos') }}
         </ion-button>
       </div>
+
+      <div class="card">
+        <h3 class="portfolio-title">{{ t('profile.quoteTemplates') }}</h3>
+        <p class="hint">{{ t('profile.quoteTemplatesHint') }}</p>
+
+        <div v-for="tpl in quoteTemplates" :key="tpl.id" class="template-row">
+          <div class="template-row-body">
+            <strong>{{ tpl.label }}</strong>
+            <p>{{ tpl.message }}</p>
+          </div>
+          <button type="button" class="portfolio-project-remove" @click="removeTemplate(tpl.id)">
+            <ion-icon :icon="trashOutline" />
+          </button>
+        </div>
+
+        <ion-item lines="full">
+          <ion-label position="stacked">{{ t('profile.templateLabel') }}</ion-label>
+          <ion-input v-model="newTemplateLabel" :placeholder="t('profile.templateLabelPlaceholder')" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-label position="stacked">{{ t('profile.templateMessage') }}</ion-label>
+          <ion-textarea v-model="newTemplateMessage" />
+        </ion-item>
+        <ion-button expand="block" fill="outline" class="ion-margin-top" :disabled="!newTemplateLabel || !newTemplateMessage" @click="addTemplate">
+          {{ t('profile.addTemplate') }}
+        </ion-button>
+      </div>
     </ion-content>
     <BottomTabBar />
   </ion-page>
@@ -132,12 +180,12 @@ import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent,
-  IonItem, IonLabel, IonInput, IonButton, IonSelect, IonSelectOption, IonIcon,
+  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon,
 } from '@ionic/vue';
 import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, cameraOutline, closeCircle, trashOutline, swapHorizontalOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as profileApi from '@/core/apis/profile.apis';
-import type { ArtisanProfile } from '@/core/apis/profile.apis';
+import type { ArtisanProfile, ArtisanStats, QuoteTemplate } from '@/core/apis/profile.apis';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
@@ -148,6 +196,10 @@ import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 const { t } = useI18n();
 
 const profile = ref<ArtisanProfile | null>(null);
+const stats = ref<ArtisanStats | null>(null);
+const quoteTemplates = ref<QuoteTemplate[]>([]);
+const newTemplateLabel = ref('');
+const newTemplateMessage = ref('');
 const loading = ref(false);
 const switching = ref(false);
 const uploadingProject = ref(false);
@@ -160,7 +212,40 @@ const router = useRouter();
 onMounted(async () => {
   const { data } = await profileApi.getArtisanProfile();
   profile.value = data.data!;
+
+  const [statsRes, templatesRes] = await Promise.all([
+    profileApi.getArtisanStats(),
+    profileApi.listQuoteTemplates(),
+  ]);
+  stats.value = statsRes.data.data!;
+  quoteTemplates.value = templatesRes.data.data ?? [];
 });
+
+function toCamel(slug: string) {
+  return slug.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+async function addTemplate() {
+  try {
+    const { data } = await profileApi.createQuoteTemplate(newTemplateLabel.value, newTemplateMessage.value);
+    quoteTemplates.value = [data.data!, ...quoteTemplates.value];
+    newTemplateLabel.value = '';
+    newTemplateMessage.value = '';
+    toast.show(t('profile.templateAdded'));
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function removeTemplate(id: number) {
+  try {
+    await profileApi.deleteQuoteTemplate(id);
+    quoteTemplates.value = quoteTemplates.value.filter((tpl) => tpl.id !== id);
+    toast.show(t('profile.templateDeleted'));
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
 
 async function useMyLocation() {
   try {
@@ -320,6 +405,77 @@ async function logout() {
 .availability-chip--available { background: var(--status-completed-bg); color: var(--status-completed-fg); }
 .availability-chip--busy { background: var(--status-assigned-bg); color: var(--status-assigned-fg); }
 .availability-chip--offline { background: var(--status-reviewed-bg); color: var(--status-reviewed-fg); }
+
+.stats-card {
+  margin-bottom: var(--app-space-sm);
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--app-space-sm);
+}
+
+.badge-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  white-space: nowrap;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--app-space-sm);
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: var(--ion-background-color);
+  border-radius: var(--app-radius-md);
+  padding: var(--app-space-sm);
+}
+
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+}
+
+.stat-label {
+  font-size: 10.5px;
+  color: var(--app-ink-soft);
+  margin-top: 2px;
+}
+
+.template-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-space-sm);
+  padding: var(--app-space-sm) 0;
+  border-bottom: 1px solid var(--app-line);
+}
+
+.template-row-body strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.template-row-body p {
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
+  margin: 2px 0 0;
+}
 
 .quick-action-pill {
   display: flex;

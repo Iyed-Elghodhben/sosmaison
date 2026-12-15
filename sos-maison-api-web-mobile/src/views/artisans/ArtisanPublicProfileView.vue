@@ -16,10 +16,18 @@
             <span>{{ artisan.artisan_profile?.rating_avg || 0 }}</span>
             <span class="profile-rating-count">{{ t('artisans.reviewCount', { count: artisan.artisan_profile?.rating_count ?? 0 }) }}</span>
           </div>
+          <div v-if="badges.length" class="badge-row">
+            <span v-for="b in badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
+          </div>
         </div>
-        <span v-if="artisan.artisan_profile" class="availability-chip" :class="`availability-chip--${artisan.artisan_profile.availability_status}`">
-          {{ t(`availability.${artisan.artisan_profile.availability_status}`) }}
-        </span>
+        <div class="profile-summary-actions">
+          <button v-if="isParticulier" type="button" class="favorite-btn" :aria-label="t(isFavorited ? 'artisans.removeFavorite' : 'artisans.addFavorite')" @click="toggleFavorite">
+            <ion-icon :icon="isFavorited ? heart : heartOutline" />
+          </button>
+          <span v-if="artisan.artisan_profile" class="availability-chip" :class="`availability-chip--${artisan.artisan_profile.availability_status}`">
+            {{ t(`availability.${artisan.artisan_profile.availability_status}`) }}
+          </span>
+        </div>
       </div>
 
       <div class="card">
@@ -80,23 +88,48 @@ import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonIcon, IonButton } from '@ionic/vue';
-import { personCircleOutline, star, cashOutline, locationOutline } from 'ionicons/icons';
+import { personCircleOutline, star, cashOutline, locationOutline, heart, heartOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { Mission } from '@/core/apis/mission.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import { useCategoryName } from '@/core/composables/useCategoryName';
+import { useAuthStore } from '@/stores/auth';
+import { useToastStore } from '@/stores/toastStore';
+import { errorMessage } from '@/core/helpers/errorMessage';
 
 const { t } = useI18n();
 const { categoryName } = useCategoryName();
 const route = useRoute();
+const auth = useAuthStore();
+const toast = useToastStore();
+const artisanId = Number(route.params.id);
 const artisan = ref<any>(null);
 const completedMissions = ref<Mission[]>([]);
+const isFavorited = ref(false);
+const badges = ref<string[]>([]);
+const isParticulier = auth.isParticulier;
 
 onMounted(async () => {
-  const { data } = await profileApi.getPublicArtisan(Number(route.params.id));
+  const { data } = await profileApi.getPublicArtisan(artisanId);
   artisan.value = data.data!.user;
   completedMissions.value = data.data!.completed_missions;
+  isFavorited.value = data.data!.is_favorited;
+  badges.value = data.data!.badges;
 });
+
+function toCamel(slug: string) {
+  return slug.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+async function toggleFavorite() {
+  try {
+    const { data } = await profileApi.toggleFavorite(artisanId);
+    isFavorited.value = data.data!.favorited;
+    toast.show(t(isFavorited.value ? 'artisans.favoriteAdded' : 'artisans.favoriteRemoved'));
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
 </script>
 
 <style scoped>
@@ -154,6 +187,44 @@ onMounted(async () => {
 .profile-rating-count {
   color: var(--app-ink-soft);
   font-weight: 400;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.badge-chip {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  white-space: nowrap;
+}
+
+.profile-summary-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: none;
+}
+
+.favorite-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: var(--app-brand-tint);
+  color: #e0245e;
+  font-size: 17px;
 }
 
 .availability-chip {

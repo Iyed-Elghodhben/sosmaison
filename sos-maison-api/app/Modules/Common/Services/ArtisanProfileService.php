@@ -5,6 +5,8 @@ namespace App\Modules\Common\Services;
 use App\Modules\Common\Models\ArtisanProfile;
 use App\Modules\Common\Models\User;
 use App\Modules\Common\Support\Geo;
+use App\Modules\Marketplace\Models\Mission;
+use App\Modules\Marketplace\Models\Quote;
 use Illuminate\Support\Collection;
 
 class ArtisanProfileService
@@ -38,6 +40,64 @@ class ArtisanProfileService
     }
 
     /**
+     * Earnings/activity summary for the artisan's own "my stats" screen.
+     */
+    public function stats(User $artisan): array
+    {
+        $profile = $artisan->artisanProfile()->firstOrFail();
+
+        $completedMissions = Mission::where('assigned_artisan_id', $artisan->id)
+            ->whereIn('status', ['completed', 'reviewed'])
+            ->get();
+
+        $thisMonthEarned = $completedMissions
+            ->filter(fn (Mission $m) => $m->updated_at?->isCurrentMonth())
+            ->sum('final_amount');
+
+        return [
+            'completed_count' => $completedMissions->count(),
+            'total_earned' => (float) $completedMissions->sum('final_amount'),
+            'this_month_earned' => (float) $thisMonthEarned,
+            'rating_avg' => (float) $profile->rating_avg,
+            'rating_count' => $profile->rating_count,
+            'badges' => $this->badgesFor($profile, $artisan->id),
+        ];
+    }
+
+    /**
+     * Badges computed from data we already track — no extra schema needed.
+     * "Quick responder" needs one extra query (average time-to-quote), so
+     * callers should only request it for single-artisan views (public
+     * profile, own stats), never for a browse/list response.
+     */
+    public function badgesFor(ArtisanProfile $profile, int $artisanUserId): array
+    {
+        $badges = [];
+
+        if ($profile->rating_avg >= 4.5 && $profile->rating_count >= 3) {
+            $badges[] = 'top_rated';
+        }
+
+        $quotes = Quote::where('artisan_id', $artisanUserId)
+            ->with('mission:id,created_at')
+            ->limit(20)
+            ->get();
+
+        if ($quotes->count() >= 3) {
+            $avgMinutes = $quotes
+                ->map(fn (Quote $q) => $q->mission ? $q->created_at->diffInMinutes($q->mission->created_at) : null)
+                ->filter(fn ($v) => $v !== null)
+                ->avg();
+
+            if ($avgMinutes !== null && $avgMinutes <= 120) {
+                $badges[] = 'quick_responder';
+            }
+        }
+
+        return $badges;
+    }
+
+    /**
      * Artisans offering a given category, within radiusKm of (lat, lng),
      * nearest first. Distance computed in PHP (see Geo::distanceKm) so this
      * works identically on SQLite (dev) and MySQL (production).
@@ -52,6 +112,10 @@ class ArtisanProfileService
             ->get()
             ->map(function (ArtisanProfile $profile) use ($lat, $lng) {
                 $profile->distance_km = round(Geo::distanceKm($lat, $lng, $profile->lat, $profile->lng), 1);
+                // Cheap-only: no per-artisan query here, this runs over a whole
+                // list. "quick_responder" needs an extra query per artisan, so
+                // it's only computed for single-artisan views (see badgesFor()).
+                $profile->badges = $profile->rating_avg >= 4.5 && $profile->rating_count >= 3 ? ['top_rated'] : [];
 
                 return $profile;
             })

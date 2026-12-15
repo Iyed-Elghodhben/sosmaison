@@ -12,6 +12,8 @@ export interface Mission {
   particulier_id: number;
   service_category_id: number;
   description: string;
+  photo_path: string | null;
+  photo_url: string | null;
   pricing_type: 'hourly' | 'fixed';
   budget_hours: number | null;
   budget_amount: number | null;
@@ -39,7 +41,19 @@ export const createMission = (payload: {
   address?: string;
   lat: number;
   lng: number;
-}) => ApiService.post<Mission>('/missions', payload);
+  photo?: File | null;
+}) => {
+  if (!payload.photo) {
+    const { photo, ...jsonPayload } = payload;
+    return ApiService.post<Mission>('/missions', jsonPayload);
+  }
+
+  const form = new FormData();
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) form.append(key, value as string | Blob);
+  });
+  return ApiService.post<Mission>('/missions', form);
+};
 
 export const myMissions = () => ApiService.get<Mission[]>('/missions/mine');
 export const openMissions = () => ApiService.get<Mission[]>('/missions/open');

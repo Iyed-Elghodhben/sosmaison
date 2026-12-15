@@ -37,6 +37,20 @@
           <ion-input v-model="form.address" :placeholder="t('missions.post.addressPlaceholder')" />
         </ion-item>
 
+        <div class="photo-row">
+          <img v-if="photoPreview" :src="photoPreview" class="photo-preview" />
+          <div class="photo-buttons">
+            <input ref="fileInputEl" type="file" accept="image/*" class="hidden-input" @change="onPhotoSelected" />
+            <ion-button fill="outline" size="small" @click="fileInputEl?.click()">
+              <ion-icon slot="start" :icon="cameraOutline" />
+              {{ t('missions.post.addPhoto') }}
+            </ion-button>
+            <ion-button v-if="photoPreview" fill="clear" size="small" color="danger" @click="removePhoto">
+              {{ t('missions.post.removePhoto') }}
+            </ion-button>
+          </div>
+        </div>
+
         <ion-button expand="block" fill="outline" class="ion-margin-top" @click="useMyLocation">
           <ion-icon slot="start" :icon="locationOutline" />
           {{ form.lat ? t('common.updatePosition') : t('common.useMyLocation') }}
@@ -56,13 +70,13 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent,
   IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon,
 } from '@ionic/vue';
-import { locationOutline } from 'ionicons/icons';
+import { locationOutline, cameraOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
@@ -81,10 +95,15 @@ const loading = ref(false);
 const missions = useMissionsStore();
 const toast = useToastStore();
 const router = useRouter();
+const route = useRoute();
+
+const fileInputEl = ref<HTMLInputElement | null>(null);
+const photoFile = ref<File | null>(null);
+const photoPreview = ref<string | null>(null);
 
 const form = ref({
   service_category_id: null as number | null,
-  description: '',
+  description: (route.query.description as string) || '',
   pricing_type: 'hourly' as 'hourly' | 'fixed',
   budget_hours: undefined as number | undefined,
   budget_amount: undefined as number | undefined,
@@ -98,8 +117,24 @@ const selectedCategory = computed(() => categories.value.find((c) => c.id === fo
 onMounted(async () => {
   const { data } = await categoryApi.listServiceCategories();
   categories.value = data.data ?? [];
-  if (categories.value.length) form.value.service_category_id = categories.value[0].id;
+  const prefillCategoryId = Number(route.query.category_id);
+  form.value.service_category_id = (prefillCategoryId && categories.value.some((c) => c.id === prefillCategoryId))
+    ? prefillCategoryId
+    : categories.value[0]?.id ?? null;
 });
+
+function onPhotoSelected(event: Event) {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  if (!file) return;
+  photoFile.value = file;
+  photoPreview.value = URL.createObjectURL(file);
+}
+
+function removePhoto() {
+  photoFile.value = null;
+  photoPreview.value = null;
+  if (fileInputEl.value) fileInputEl.value.value = '';
+}
 
 async function useMyLocation() {
   try {
@@ -119,7 +154,7 @@ function onMapPosition(lat: number, lng: number) {
 async function submit() {
   loading.value = true;
   try {
-    const mission = await missions.create(form.value as any);
+    const mission = await missions.create({ ...form.value, photo: photoFile.value } as any);
     toast.show(t('missions.post.published'));
     router.push(`/missions/${mission.id}`);
   } catch (e) {
@@ -140,6 +175,28 @@ async function submit() {
 
 .category-preview {
   padding: 0 var(--app-space-md) var(--app-space-sm);
+}
+
+.photo-row {
+  padding: 0 var(--app-space-md) var(--app-space-sm);
+}
+
+.hidden-input {
+  display: none;
+}
+
+.photo-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.photo-preview {
+  width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: var(--app-radius-md);
+  margin-bottom: var(--app-space-sm);
 }
 
 .position-hint {
