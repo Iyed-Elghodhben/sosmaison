@@ -14,7 +14,7 @@
             type="button"
             class="notif-card"
             :class="{ 'notif-card--unread': !n.read_at }"
-            @click="markRead(n)"
+            @click="open(n)"
           >
             <span class="notif-dot" v-if="!n.read_at" />
             <div class="notif-card-body">
@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { IonPage, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
 import { notificationsOutline } from 'ionicons/icons';
@@ -49,6 +50,7 @@ import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const { t } = useI18n();
+const router = useRouter();
 const notifications = ref<AppNotification[]>([]);
 const loading = ref(true);
 const toast = useToastStore();
@@ -72,6 +74,11 @@ async function markRead(n: AppNotification) {
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   }
+}
+
+function open(n: AppNotification) {
+  markRead(n);
+  if (n.data?.mission_id) router.push(`/missions/${n.data.mission_id}`);
 }
 
 async function refresh(event: CustomEvent) {

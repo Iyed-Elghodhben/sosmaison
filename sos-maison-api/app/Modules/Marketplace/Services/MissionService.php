@@ -2,7 +2,9 @@
 
 namespace App\Modules\Marketplace\Services;
 
+use App\Modules\Common\Models\ArtisanProfile;
 use App\Modules\Common\Models\User;
+use App\Modules\Common\Services\NotificationService;
 use App\Modules\Common\Support\Geo;
 use App\Modules\Marketplace\Events\MissionUpdated;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
@@ -11,6 +13,10 @@ use Illuminate\Support\Collection;
 
 class MissionService
 {
+    public function __construct(private NotificationService $notifications)
+    {
+    }
+
     public function create(User $particulier, array $data, ?\Illuminate\Http\UploadedFile $photo = null): Mission
     {
         unset($data['photo']);
@@ -19,7 +25,40 @@ class MissionService
             $data['photo_path'] = $photo->store('missions', 'public');
         }
 
-        return Mission::create($data + ['particulier_id' => $particulier->id]);
+        $mission = Mission::create($data + ['particulier_id' => $particulier->id]);
+
+        $this->notifyMatchingArtisans($mission);
+
+        return $mission;
+    }
+
+    /**
+     * Instant job broadcast: rather than leaving a posted mission to be found
+     * passively in "Available jobs", immediately notify every available
+     * artisan whose categories and intervention radius match it, so the
+     * first quote can come in as soon as possible.
+     */
+    private function notifyMatchingArtisans(Mission $mission): void
+    {
+        $matches = ArtisanProfile::whereHas(
+            'categories',
+            fn ($q) => $q->where('service_categories.id', $mission->service_category_id)
+        )
+            ->where('availability_status', 'available')
+            ->whereNotNull('lat')
+            ->whereNotNull('lng')
+            ->get()
+            ->filter(fn (ArtisanProfile $p) => Geo::distanceKm($p->lat, $p->lng, $mission->lat, $mission->lng) <= $p->intervention_radius_km);
+
+        foreach ($matches as $profile) {
+            $this->notifications->createInApp(
+                $profile->user_id,
+                'mission_posted',
+                'Nouvelle mission près de chez vous',
+                $mission->description,
+                ['mission_id' => $mission->id]
+            );
+        }
     }
 
     public function mine(User $particulier): Collection

@@ -127,4 +127,54 @@ class QuickWinFeaturesTest extends TestCase
         $this->assertNotNull($response->json('data.photo_url'));
         Storage::disk('public')->assertExists($photoPath);
     }
+
+    public function test_posting_a_mission_notifies_matching_available_artisans_only()
+    {
+        $category = $this->seedCategory('plomberie');
+        $otherCategory = $this->seedCategory('electricite');
+
+        $particulier = $this->registerAndLogin('particulier');
+        $matching = $this->registerAndLogin('artisan');
+        $wrongCategory = $this->registerAndLogin('artisan');
+        $tooFar = $this->registerAndLogin('artisan');
+        $unavailable = $this->registerAndLogin('artisan');
+
+        $this->putJson('/api/v1/profile/artisan', [
+            'lat' => 36.8065, 'lng' => 10.1815, 'intervention_radius_km' => 15,
+        ], $matching['headers'])->assertOk();
+        $this->putJson('/api/v1/profile/artisan/categories', ['category_ids' => [$category->id]], $matching['headers'])->assertOk();
+
+        $this->putJson('/api/v1/profile/artisan', [
+            'lat' => 36.8065, 'lng' => 10.1815, 'intervention_radius_km' => 15,
+        ], $wrongCategory['headers'])->assertOk();
+        $this->putJson('/api/v1/profile/artisan/categories', ['category_ids' => [$otherCategory->id]], $wrongCategory['headers'])->assertOk();
+
+        $this->putJson('/api/v1/profile/artisan', [
+            'lat' => 35.8256, 'lng' => 10.6411, 'intervention_radius_km' => 15,
+        ], $tooFar['headers'])->assertOk();
+        $this->putJson('/api/v1/profile/artisan/categories', ['category_ids' => [$category->id]], $tooFar['headers'])->assertOk();
+
+        $this->putJson('/api/v1/profile/artisan', [
+            'lat' => 36.8065, 'lng' => 10.1815, 'intervention_radius_km' => 15, 'availability_status' => 'offline',
+        ], $unavailable['headers'])->assertOk();
+        $this->putJson('/api/v1/profile/artisan/categories', ['category_ids' => [$category->id]], $unavailable['headers'])->assertOk();
+
+        $this->postJson('/api/v1/missions', [
+            'service_category_id' => $category->id,
+            'description' => "Fuite d'eau sous l'évier",
+            'pricing_type' => 'hourly',
+            'budget_hours' => 2,
+            'lat' => 36.8065,
+            'lng' => 10.1815,
+        ], $particulier['headers'])->assertCreated();
+
+        $this->getJson('/api/v1/notifications', $matching['headers'])
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.type', 'mission_posted');
+
+        $this->getJson('/api/v1/notifications', $wrongCategory['headers'])->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/notifications', $tooFar['headers'])->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/notifications', $unavailable['headers'])->assertOk()->assertJsonCount(0, 'data');
+    }
 }
