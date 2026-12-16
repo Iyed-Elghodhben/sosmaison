@@ -289,6 +289,16 @@ Suite de la session 2026-11-16 (upgrade Laravel 12 / PHP 8.2 / Reverb déjà en 
 - [x] **Piège de serveur périmé retombé pendant ce round** (déjà documenté dans `memory.md`, reconfirmé) : le process `php artisan serve` tournait depuis avant l'édition de `MissionService.php`, donc la première mission de test postée n'a généré aucune notification (code pré-édition toujours en mémoire). Résolu en tuant le PID réellement à l'écoute (trouvé via `ss -tlnp`, PAS le PID de la commande `artisan serve` elle-même) et en relançant — **réflexe à systématiser : après toute édition de fichier backend pendant qu'un serveur dev tourne depuis un moment, le tuer/relancer avant de tester, ne pas supposer qu'il recharge tout seul**.
 - Committé et pushé (`96d9e23`).
 
+#### Auto-expiration des assignations non répondues (item #2 du backlog, session 2026-12-16 suite)
+- [x] Nouvelle colonne `assigned_at` sur `missions` (migration), posée par `QuoteService::accept()`, effacée par `MissionAssignmentService::decline()`.
+- [x] `MissionExpiryService::expireStaleAssignments()` : trouve les missions `assigned` dont `assigned_at` dépasse 30 min (`MissionExpiryService::EXPIRY_MINUTES`), retire le devis de l'artisan (`withdrawn`), rouvre la mission (`status=open`, `assigned_artisan_id=null`, `assigned_at=null`), notifie le particulier ("Votre artisan n'a pas répondu à temps"), et relance la diffusion instantanée (`MissionService::notifyMatchingArtisans`, rendue publique) vers les artisans correspondants.
+- [x] Commande `php artisan missions:expire-stale-assignments`, planifiée toutes les 5 min dans `app/Console/Kernel.php` — **nécessite un vrai cron `* * * * * php artisan schedule:run` en production**, rien de configuré ici en dev (la commande doit être lancée manuellement pour tester).
+- [x] **Bug réel trouvé en écrivant le test** : `NotificationService::listForUser()` triait uniquement par `created_at`, qui égalise quand deux notifications tombent dans la même seconde (facile à atteindre : une expiration et sa re-diffusion se suivent immédiatement) — l'ordre "plus récent d'abord" dépendait alors du hasard du moteur de BDD. Corrigé en ajoutant `id` comme départage (ordre d'insertion fiable).
+- [x] 2 nouveaux tests (34/34 au total).
+- [x] **Vérifié bout-en-bout sur device réel** : créé une mission assignée avec `assigned_at` antidaté de 31 min via tinker, lancé la commande, confirmé en base (statut `open`, devis `withdrawn`), **et sur le téléphone** : la mission réapparaît dans "Available jobs" de l'artisan, et après pull-to-refresh sur l'onglet Notifications, la notification "Nouvelle mission près de chez vous" / "Test auto-expire assignment" apparaît bien en tête de liste (confirme au passage que le fix d'ordre par `id` fonctionne).
+- [x] Piège serveur périmé retombé une 3e fois ce round (même cause : édition de code backend pendant qu'`artisan serve` tournait depuis avant) — même fix (tuer le PID réel via `ss -tlnp`, relancer).
+- Committé et pushé (`5492d78`).
+
 ### 🔄 EN ATTENTE
 
 (aucun point bloquant actuellement)
