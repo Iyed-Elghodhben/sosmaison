@@ -24,7 +24,11 @@ class NotificationService
 
     public function listForUser(int $userId): Collection
     {
-        return Notification::where('user_id', $userId)->latest()->get();
+        // `created_at` alone ties whenever two notifications land in the same
+        // second (easy to hit — e.g. an assignment expiring and the mission
+        // being re-broadcast happen back to back) — `id` is a reliable
+        // monotonic tiebreaker for true insertion order.
+        return Notification::where('user_id', $userId)->orderByDesc('id')->get();
     }
 
     public function markRead(int $userId, int $notificationId): void

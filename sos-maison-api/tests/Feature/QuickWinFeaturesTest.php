@@ -177,4 +177,68 @@ class QuickWinFeaturesTest extends TestCase
         $this->getJson('/api/v1/notifications', $tooFar['headers'])->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/v1/notifications', $unavailable['headers'])->assertOk()->assertJsonCount(0, 'data');
     }
+
+    public function test_stale_assignment_auto_expires_and_reopens_the_mission()
+    {
+        $category = $this->seedCategory('plomberie');
+
+        $particulier = $this->registerAndLogin('particulier');
+        $slowArtisan = $this->registerAndLogin('artisan');
+        $backupArtisan = $this->registerAndLogin('artisan');
+
+        foreach ([$slowArtisan, $backupArtisan] as $artisan) {
+            $this->putJson('/api/v1/profile/artisan', [
+                'lat' => 36.8065, 'lng' => 10.1815, 'intervention_radius_km' => 15,
+            ], $artisan['headers'])->assertOk();
+            $this->putJson('/api/v1/profile/artisan/categories', ['category_ids' => [$category->id]], $artisan['headers'])->assertOk();
+        }
+
+        $mission = $this->postJson('/api/v1/missions', [
+            'service_category_id' => $category->id,
+            'description' => "Fuite d'eau",
+            'pricing_type' => 'hourly',
+            'budget_hours' => 2,
+            'lat' => 36.8065,
+            'lng' => 10.1815,
+        ], $particulier['headers'])->assertCreated()->json('data');
+
+        $quote = $this->postJson("/api/v1/missions/{$mission['id']}/quotes", [
+            'proposed_hourly_rate' => 20,
+        ], $slowArtisan['headers'])->assertCreated()->json('data');
+
+        $this->postJson("/api/v1/missions/{$mission['id']}/quotes/{$quote['id']}/accept", [], $particulier['headers'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'assigned');
+
+        // Still within the window: too soon to expire.
+        $this->artisan('missions:expire-stale-assignments');
+        $this->assertSame('assigned', \App\Modules\Marketplace\Models\Mission::find($mission['id'])->status);
+
+        // Backdate the assignment past the expiry window and run the sweep.
+        \App\Modules\Marketplace\Models\Mission::where('id', $mission['id'])
+            ->update(['assigned_at' => now()->subMinutes(\App\Modules\Marketplace\Services\MissionExpiryService::EXPIRY_MINUTES + 1)]);
+
+        $this->artisan('missions:expire-stale-assignments');
+
+        $fresh = \App\Modules\Marketplace\Models\Mission::find($mission['id']);
+        $this->assertSame('open', $fresh->status);
+        $this->assertNull($fresh->assigned_artisan_id);
+        $this->assertNull($fresh->assigned_at);
+
+        $this->assertSame('withdrawn', \App\Modules\Marketplace\Models\Quote::find($quote['id'])->status);
+
+        // Particulier was told, and both artisans (the one who went dark and
+        // the backup) were re-notified that the mission is open again.
+        $this->getJson('/api/v1/notifications', $particulier['headers'])
+            ->assertOk()
+            ->assertJsonPath('data.0.type', 'assignment_expired');
+
+        $this->getJson('/api/v1/notifications', $slowArtisan['headers'])
+            ->assertOk()
+            ->assertJsonPath('data.0.type', 'mission_posted');
+
+        $this->getJson('/api/v1/notifications', $backupArtisan['headers'])
+            ->assertOk()
+            ->assertJsonPath('data.0.type', 'mission_posted');
+    }
 }

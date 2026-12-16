@@ -76,6 +76,7 @@ class QuoteService
         $mission->update([
             'status' => 'assigned',
             'assigned_artisan_id' => $quote->artisan_id,
+            'assigned_at' => now(),
         ]);
         broadcast(new MissionUpdated($mission))->toOthers();
 

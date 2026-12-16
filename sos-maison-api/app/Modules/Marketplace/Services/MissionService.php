@@ -36,9 +36,10 @@ class MissionService
      * Instant job broadcast: rather than leaving a posted mission to be found
      * passively in "Available jobs", immediately notify every available
      * artisan whose categories and intervention radius match it, so the
-     * first quote can come in as soon as possible.
+     * first quote can come in as soon as possible. Public so it can also be
+     * re-triggered when a stale assignment expires and the mission reopens.
      */
-    private function notifyMatchingArtisans(Mission $mission): void
+    public function notifyMatchingArtisans(Mission $mission): void
     {
         $matches = ArtisanProfile::whereHas(
             'categories',

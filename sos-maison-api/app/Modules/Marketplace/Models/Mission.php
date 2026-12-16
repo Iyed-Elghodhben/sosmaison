@@ -11,7 +11,7 @@ class Mission extends Model
 {
     protected $fillable = [
         'particulier_id', 'service_category_id', 'description', 'photo_path', 'pricing_type',
-        'budget_hours', 'budget_amount', 'status', 'assigned_artisan_id',
+        'budget_hours', 'budget_amount', 'status', 'assigned_artisan_id', 'assigned_at',
         'address', 'lat', 'lng', 'started_at', 'ended_at',
         'final_amount', 'final_amount_proposed',
     ];
@@ -24,6 +24,7 @@ class Mission extends Model
     }
 
     protected $casts = [
+        'assigned_at' => 'datetime',
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
     ];
