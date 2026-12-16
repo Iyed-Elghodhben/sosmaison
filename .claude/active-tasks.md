@@ -282,6 +282,13 @@ Suite de la session 2026-11-16 (upgrade Laravel 12 / PHP 8.2 / Reverb déjà en 
 - Mémoire mise à jour : seuil de fin de session précisé par l'utilisateur à **50 000 tokens** (remplace l'ancien "~40k" approximatif) — voir `feedback_session_length` dans la mémoire auto persistante.
 - Nouvelle mémoire : backlog de 5 idées pour améliorer la mise en relation client/artisan (push FCM, diffusion instantanée des missions, auto-expiration des assignations non répondues, badges de confiance/vérification, suggestion de prix) — sauvegardées pour une session future, pas de scope/priorité fixée.
 
+#### Diffusion instantanée des missions (item #1 du backlog, session 2026-12-16)
+- [x] `MissionService::create()` notifie désormais chaque artisan disponible dont les catégories et le rayon d'intervention correspondent à la mission nouvellement postée (réutilise la même logique de matching que `openForArtisan()`, inversée). 1 nouveau test (33/33 au total).
+- [x] Les notifications avec un `mission_id` dans leur `data` naviguent maintenant vers le détail de la mission au tap (`NotificationsView.vue`) — avant, un tap ne faisait que marquer comme lu, sans action. Bénéfice gratuit : les anciennes notifications `mission_assigned` en profitent aussi.
+- [x] **Vérifié bout-en-bout sur device réel** : posté une mission via l'API en tant que particulier test, confirmé que `artisan@test.com` (catégorie+position+disponibilité correspondantes) reçoit bien la notification "Nouvelle mission près de chez vous" après un pull-to-refresh, et qu'un tap dessus ouvre directement le formulaire de devis du bon job.
+- [x] **Piège de serveur périmé retombé pendant ce round** (déjà documenté dans `memory.md`, reconfirmé) : le process `php artisan serve` tournait depuis avant l'édition de `MissionService.php`, donc la première mission de test postée n'a généré aucune notification (code pré-édition toujours en mémoire). Résolu en tuant le PID réellement à l'écoute (trouvé via `ss -tlnp`, PAS le PID de la commande `artisan serve` elle-même) et en relançant — **réflexe à systématiser : après toute édition de fichier backend pendant qu'un serveur dev tourne depuis un moment, le tuer/relancer avant de tester, ne pas supposer qu'il recharge tout seul**.
+- Committé et pushé (`96d9e23`).
+
 ### 🔄 EN ATTENTE
 
 (aucun point bloquant actuellement)
