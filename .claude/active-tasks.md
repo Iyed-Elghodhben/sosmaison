@@ -1,5 +1,18 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
+## ✅ RÉSOLU (session 2026-12-17) — badges de confiance/vérification (3e item du backlog connexion)
+
+**Contexte** : 3e item du backlog "connexion client-artisan" (après broadcast instantané et auto-expiration). Décision de scope prise avec l'utilisateur (AskUserQuestion, réponse "1 et 3") : déclaratif pour l'instant (numéro CIN + confirmation téléphone en un tap), le vrai OTP téléphone (Twilio) étant une amélioration future une fois l'infra SMS en place (Phase 2).
+
+### Fait et vérifié bout-en-bout (backend + vrai device)
+- Nouvelles colonnes `id_card_number`/`phone_verified_at` sur `artisan_profiles` ; changer le téléphone invalide automatiquement la confirmation existante. Nouvel endpoint `POST /profile/artisan/phone/confirm`. Badges "Identité déclarée"/"Téléphone confirmé" ajoutés à `badgesFor()` et à la liste `browse()` (déjà calculée à coût nul, même pattern que `top_rated`).
+- Mobile : champ CIN + bouton "Confirmer ce numéro" sur `ArtisanProfileView.vue` ; la liste `ArtisansByCategoryView.vue` affichait un seul badge codé en dur (`top_rated`) — généralisée pour boucler sur tous les `a.badges`.
+- 3 nouveaux tests backend, **35/35 vert**. `vue-tsc` 0 erreur.
+- **2 bugs réels trouvés et corrigés en testant sur le vrai device** : (1) confirmer le téléphone remplaçait tout l'objet profil en mémoire, perdant silencieusement un CIN pas encore enregistré — corrigé pour ne fusionner que le champ confirmé ; (2) sauvegarder le profil ne refetchait pas les stats, donc un badge nouvellement gagné n'apparaissait qu'après un remount complet — corrigé en refetchant `getArtisanStats()` dans `save()`.
+- **2 pièges d'environnement rencontrés (pas des bugs applicatifs)**, à anticiper à la reprise : le serveur dev backend s'était complètement arrêté (plus rien n'écoutait sur 8787, pas juste du code périmé) ; `adb reverse` avait perdu son port-forward après un redémarrage du daemon adb (`adb devices` relance le daemon et efface les forwards existants) — toujours vérifier `adb reverse --list` après tout redémarrage du daemon adb.
+- Vérifié sur le vrai device : les 4 badges ("Top rated", "Identity declared", "Phone confirmed", "Quick responder") s'affichent correctement au montage frais de l'onglet Profil.
+- Committé (`31a4247`), pas encore pushé. Reste du backlog : push notifications (FCM, bloqué sur un projet Firebase), price guidance.
+
 ## ✅ RÉSOLU (session 2026-12-14) — back-office admin catégories + vraie taxonomie de métiers
 
 **Demande utilisateur** : remplacer les 5 catégories placeholder par ~36 vrais métiers (chauffeur, électricien, plombier, peintre, livreur, etc.), gérables (ajouter/modifier/supprimer) depuis une interface web. Décisions prises avec l'utilisateur (AskUserQuestion) : page Blade simple côté `sos-maison-api` (pas dans l'app mobile), sécurisée par un nouveau rôle `admin` sur la table `users` existante (pas de système séparé).
