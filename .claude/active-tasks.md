@@ -1,5 +1,22 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
+## ✅ RÉSOLU (session 2026-12-17, suite) — price guidance (5e et dernier item du backlog connexion)
+
+**Contexte** : dernier item du backlog "connexion client-artisan" (après broadcast instantané, auto-expiration, badges de confiance). Objectif : suggérer un budget réaliste au particulier au moment de poster une mission, basé sur les missions terminées passées de la même catégorie.
+
+### Fait et vérifié bout-en-bout (backend + navigateur réel)
+- Nouvel endpoint `GET /api/v1/missions/price-guidance?service_category_id=X&pricing_type=hourly|fixed` (`MissionService::priceGuidance()`), partagé particulier/artisan (pas de restriction de rôle — pourrait aussi servir côté devis artisan plus tard). Calcule sur les missions `completed`/`reviewed` de cette catégorie+type uniquement : pour `fixed`, directement `final_amount` ; pour `hourly`, le taux **réellement payé** (`final_amount / heures travaillées`, pas le tarif actuellement affiché par l'artisan, qui peut avoir changé depuis). En dessous de 3 échantillons comparables, renvoie `{available: false, count}` plutôt qu'une fourchette qui serait du bruit statistique.
+- Route déclarée **avant** `GET missions/{mission}` (sinon Laravel tente de résoudre `price-guidance` comme un ID de mission via le binding implicite → 404). 4 nouveaux tests backend, **39/39 vert** sur toute la suite.
+- Mobile : `PostMissionView.vue` affiche un encart discret sous le champ budget dès qu'une catégorie est choisie, qui se recalcule automatiquement (`watch` sur `service_category_id` + `pricing_type`) sans toucher le reste du formulaire. Invisible si pas assez de données.
+- **Vérifié en vrai navigateur** (voir piège d'environnement ci-dessous pour comment) : sélectionné "Plombier" + "Taux horaire" → encart "Tarif habituel pour cette catégorie : 18–24.99 DT/h (moyenne 20.33 DT/h, sur 3 missions terminées)" à partir de vraies données de dev déjà en base ; basculé sur "Forfait" → l'encart change en live pour "75–300 DT (moyenne 156.67 DT, sur 3 missions terminées)" (données ajoutées puis retirées pour ce test). Catégorie sans historique (ex. "Chauffeur") → pas d'encart, confirmé dès le premier rendu.
+
+### ⚠️ Piège d'environnement rencontré et contourné cette session (à retenir)
+Playwright MCP (`mcp__playwright__*`) plante au lancement dans ce sandbox (`Running as root without --no-sandbox is not supported`) — déjà noté pour le test sur device, mais **ça s'applique aussi au navigateur desktop ici**. La variante `mcp__plugin_playwright_playwright__*` (un serveur MCP différent, même outils) **fonctionne**, pas de crash sandbox. Réflexe à adopter : si `mcp__playwright__browser_navigate` plante avec une erreur de sandboxing Chromium, basculer sur `mcp__plugin_playwright_playwright__browser_navigate` avant de abandonner et passer à de l'automatisation device/adb.
+Deuxième piège : le dev server mobile sert toujours en **HTTPS avec un cert auto-signé** dès que `sos-maison-api/storage/certs/reverb.{crt,key}` existe (comportement voulu, voir `vite.config.ts`) — mais la variante Playwright qui fonctionne ici n'a pas d'option exposée pour ignorer les erreurs de certificat (`page.goto` échoue immédiatement, pas d'interstitiel cliquable comme dans un vrai Chrome). Contourné en déplaçant temporairement les deux fichiers de cert hors de `storage/certs/` (donc `vite.config.ts` retombe sur du HTTP en clair), relancé `npm run dev`, testé, puis **remis les certs en place et vérifié qu'ils étaient bien restaurés** avant de clore la session — ne jamais laisser cet état "certs déplacés" persister, ça casserait la messagerie/appel temps réel sur device au prochain test.
+Troisième détail : `pkill`/`kill` depuis WSL ne peut pas tuer un process lancé via `cmd.exe` (tourne côté Windows) — utilisé `netstat -ano | findstr :PORT` + `taskkill /PID ... /F` depuis un `.bat` temporaire à la place.
+
+Committé : pas encore (à faire sur demande explicite). **Backlog "connexion client-artisan" maintenant entièrement traité, sauf push FCM qui reste bloqué sur un projet Firebase à provisionner (Phase 2).**
+
 ## ✅ RÉSOLU (session 2026-12-17) — badges de confiance/vérification (3e item du backlog connexion)
 
 **Contexte** : 3e item du backlog "connexion client-artisan" (après broadcast instantané et auto-expiration). Décision de scope prise avec l'utilisateur (AskUserQuestion, réponse "1 et 3") : déclaratif pour l'instant (numéro CIN + confirmation téléphone en un tap), le vrai OTP téléphone (Twilio) étant une amélioration future une fois l'infra SMS en place (Phase 2).
