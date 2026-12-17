@@ -61,7 +61,9 @@
       "published": "Mission publiée.",
       "positionHint": "Position : {lat}, {lng}",
       "addPhoto": "Ajouter une photo",
-      "removePhoto": "Retirer la photo"
+      "removePhoto": "Retirer la photo",
+      "priceGuidanceHourly": "Tarif habituel pour cette catégorie : {min}–{max} DT/h (moyenne {avg} DT/h, sur {count} missions terminées)",
+      "priceGuidanceFixed": "Prix habituel pour cette catégorie : {min}–{max} DT (moyenne {avg} DT, sur {count} missions terminées)"
     },
     "mine": {
       "title": "Mes missions",

@@ -5,6 +5,7 @@ namespace App\Modules\Marketplace\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Modules\Marketplace\Models\Mission;
 use App\Modules\Marketplace\Requests\CreateMissionRequest;
+use App\Modules\Marketplace\Requests\PriceGuidanceRequest;
 use App\Modules\Marketplace\Services\MissionService;
 
 class MissionController extends Controller
@@ -35,6 +36,13 @@ class MissionController extends Controller
     public function show(int $id)
     {
         return $this->success($this->service->find($id));
+    }
+
+    public function priceGuidance(PriceGuidanceRequest $request)
+    {
+        $data = $request->validated();
+
+        return $this->success($this->service->priceGuidance($data['service_category_id'], $data['pricing_type']));
     }
 
     public function cancel(Mission $mission)

@@ -62,6 +62,17 @@ export const cancelMission = (id: number) => ApiService.post<Mission>(`/missions
 export const endMission = (id: number) => ApiService.post<Mission>(`/missions/${id}/end`);
 export const confirmAmount = (id: number) => ApiService.post<Mission>(`/missions/${id}/confirm-amount`);
 
+export interface PriceGuidance {
+  available: boolean;
+  count: number;
+  min?: number;
+  max?: number;
+  avg?: number;
+}
+
+export const priceGuidance = (serviceCategoryId: number, pricingType: 'hourly' | 'fixed') =>
+  ApiService.get<PriceGuidance>('/missions/price-guidance', { service_category_id: serviceCategoryId, pricing_type: pricingType });
+
 export const acceptAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/accept`);
 export const declineAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/decline`);
 export const startTimer = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/start`);

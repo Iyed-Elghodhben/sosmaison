@@ -61,7 +61,9 @@
       "published": "تم نشر المهمة.",
       "positionHint": "الموقع: {lat}, {lng}",
       "addPhoto": "إضافة صورة",
-      "removePhoto": "إزالة الصورة"
+      "removePhoto": "إزالة الصورة",
+      "priceGuidanceHourly": "السعر المعتاد لهذه الفئة: {min}–{max} د.ت/س (بمعدل {avg} د.ت/س، من {count} مهمة منجزة)",
+      "priceGuidanceFixed": "السعر المعتاد لهذه الفئة: {min}–{max} د.ت (بمعدل {avg} د.ت، من {count} مهمة منجزة)"
     },
     "mine": {
       "title": "مهامي",

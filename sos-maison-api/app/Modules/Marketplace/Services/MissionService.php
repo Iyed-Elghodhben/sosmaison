@@ -13,6 +13,9 @@ use Illuminate\Support\Collection;
 
 class MissionService
 {
+    /** Below this many comparable past missions, a range would be noise, not guidance. */
+    public const PRICE_GUIDANCE_MIN_SAMPLES = 3;
+
     public function __construct(private NotificationService $notifications)
     {
     }
@@ -111,6 +114,40 @@ class MissionService
             ->with('serviceCategory')
             ->latest('ended_at')
             ->get();
+    }
+
+    /**
+     * Typical price range for a category, from past completed missions, so a
+     * particulier can post a realistic budget. Hourly guidance uses the
+     * effective rate actually paid (final_amount / hours worked), not an
+     * artisan's current listed rate, since that can change after the fact
+     * and isn't tied to any specific past mission.
+     */
+    public function priceGuidance(int $categoryId, string $pricingType): array
+    {
+        $missions = Mission::where('service_category_id', $categoryId)
+            ->where('pricing_type', $pricingType)
+            ->whereIn('status', ['completed', 'reviewed'])
+            ->whereNotNull('final_amount')
+            ->get();
+
+        $values = $pricingType === 'hourly'
+            ? $missions
+                ->filter(fn (Mission $m) => $m->started_at && $m->ended_at && $m->ended_at->gt($m->started_at))
+                ->map(fn (Mission $m) => $m->final_amount / ($m->started_at->diffInSeconds($m->ended_at) / 3600))
+            : $missions->pluck('final_amount');
+
+        if ($values->count() < self::PRICE_GUIDANCE_MIN_SAMPLES) {
+            return ['available' => false, 'count' => $values->count()];
+        }
+
+        return [
+            'available' => true,
+            'count' => $values->count(),
+            'min' => round($values->min(), 2),
+            'max' => round($values->max(), 2),
+            'avg' => round($values->avg(), 2),
+        ];
     }
 
     public function cancel(Mission $mission, User $particulier): Mission

@@ -61,7 +61,9 @@
       "published": "Job posted.",
       "positionHint": "Position: {lat}, {lng}",
       "addPhoto": "Add a photo",
-      "removePhoto": "Remove photo"
+      "removePhoto": "Remove photo",
+      "priceGuidanceHourly": "Typical rate for this category: {min}–{max} DT/h (avg {avg} DT/h, from {count} completed jobs)",
+      "priceGuidanceFixed": "Typical price for this category: {min}–{max} DT (avg {avg} DT, from {count} completed jobs)"
     },
     "mine": {
       "title": "My jobs",

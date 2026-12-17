@@ -38,6 +38,7 @@ Route::prefix('api/v1')->middleware('auth:api')->group(function () {
     });
 
     // Shared
+    Route::get('missions/price-guidance', [MissionController::class, 'priceGuidance']);
     Route::get('missions/{mission}', [MissionController::class, 'show']);
     Route::post('missions/{mission}/reviews', [ReviewController::class, 'store']);
     Route::get('missions/{mission}/reviews', [ReviewController::class, 'forMission']);

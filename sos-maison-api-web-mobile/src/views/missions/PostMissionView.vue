@@ -32,6 +32,9 @@
           <ion-label position="stacked">{{ t('missions.post.budgetAmount') }}</ion-label>
           <ion-input v-model.number="form.budget_amount" type="number" />
         </ion-item>
+        <p v-if="guidance?.available" class="price-guidance-hint">
+          {{ t(form.pricing_type === 'hourly' ? 'missions.post.priceGuidanceHourly' : 'missions.post.priceGuidanceFixed', guidance) }}
+        </p>
         <ion-item lines="none">
           <ion-label position="stacked">{{ t('missions.post.address') }}</ion-label>
           <ion-input v-model="form.address" :placeholder="t('missions.post.addressPlaceholder')" />
@@ -80,6 +83,8 @@ import { locationOutline, cameraOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
+import * as missionApi from '@/core/apis/mission.apis';
+import type { PriceGuidance } from '@/core/apis/mission.apis';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
@@ -113,6 +118,19 @@ const form = ref({
 });
 
 const selectedCategory = computed(() => categories.value.find((c) => c.id === form.value.service_category_id));
+
+const guidance = ref<PriceGuidance | null>(null);
+
+watch([() => form.value.service_category_id, () => form.value.pricing_type], async ([categoryId, pricingType]) => {
+  guidance.value = null;
+  if (!categoryId) return;
+  try {
+    const { data } = await missionApi.priceGuidance(categoryId, pricingType);
+    guidance.value = data.data ?? null;
+  } catch {
+    // Non-essential hint — a failed lookup just means no guidance is shown.
+  }
+}, { immediate: true });
 
 function applyRebookPrefill() {
   const prefillCategoryId = Number(route.query.category_id);
@@ -194,6 +212,15 @@ async function submit() {
 
 .photo-row {
   padding: 0 var(--app-space-md) var(--app-space-sm);
+}
+
+.price-guidance-hint {
+  margin: calc(var(--app-space-sm) * -1) var(--app-space-md) var(--app-space-sm);
+  padding: var(--app-space-sm);
+  background: var(--app-surface-soft, #f3faf7);
+  border-radius: var(--app-radius-md);
+  font-size: 13px;
+  color: var(--app-ink-soft);
 }
 
 .hidden-input {
