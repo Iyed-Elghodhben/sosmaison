@@ -115,7 +115,7 @@
         {{ t('missions.detail.leaveReview') }}
       </ion-button>
 
-      <!-- Messaging (plain REST — no live push in this milestone) -->
+      <!-- Messaging (live push via Reverb) -->
       <div v-if="mission.assigned_artisan_id" class="card chat-card">
         <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
 
@@ -188,17 +188,12 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
-import * as missionApi from '@/core/apis/mission.apis';
 import type { Mission } from '@/core/apis/mission.apis';
+import { getEcho } from '@/core/services/EchoService';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import EmptyState from '@/components/EmptyState.vue';
-
-// No Reverb/WebRTC in this milestone (see .claude/active-tasks.md) — mission
-// state changes are caught by polling instead of a live push event, using
-// the same before/after comparison the mobile app used for its toast text.
-const POLL_INTERVAL_MS = 15_000;
 
 const { t } = useI18n();
 const { categoryName } = useCategoryName();
@@ -225,7 +220,7 @@ const newMessage = ref('');
 const elapsed = ref('00:00:00');
 const chatScrollEl = ref<HTMLElement | null>(null);
 let timerHandle: number | undefined;
-let pollHandle: number | undefined;
+let channelSubscribed = false;
 
 function scrollChatToBottom() {
   nextTick(() => {
@@ -242,6 +237,7 @@ async function load() {
     const { data } = await messageApi.listMessages(missionId);
     messages.value = data.data ?? [];
     messagesLoaded.value = true;
+    subscribeToChannel();
     scrollChatToBottom();
     markAsRead();
   }
@@ -286,24 +282,24 @@ function describeMissionUpdate(previous: Mission | null, updated: Mission): stri
   return t('missions.detail.updates.updated');
 }
 
-async function poll() {
-  const previous = mission.value;
-  const { data } = await missionApi.getMission(missionId);
-  const updated = data.data;
-  if (!updated || !previous) return;
-  const changed = updated.status !== previous.status || updated.final_amount_proposed !== previous.final_amount_proposed;
-  missions.setCurrent(updated);
-  if (changed) {
-    toast.show(describeMissionUpdate(previous, updated));
-  }
-  if (mission.value?.assigned_artisan_id) {
-    const { data: msgData } = await messageApi.listMessages(missionId);
-    const incoming = msgData.data ?? [];
-    if (incoming.length !== messages.value.length) {
-      messages.value = incoming;
-      markAsRead();
-    }
-  }
+function subscribeToChannel() {
+  if (channelSubscribed) return;
+  const echo = getEcho();
+  if (!echo) return;
+  channelSubscribed = true;
+  echo.private(`mission.${missionId}`).listen('.message.sent', (e: { message: Message }) => {
+    if (messages.value.some((m) => m.id === e.message.id)) return;
+    messages.value.push(e.message);
+    markAsRead();
+  });
+  echo.private(`mission.${missionId}`).listen('.messages.read', (e: { reader_id: number; read_at: string }) => {
+    messages.value = messages.value.map((m) => (m.sender_id === authId.value && !m.read_at ? { ...m, read_at: e.read_at } : m));
+  });
+  echo.private(`mission.${missionId}`).listen('.mission.updated', (e: { mission: Mission }) => {
+    const text = describeMissionUpdate(mission.value, e.mission);
+    missions.setCurrent(e.mission);
+    toast.show(text);
+  });
 }
 
 onMounted(() => {
@@ -317,12 +313,19 @@ onMounted(() => {
       elapsed.value = `${h}:${m}:${s}`;
     }
   }, 1000);
-  pollHandle = window.setInterval(poll, POLL_INTERVAL_MS);
+});
+
+watch(() => mission.value?.assigned_artisan_id, (id) => {
+  if (id) subscribeToChannel();
 });
 
 onUnmounted(() => {
   window.clearInterval(timerHandle);
-  window.clearInterval(pollHandle);
+  if (channelSubscribed) {
+    getEcho()?.private(`mission.${missionId}`).stopListening('.message.sent');
+    getEcho()?.private(`mission.${missionId}`).stopListening('.messages.read');
+    getEcho()?.private(`mission.${missionId}`).stopListening('.mission.updated');
+  }
 });
 
 async function accept(quoteId: number) {

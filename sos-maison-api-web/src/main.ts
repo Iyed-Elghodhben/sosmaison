@@ -4,6 +4,7 @@ import router from './router';
 import pinia from './stores';
 import ApiService from '@/core/services/ApiService';
 import JwtService, { jwtServiceReady } from '@/core/services/JwtService';
+import { connectEcho } from '@/core/services/EchoService';
 import { useAuthStore } from '@/stores/auth';
 import i18n from '@/core/plugins/i18n';
 
@@ -38,6 +39,7 @@ jwtServiceReady.then(async () => {
   if (JwtService.getToken()) {
     try {
       await useAuthStore().fetchMe();
+      connectEcho();
     } catch {
       await useAuthStore().purgeAuth();
     }

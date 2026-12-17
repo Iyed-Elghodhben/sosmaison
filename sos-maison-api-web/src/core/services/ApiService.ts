@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import JwtService from './JwtService';
+import { getSocketId } from './EchoService';
 
 export interface ApiEnvelope<T = any> {
   status: 'success' | 'error';
@@ -32,8 +33,7 @@ function shouldRetry(error: any, config?: RetryableConfig): boolean {
  * Thin static axios wrapper, ported from sos-maison-api-web-mobile's
  * ApiService: no payload encryption, no request de-duplication, single JWT
  * guard (artisan/particulier share one token, role lives on the user
- * object). Web-only: no X-Socket-ID header (no Reverb in this client yet)
- * and no Accept-Language negotiation (French-only for now).
+ * object). Web-only: no Accept-Language negotiation (French-only for now).
  */
 class ApiService {
   public static instance: AxiosInstance;
@@ -48,6 +48,10 @@ class ApiService {
       const token = JwtService.getToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+      }
+      const socketId = getSocketId();
+      if (socketId) {
+        config.headers['X-Socket-ID'] = socketId;
       }
       return config;
     });
