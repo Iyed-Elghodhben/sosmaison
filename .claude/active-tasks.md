@@ -1,5 +1,36 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
+## ✅ RÉSOLU (session 2026-12-17, suite) — `sos-maison-api-web` Milestone 1 (client web particulier+artisan, parité Phase 1) — TERMINÉ
+
+**Contexte** : dernier projet du repo encore vide, explicitement différé en Phase 2 dans `CLAUDE.md`. L'utilisateur a demandé de le démarrer, avec à terme la parité complète particulier+artisan avec le mobile. Vu l'ampleur réelle (le mobile a largement dépassé le Phase 1 d'origine — i18n fr/en/ar, Reverb/WebRTC, favoris, templates de devis, portfolio, badges, price guidance), un plan a été écrit et approuvé (`EnterPlanMode`/`ExitPlanMode`) scopant un **"Milestone 1" = parité stricte Phase 1** (comptes, publication mission, devis, accept/assign, compteur horaire/confirmation forfait, avis mutuel obligatoire, messagerie REST simple, disponibilité artisan, filtre catégorie+distance) pour les deux rôles — tout ce qui a été ajouté au mobile après Phase 1 est explicitement différé à un Milestone 2+. Plan complet conservé dans `/root/.claude/plans/jazzy-mapping-kite.md` (10 étapes de build, toutes faites et vérifiées cette session).
+
+**Stack** : Vue 3 + Vite + Pinia + vue-router + TypeScript + `@ionic/vue` (mode web, pas de Capacitor), mêmes design tokens que le mobile (`variables.css`, palette "Blueprint & Brass"). Port dev **5195**. Backend inchangé (CORS déjà ouvert, auth Bearer token).
+
+### ✅ Les 10 étapes du plan, toutes faites et vérifiées bout-en-bout contre le vrai backend
+
+1. **Scaffold** — `npm install` depuis `cmd.exe` (jamais WSL).
+2. **Shell + routeur** — **risque réel confirmé empiriquement** : `ion-router-outlet` exige `@ionic/vue-router`'s `createRouter`, pas celui de `vue-router` nu (plante avec `Cannot read properties of undefined (reading 'getCurrentRouteInfo')`). `web-overrides.css` (`ion-content::part(scroll) { max-width: 1100px }`) remplace le cap mobile à 480px — vérifié visuellement à 1440px de large : le scroller interne d'Ionic est bien centré (`margin: 0 170px`), le fond quadrillé pleine largeur est volontaire (texture d'arrière-plan, pas le conteneur de contenu).
+3. **Auth** — **Bug réel trouvé et corrigé** : `fetchMe()` était appelé après `.use(router)`, qui démarre sa résolution de navigation initiale immédiatement — une recharge de page redirigeait systématiquement vers `/login` même avec un token valide, la garde `beforeEach` s'exécutant avant la fin du `fetchMe()`. Corrigé en déplaçant `.use(router)` après l'`await fetchMe()` dans `main.ts`. Pas de `pinia-plugin-persistedstate` — réhydratation au boot via `fetchMe()`.
+4. **Composants partagés + nav** — nouveau `TopNavBar.vue` (remplace le `BottomTabBar` mobile).
+5. **Publication de mission + mes missions** — mission horaire ET forfait publiées avec succès, price guidance fonctionne aussi correctement ici.
+6. **Artisan : parcourir + devis** — **bug réel trouvé et corrigé** : dans `MyQuotesView`, le bouton "Retirer" était un `ion-button @click.stop` imbriqué DANS le `router-link` de la carte — `.stop` ne bloquait pas la navigation (confirmée par trace réseau : aucun appel `withdraw` ne partait, la carte naviguait quand même). Corrigé en sortant le bouton du `router-link` comme élément frère, même pattern déjà utilisé par le bouton "Publier à nouveau" de `MyMissionsView` — retrait vérifié fonctionnel après coup (statut passe bien à "Retiré", pas de navigation).
+7. **Profils** — `ArtisanProfileView` réécrit (tarif/rayon/disponibilité/géoloc/catégories, sans stats/badges/portfolio/templates), `ArtisanCategoriesView` copié tel quel (sélection "Plombier" vérifiée visuellement, coche + bordure bleue), `ParticulierProfileView` réécrit sans sélecteur de langue.
+8. **Recherche d'artisans (particulier)** — géolocalisation navigateur bloquée en HTTP non-sécurisé (attendu, même limite que documentée ailleurs) — contourné via clic sur la carte Leaflet, résultats triés par distance corrects.
+9. **`MissionDetailView` réécrit** (la plus grosse étape) — push temps réel (Echo/typing/presence/emoji/appel) remplacé par polling 15s + REST simple. **Les deux machines à états complètes vérifiées intégralement en navigateur, en changeant de compte réel à chaque étape** : horaire (ouverte→devis→choisi→confirmée→compteur démarré→messages échangés→terminée→avis mutuel→clôturée) ET forfait (ouverte→devis→choisi→confirmée→montant proposé→montant confirmé→avis mutuel→clôturée). Review gate confirmée bloquante (redirection auto vers `/reviews/pending`) et débloquante après le 2e avis.
+10. **Polish** — `vue-tsc --noEmit` 0 erreur, grep complet confirmant aucun résidu `@capacitor`/Echo/Call/favoris/portfolio/quote-templates dans le code (seulement des commentaires explicatifs sur leur absence volontaire, et des clés i18n inutilisées dans `fr.json`, sans impact).
+
+### ⚠️ Un vrai bug d'infra backend rencontré (pas un bug du client web)
+`php artisan reverb:start` n'était pas lancé en début de session — chaque mutation qui déclenche un `broadcast()->toOthers()` (ex. accepter un devis) renvoyait un **500** côté client (le broadcast Pusher/Reverb échoue avec `cURL error 7: Connection refused`, propageant une exception après que l'opération métier a déjà réussi en base). L'opération réussit malgré le 500 affiché — relancé `reverb:start` et tout a fonctionné normalement ensuite. **Réflexe pour toute session future testant ce backend** : toujours vérifier `ss -tlnp | grep 8080` (Reverb) en plus de 8787 (API) avant de tester un flux qui touche mission/devis/review.
+
+### État des process / données à la fin de session
+- Backend `php artisan serve --port=8787` + `php artisan reverb:start` (port 8080) tous deux lancés et nécessaires pour tester.
+- Dev server du client web tourne côté **Windows** (via `cmd.exe`) sur le port **5195**, accessible depuis WSL via `http://172.22.16.1:5195`.
+- Comptes de test : `webtest_particulier@test.com` / `webtest_artisan@test.com` (mdp `secret123`). Missions #16 (horaire) et #17 (forfait) existent et sont maintenant **toutes deux au statut `reviewed`** (cycle complet testé) — libres d'être réutilisées ou nettoyées à la reprise. Mission #17 a été reclassée en catégorie "Plombier" pour permettre au même artisan de test de la traiter (changement de données de test uniquement, pas de code).
+- **Rien n'est commité** — `sos-maison-api-web/` est un dossier untracked en entier. Committer sur demande explicite de l'utilisateur.
+
+### Prochaine étape (si l'utilisateur veut continuer)
+Milestone 1 est fonctionnellement complet. Options pour la suite : (1) commiter ce Milestone, (2) démarrer un Milestone 2 (choisir parmi i18n multi-langue, Reverb temps réel, favoris/templates/portfolio/badges/price-guidance, ou FCM — tout ce qui a été volontairement différé), ou (3) polish visuel supplémentaire (grille responsive multi-colonnes pour les listes, actuellement une seule colonne pleine largeur capée à 1100px).
+
 ## ✅ RÉSOLU (session 2026-12-17, suite) — price guidance (5e et dernier item du backlog connexion)
 
 **Contexte** : dernier item du backlog "connexion client-artisan" (après broadcast instantané, auto-expiration, badges de confiance). Objectif : suggérer un budget réaliste au particulier au moment de poster une mission, basé sur les missions terminées passées de la même catégorie.
