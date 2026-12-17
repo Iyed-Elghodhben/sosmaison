@@ -167,7 +167,9 @@
   },
   "badges": {
     "topRated": "Top noté",
-    "quickResponder": "Réponse rapide"
+    "quickResponder": "Réponse rapide",
+    "idDeclared": "Identité déclarée",
+    "phoneConfirmed": "Téléphone confirmé"
   },
   "profile": {
     "title": "Mon profil",
@@ -186,6 +188,11 @@
     "website": "Site web",
     "facebookPage": "Page Facebook",
     "hourlyRateField": "Taux horaire (DT/h)",
+    "idCardNumber": "Numéro de CIN",
+    "idCardNumberHint": "Déclaratif pour l'instant — aide à instaurer la confiance avec les clients.",
+    "confirmPhone": "Confirmer ce numéro",
+    "phoneConfirmed": "Numéro confirmé",
+    "phoneConfirmedToast": "Numéro confirmé.",
     "preference": "Préférence",
     "preferenceHourly": "Horaire",
     "preferenceFixed": "Forfait",

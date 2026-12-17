@@ -241,4 +241,36 @@ class QuickWinFeaturesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.type', 'mission_posted');
     }
+
+    public function test_artisan_declared_id_and_confirmed_phone_show_as_badges()
+    {
+        $artisan = $this->registerAndLogin('artisan');
+
+        // Nothing declared yet.
+        $this->getJson('/api/v1/profile/artisan/stats', $artisan['headers'])
+            ->assertOk()
+            ->assertJsonPath('data.badges', []);
+
+        // Confirming with no phone on file is a no-op, not a crash.
+        $this->postJson('/api/v1/profile/artisan/phone/confirm', [], $artisan['headers'])
+            ->assertStatus(422);
+
+        $this->putJson('/api/v1/profile/artisan', [
+            'phone' => '20000000',
+            'id_card_number' => '12345678',
+        ], $artisan['headers'])->assertOk();
+
+        $this->postJson('/api/v1/profile/artisan/phone/confirm', [], $artisan['headers'])->assertOk();
+
+        $this->getJson('/api/v1/profile/artisan/stats', $artisan['headers'])
+            ->assertOk()
+            ->assertJsonPath('data.badges', ['id_declared', 'phone_confirmed']);
+
+        // Changing the phone number invalidates the previous confirmation.
+        $this->putJson('/api/v1/profile/artisan', ['phone' => '90000000'], $artisan['headers'])->assertOk();
+
+        $this->getJson('/api/v1/profile/artisan/stats', $artisan['headers'])
+            ->assertOk()
+            ->assertJsonPath('data.badges', ['id_declared']);
+    }
 }

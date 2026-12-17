@@ -28,6 +28,7 @@ Route::prefix('api/v1')->group(function () {
         Route::middleware('role:artisan')->prefix('profile/artisan')->group(function () {
             Route::get('/', [ArtisanProfileController::class, 'show']);
             Route::put('/', [ArtisanProfileController::class, 'update']);
+            Route::post('phone/confirm', [ArtisanProfileController::class, 'confirmPhone']);
             Route::get('categories', [ArtisanProfileController::class, 'categories']);
             Route::put('categories', [ArtisanProfileController::class, 'setCategories']);
             Route::post('portfolio', [PortfolioController::class, 'store']);

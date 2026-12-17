@@ -7,9 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class ArtisanProfile extends Model
 {
     protected $fillable = [
-        'user_id', 'company_name', 'phone', 'address', 'email', 'website',
+        'user_id', 'company_name', 'phone', 'id_card_number', 'phone_verified_at', 'address', 'email', 'website',
         'fb_page', 'hourly_rate', 'pricing_preference', 'intervention_radius_km',
         'lat', 'lng', 'availability_status', 'rating_avg', 'rating_count',
+    ];
+
+    protected $casts = [
+        'phone_verified_at' => 'datetime',
     ];
 
     public function user()

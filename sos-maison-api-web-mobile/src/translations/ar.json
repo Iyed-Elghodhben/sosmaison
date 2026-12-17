@@ -167,7 +167,9 @@
   },
   "badges": {
     "topRated": "الأعلى تقييمًا",
-    "quickResponder": "رد سريع"
+    "quickResponder": "رد سريع",
+    "idDeclared": "الهوية مصرح بها",
+    "phoneConfirmed": "الهاتف مؤكد"
   },
   "profile": {
     "title": "ملفي الشخصي",
@@ -186,6 +188,11 @@
     "website": "الموقع الإلكتروني",
     "facebookPage": "صفحة فيسبوك",
     "hourlyRateField": "الأجر بالساعة (د.ت/سا)",
+    "idCardNumber": "رقم بطاقة التعريف",
+    "idCardNumberHint": "تصريح ذاتي حاليًا — يساعد على بناء الثقة مع العملاء.",
+    "confirmPhone": "تأكيد هذا الرقم",
+    "phoneConfirmed": "الرقم مؤكد",
+    "phoneConfirmedToast": "تم تأكيد الهاتف.",
     "preference": "التفضيل",
     "preferenceHourly": "بالساعة",
     "preferenceFixed": "سعر ثابت",

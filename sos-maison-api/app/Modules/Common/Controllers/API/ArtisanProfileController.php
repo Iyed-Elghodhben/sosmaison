@@ -29,6 +29,17 @@ class ArtisanProfileController extends Controller
         );
     }
 
+    public function confirmPhone()
+    {
+        $profile = $this->service->confirmPhone(auth('api')->user());
+
+        if (! $profile) {
+            return $this->error('Add a phone number before confirming it.');
+        }
+
+        return $this->success($profile, 'Phone confirmed.');
+    }
+
     public function categories()
     {
         return $this->success($this->service->getOwn(auth('api')->user())->categories);

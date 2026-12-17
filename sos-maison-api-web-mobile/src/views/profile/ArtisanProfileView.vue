@@ -94,6 +94,20 @@
           <ion-label position="stacked">{{ t('profile.phone') }}</ion-label>
           <ion-input v-model="profile.phone" />
         </ion-item>
+        <div class="phone-confirm-row">
+          <span v-if="profile.phone_verified_at" class="phone-confirmed-chip">
+            <ion-icon :icon="checkmarkCircle" />
+            {{ t('profile.phoneConfirmed') }}
+          </span>
+          <ion-button v-else-if="profile.phone" fill="outline" size="small" :disabled="confirmingPhone" @click="confirmPhone">
+            {{ t('profile.confirmPhone') }}
+          </ion-button>
+        </div>
+        <ion-item lines="full">
+          <ion-label position="stacked">{{ t('profile.idCardNumber') }}</ion-label>
+          <ion-input v-model="profile.id_card_number" />
+        </ion-item>
+        <p class="hint">{{ t('profile.idCardNumberHint') }}</p>
         <ion-item lines="full">
           <ion-label position="stacked">{{ t('profile.address') }}</ion-label>
           <ion-input v-model="profile.address" />
@@ -222,7 +236,7 @@ import {
   IonPage, IonContent,
   IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonSkeletonText,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, cameraOutline, closeCircle, trashOutline, swapHorizontalOutline } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline, star, locationOutline, pricetagOutline, cameraOutline, closeCircle, trashOutline, swapHorizontalOutline, checkmarkCircle } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ArtisanProfile, ArtisanStats, QuoteTemplate } from '@/core/apis/profile.apis';
@@ -242,6 +256,7 @@ const newTemplateLabel = ref('');
 const newTemplateMessage = ref('');
 const loading = ref(false);
 const switching = ref(false);
+const confirmingPhone = ref(false);
 const uploadingProject = ref(false);
 const newCaption = ref('');
 const fileInput = ref<HTMLInputElement>();
@@ -303,10 +318,31 @@ async function save() {
     const { data } = await profileApi.updateArtisanProfile(profile.value!);
     profile.value = data.data!;
     toast.show(t('profile.updated'));
+    // id_card_number affects the "id_declared" badge, which lives on the
+    // stats response, not the profile one — refetch so it shows up without
+    // needing a full page remount.
+    const statsRes = await profileApi.getArtisanStats();
+    stats.value = statsRes.data.data!;
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   } finally {
     loading.value = false;
+  }
+}
+
+async function confirmPhone() {
+  confirmingPhone.value = true;
+  try {
+    const { data } = await profileApi.confirmArtisanPhone();
+    // Merge in just the field that changed — replacing the whole profile
+    // object would silently discard any other field the artisan was
+    // mid-editing (e.g. an ID card number not yet saved).
+    profile.value!.phone_verified_at = data.data!.phone_verified_at;
+    toast.show(t('profile.phoneConfirmedToast'));
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  } finally {
+    confirmingPhone.value = false;
   }
 }
 
@@ -465,6 +501,23 @@ async function logout() {
   background: var(--app-brand-tint);
   color: var(--ion-color-primary);
   white-space: nowrap;
+}
+
+.phone-confirm-row {
+  margin: -4px 0 var(--app-space-sm);
+}
+
+.phone-confirmed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--status-completed-fg);
+}
+
+.phone-confirmed-chip ion-icon {
+  font-size: 15px;
 }
 
 .stats-grid {

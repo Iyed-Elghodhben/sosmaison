@@ -167,7 +167,9 @@
   },
   "badges": {
     "topRated": "Top rated",
-    "quickResponder": "Quick responder"
+    "quickResponder": "Quick responder",
+    "idDeclared": "Identity declared",
+    "phoneConfirmed": "Phone confirmed"
   },
   "profile": {
     "title": "My profile",
@@ -186,6 +188,11 @@
     "website": "Website",
     "facebookPage": "Facebook page",
     "hourlyRateField": "Hourly rate (DT/h)",
+    "idCardNumber": "ID card number",
+    "idCardNumberHint": "Self-declared for now — helps build trust with customers.",
+    "confirmPhone": "Confirm this number",
+    "phoneConfirmed": "Number confirmed",
+    "phoneConfirmedToast": "Phone confirmed.",
     "preference": "Preference",
     "preferenceHourly": "Hourly",
     "preferenceFixed": "Fixed price",

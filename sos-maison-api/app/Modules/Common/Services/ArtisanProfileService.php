@@ -19,7 +19,33 @@ class ArtisanProfileService
     public function update(User $user, array $data): ArtisanProfile
     {
         $profile = $user->artisanProfile()->firstOrFail();
+
+        // A phone confirmation only means something for the specific number
+        // that was confirmed — changing the number invalidates it.
+        if (array_key_exists('phone', $data) && $data['phone'] !== $profile->phone) {
+            $data['phone_verified_at'] = null;
+        }
+
         $profile->update($data);
+
+        return $profile->load('categories');
+    }
+
+    /**
+     * Self-reported phone confirmation (Phase 1: no real OTP/SMS provider
+     * wired up yet — this is a declared-correct toggle, not third-party
+     * verification). Swap for a real code-based check once Twilio/SMS is
+     * available without changing the call site.
+     */
+    public function confirmPhone(User $user): ?ArtisanProfile
+    {
+        $profile = $user->artisanProfile()->firstOrFail();
+
+        if (! $profile->phone) {
+            return null;
+        }
+
+        $profile->update(['phone_verified_at' => now()]);
 
         return $profile->load('categories');
     }
@@ -78,6 +104,14 @@ class ArtisanProfileService
             $badges[] = 'top_rated';
         }
 
+        if ($profile->id_card_number) {
+            $badges[] = 'id_declared';
+        }
+
+        if ($profile->phone_verified_at) {
+            $badges[] = 'phone_confirmed';
+        }
+
         $quotes = Quote::where('artisan_id', $artisanUserId)
             ->with('mission:id,created_at')
             ->limit(20)
@@ -115,7 +149,11 @@ class ArtisanProfileService
                 // Cheap-only: no per-artisan query here, this runs over a whole
                 // list. "quick_responder" needs an extra query per artisan, so
                 // it's only computed for single-artisan views (see badgesFor()).
-                $profile->badges = $profile->rating_avg >= 4.5 && $profile->rating_count >= 3 ? ['top_rated'] : [];
+                $badges = [];
+                if ($profile->rating_avg >= 4.5 && $profile->rating_count >= 3) $badges[] = 'top_rated';
+                if ($profile->id_card_number) $badges[] = 'id_declared';
+                if ($profile->phone_verified_at) $badges[] = 'phone_confirmed';
+                $profile->badges = $badges;
 
                 return $profile;
             })
