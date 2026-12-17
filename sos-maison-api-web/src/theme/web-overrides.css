@@ -1,0 +1,14 @@
+/*
+ * Desktop-first override of the mobile app's phone-width-column treatment.
+ * Mobile caps ion-app at 480px even on desktop browsers purely so its
+ * bottom-tab-bar testing didn't look absurd on a wide viewport — this web
+ * client has no bottom tab bar (see TopNavBar.vue) and is meant to use the
+ * available width, so the cap is raised generously instead of kept narrow.
+ * Revisit with a proper responsive grid pass once there's real content to
+ * tune against (see active-tasks.md polish step).
+ */
+ion-content::part(scroll) {
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+}

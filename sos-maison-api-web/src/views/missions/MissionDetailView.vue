@@ -1,0 +1,663 @@
+<template>
+  <ion-page>
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button default-href="/" /></ion-buttons>
+        <ion-title>{{ t('missions.detail.titlePrefix', { id: missionId }) }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding" v-if="mission">
+      <div class="card mission-head">
+        <div class="mission-head-top">
+          <CategoryIcon :slug="mission.service_category?.slug" :icon="mission.service_category?.icon" />
+          <MissionStatusBadge :status="mission.status" />
+        </div>
+        <h2>{{ categoryName(mission.service_category?.slug, mission.service_category?.name) }}</h2>
+        <img v-if="mission.photo_url" :src="mission.photo_url" class="mission-photo" />
+        <p class="mission-description">{{ mission.description }}</p>
+        <p class="mission-pricing">{{ mission.pricing_type === 'hourly' ? t('common.hourlyRate') : t('common.fixedPrice') }}</p>
+        <p v-if="mission.final_amount !== null" class="mission-amount">{{ t('missions.detail.finalAmount', { amount: mission.final_amount }) }}</p>
+      </div>
+
+      <!-- Live timer, in progress -->
+      <div v-if="mission.status === 'in_progress'" class="timer-card">
+        <p class="timer-label">{{ t('missions.detail.timerLabel') }}</p>
+        <p class="timer-value">{{ elapsed }}</p>
+        <ion-button v-if="isParticulier" expand="block" color="light" @click="act(missions.end)">{{ t('missions.detail.endMission') }}</ion-button>
+      </div>
+
+      <!-- Particulier: pending quotes to pick from -->
+      <div v-if="isParticulier && mission.status === 'open'" class="section">
+        <h3 class="section-title">{{ t('missions.detail.quotesReceived') }}</h3>
+        <div class="quote-list">
+          <div v-for="q in pendingQuotes" :key="q.id" class="quote-item">
+            <div class="quote-item-avatar"><ion-icon :icon="personCircleOutline" /></div>
+            <div class="quote-item-body">
+              <h4>{{ q.artisan?.name }}</h4>
+              <p class="quote-item-amount">
+                <template v-if="q.amount">{{ q.amount }} DT</template>
+                <template v-else-if="q.proposed_hourly_rate">{{ q.proposed_hourly_rate }} DT/h</template>
+              </p>
+              <p v-if="q.message" class="quote-item-message">{{ q.message }}</p>
+            </div>
+            <ion-button size="small" @click="accept(q.id)">{{ t('missions.detail.choose') }}</ion-button>
+          </div>
+        </div>
+        <EmptyState v-if="!pendingQuotes.length" :icon="timeOutline" :title="t('missions.detail.waitingQuotesTitle')" :subtitle="t('missions.detail.waitingQuotesSubtitle')" />
+        <ion-button expand="block" color="danger" fill="outline" class="ion-margin-top" @click="cancel">{{ t('missions.detail.cancelMission') }}</ion-button>
+      </div>
+
+      <!-- Artisan: submit a quote -->
+      <div v-if="isArtisan && mission.status === 'open' && !myQuote" class="card section">
+        <h3 class="section-title">{{ t('missions.detail.sendQuote') }}</h3>
+        <ion-item v-if="mission.pricing_type === 'fixed'" lines="full">
+          <ion-label position="stacked">{{ t('missions.detail.quoteAmount') }}</ion-label>
+          <ion-input v-model.number="quoteForm.amount" type="number" />
+        </ion-item>
+        <ion-item v-else lines="full">
+          <ion-label position="stacked">{{ t('missions.detail.quoteHourlyRate') }}</ion-label>
+          <ion-input v-model.number="quoteForm.proposed_hourly_rate" type="number" />
+        </ion-item>
+        <ion-item lines="none">
+          <ion-label position="stacked">{{ t('missions.detail.quoteMessage') }}</ion-label>
+          <ion-textarea v-model="quoteForm.message" :placeholder="t('missions.detail.quoteMessagePlaceholder')" />
+        </ion-item>
+        <ion-button expand="block" class="ion-margin-top" @click="submitQuote">{{ t('missions.detail.sendQuote') }}</ion-button>
+      </div>
+      <div v-else-if="isArtisan && mission.status === 'open' && myQuote" class="info-banner">
+        <ion-icon :icon="timeOutline" />
+        {{ t('missions.detail.quoteSentWaiting') }}
+      </div>
+
+      <!-- Artisan: accept/decline assignment -->
+      <div v-if="isArtisan && mission.status === 'assigned' && mission.assigned_artisan_id === authId" class="card section">
+        <p class="section-hint">{{ t('missions.detail.chosenHint') }}</p>
+        <ion-button expand="block" @click="act(missions.acceptAssignment)">{{ t('missions.detail.accept') }}</ion-button>
+        <ion-button expand="block" color="danger" fill="outline" @click="act(missions.declineAssignment)">{{ t('missions.detail.decline') }}</ion-button>
+      </div>
+
+      <!-- Artisan: start timer (hourly, accepted) -->
+      <div v-if="isArtisan && mission.status === 'accepted' && mission.pricing_type === 'hourly'">
+        <ion-button expand="block" @click="act(missions.startTimer)">
+          <ion-icon slot="start" :icon="playOutline" />
+          {{ t('missions.detail.startTimer') }}
+        </ion-button>
+      </div>
+
+      <!-- Particulier: end an accepted fixed mission -->
+      <div v-if="isParticulier && mission.status === 'accepted' && mission.pricing_type === 'fixed'">
+        <ion-button expand="block" @click="act(missions.end)">{{ t('missions.detail.endMission') }}</ion-button>
+      </div>
+
+      <!-- Artisan: submit final amount (fixed, pending_completion) -->
+      <div v-if="isArtisan && mission.status === 'pending_completion' && mission.final_amount_proposed === null" class="card section">
+        <ion-item lines="none">
+          <ion-label position="stacked">{{ t('missions.detail.finalAmountLabel') }}</ion-label>
+          <ion-input v-model.number="finalAmount" type="number" />
+        </ion-item>
+        <ion-button expand="block" class="ion-margin-top" @click="submitAmount">{{ t('missions.detail.sendAmount') }}</ion-button>
+      </div>
+
+      <!-- Particulier: confirm final amount (fixed, pending_completion) -->
+      <div v-if="isParticulier && mission.status === 'pending_completion' && mission.final_amount_proposed !== null" class="info-banner info-banner--amount">
+        {{ t('missions.detail.artisanProposes') }} <strong class="num">{{ mission.final_amount_proposed }} DT</strong>
+        <ion-button expand="block" class="ion-margin-top" @click="act(missions.confirmAmount)">{{ t('missions.detail.confirmAmount') }}</ion-button>
+      </div>
+
+      <!-- Review CTA -->
+      <ion-button
+        v-if="mission.status === 'completed'"
+        expand="block"
+        color="primary"
+        :router-link="`/missions/${missionId}/review`"
+      >
+        <ion-icon slot="start" :icon="starOutline" />
+        {{ t('missions.detail.leaveReview') }}
+      </ion-button>
+
+      <!-- Messaging (plain REST — no live push in this milestone) -->
+      <div v-if="mission.assigned_artisan_id" class="card chat-card">
+        <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
+
+        <div class="chat" ref="chatScrollEl">
+          <div v-if="!messagesLoaded" class="chat-skeleton">
+            <ion-skeleton-text :animated="true" class="chat-bubble-skeleton chat-bubble-skeleton--theirs" style="width: 55%" />
+            <ion-skeleton-text :animated="true" class="chat-bubble-skeleton chat-bubble-skeleton--mine" style="width: 40%" />
+            <ion-skeleton-text :animated="true" class="chat-bubble-skeleton chat-bubble-skeleton--theirs" style="width: 65%" />
+          </div>
+          <div v-if="messagesLoaded && !messages.length" class="chat-empty">
+            <ion-icon :icon="chatbubbleEllipsesOutline" />
+            <p>{{ t('missions.detail.noMessages') }}</p>
+          </div>
+          <div
+            v-for="m in messages"
+            :key="m.id"
+            class="chat-bubble"
+            :class="m.sender_id === authId ? 'chat-bubble--mine' : 'chat-bubble--theirs'"
+          >
+            <span>{{ m.body }}</span>
+            <ion-icon
+              v-if="m.sender_id === authId"
+              class="chat-bubble-status"
+              :icon="m.read_at ? checkmarkDoneOutline : checkmarkOutline"
+            />
+          </div>
+        </div>
+        <div class="chat-input">
+          <ion-input
+            v-model="newMessage"
+            :placeholder="t('missions.detail.messagePlaceholder')"
+            @keyup.enter="sendMessage"
+          />
+          <ion-button fill="clear" @click="sendMessage">
+            <ion-icon slot="icon-only" :icon="sendOutline" />
+          </ion-button>
+        </div>
+      </div>
+    </ion-content>
+    <ion-content class="ion-padding" v-else>
+      <div class="card mission-head">
+        <div class="mission-head-top">
+          <ion-skeleton-text :animated="true" class="mission-icon-skeleton" />
+          <ion-skeleton-text :animated="true" class="mission-badge-skeleton" />
+        </div>
+        <ion-skeleton-text :animated="true" style="width: 50%; height: 20px; margin-top: 8px" />
+        <ion-skeleton-text :animated="true" style="width: 90%; height: 14px; margin-top: 10px" />
+        <ion-skeleton-text :animated="true" style="width: 35%; height: 12px; margin-top: 8px" />
+      </div>
+    </ion-content>
+  </ion-page>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
+import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import {
+  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
+  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonIcon, IonSkeletonText,
+} from '@ionic/vue';
+import {
+  personCircleOutline, timeOutline, playOutline, starOutline, sendOutline,
+  checkmarkOutline, checkmarkDoneOutline, chatbubbleEllipsesOutline,
+} from 'ionicons/icons';
+import { useMissionsStore } from '@/stores/missionsStore';
+import { useQuotesStore } from '@/stores/quotesStore';
+import { useAuthStore } from '@/stores/auth';
+import { useToastStore } from '@/stores/toastStore';
+import { errorMessage } from '@/core/helpers/errorMessage';
+import * as messageApi from '@/core/apis/message.apis';
+import type { Message } from '@/core/apis/message.apis';
+import * as missionApi from '@/core/apis/mission.apis';
+import type { Mission } from '@/core/apis/mission.apis';
+import { useCategoryName } from '@/core/composables/useCategoryName';
+import CategoryIcon from '@/components/CategoryIcon.vue';
+import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
+import EmptyState from '@/components/EmptyState.vue';
+
+// No Reverb/WebRTC in this milestone (see .claude/active-tasks.md) — mission
+// state changes are caught by polling instead of a live push event, using
+// the same before/after comparison the mobile app used for its toast text.
+const POLL_INTERVAL_MS = 15_000;
+
+const { t } = useI18n();
+const { categoryName } = useCategoryName();
+const route = useRoute();
+const missionId = Number(route.params.id);
+const missions = useMissionsStore();
+const quotes = useQuotesStore();
+const auth = useAuthStore();
+const toast = useToastStore();
+
+const mission = computed(() => missions.current);
+const isArtisan = computed(() => auth.isArtisan);
+const isParticulier = computed(() => auth.isParticulier);
+const authId = computed(() => auth.user?.id);
+
+const pendingQuotes = computed(() => (mission.value?.quotes ?? []).filter((q) => q.status === 'pending'));
+const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artisan_id === authId.value));
+
+const quoteForm = ref({ amount: undefined as number | undefined, proposed_hourly_rate: undefined as number | undefined, message: '' });
+const finalAmount = ref<number | undefined>();
+const messages = ref<Message[]>([]);
+const messagesLoaded = ref(false);
+const newMessage = ref('');
+const elapsed = ref('00:00:00');
+const chatScrollEl = ref<HTMLElement | null>(null);
+let timerHandle: number | undefined;
+let pollHandle: number | undefined;
+
+function scrollChatToBottom() {
+  nextTick(() => {
+    const el = chatScrollEl.value;
+    if (el) el.scrollTop = el.scrollHeight;
+  });
+}
+
+watch(messages, scrollChatToBottom, { deep: true });
+
+async function load() {
+  await missions.fetchOne(missionId);
+  if (mission.value?.assigned_artisan_id) {
+    const { data } = await messageApi.listMessages(missionId);
+    messages.value = data.data ?? [];
+    messagesLoaded.value = true;
+    scrollChatToBottom();
+    markAsRead();
+  }
+}
+
+async function markAsRead() {
+  if (!messages.value.some((m) => m.receiver_id === authId.value && !m.read_at)) return;
+  try {
+    await messageApi.markMessagesRead(missionId);
+    const readAt = new Date().toISOString();
+    messages.value = messages.value.map((m) => (m.receiver_id === authId.value && !m.read_at ? { ...m, read_at: readAt } : m));
+  } catch {
+    // Best-effort — a failed read receipt isn't worth surfacing to the user.
+  }
+}
+
+function describeMissionUpdate(previous: Mission | null, updated: Mission): string {
+  if (previous?.status === 'in_progress' && updated.status === 'completed') {
+    return isArtisan.value ? t('missions.detail.updates.counterStoppedByParticulier') : t('missions.detail.updates.counterStopped');
+  }
+  if (previous?.status !== 'in_progress' && updated.status === 'in_progress') {
+    return isParticulier.value ? t('missions.detail.updates.counterStartedByArtisan') : t('missions.detail.updates.counterStarted');
+  }
+  if (previous?.final_amount_proposed === null && updated.final_amount_proposed !== null) {
+    return isParticulier.value ? t('missions.detail.updates.amountProposed') : t('missions.detail.updates.amountSent');
+  }
+  if (previous?.status === 'pending_completion' && updated.status === 'completed') {
+    return isArtisan.value ? t('missions.detail.updates.amountConfirmedByArtisan') : t('missions.detail.updates.amountConfirmed');
+  }
+  if (previous?.status === 'accepted' && updated.status === 'pending_completion') {
+    return isArtisan.value ? t('missions.detail.updates.finishedByParticulier') : t('missions.detail.updates.missionFinished');
+  }
+  if (previous?.status === 'assigned' && updated.status === 'accepted') {
+    return t('missions.detail.updates.acceptedByArtisan');
+  }
+  if (previous?.status === 'assigned' && updated.status === 'open') {
+    return t('missions.detail.updates.declinedByArtisan');
+  }
+  if (updated.status === 'cancelled') {
+    return t('missions.detail.updates.cancelled');
+  }
+  return t('missions.detail.updates.updated');
+}
+
+async function poll() {
+  const previous = mission.value;
+  const { data } = await missionApi.getMission(missionId);
+  const updated = data.data;
+  if (!updated || !previous) return;
+  const changed = updated.status !== previous.status || updated.final_amount_proposed !== previous.final_amount_proposed;
+  missions.setCurrent(updated);
+  if (changed) {
+    toast.show(describeMissionUpdate(previous, updated));
+  }
+  if (mission.value?.assigned_artisan_id) {
+    const { data: msgData } = await messageApi.listMessages(missionId);
+    const incoming = msgData.data ?? [];
+    if (incoming.length !== messages.value.length) {
+      messages.value = incoming;
+      markAsRead();
+    }
+  }
+}
+
+onMounted(() => {
+  load();
+  timerHandle = window.setInterval(() => {
+    if (mission.value?.status === 'in_progress' && mission.value.started_at) {
+      const seconds = Math.floor((Date.now() - new Date(mission.value.started_at).getTime()) / 1000);
+      const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+      const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+      const s = String(seconds % 60).padStart(2, '0');
+      elapsed.value = `${h}:${m}:${s}`;
+    }
+  }, 1000);
+  pollHandle = window.setInterval(poll, POLL_INTERVAL_MS);
+});
+
+onUnmounted(() => {
+  window.clearInterval(timerHandle);
+  window.clearInterval(pollHandle);
+});
+
+async function accept(quoteId: number) {
+  try {
+    await quotes.accept(missionId, quoteId);
+    await load();
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function cancel() {
+  try {
+    await missions.cancel(missionId);
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function submitQuote() {
+  try {
+    await quotes.submit(missionId, quoteForm.value);
+    await load();
+    toast.show(t('missions.detail.quoteSent'));
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function submitAmount() {
+  try {
+    await missions.submitFinalAmount(missionId, finalAmount.value!);
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function act(fn: (id: number) => Promise<void>) {
+  try {
+    await fn(missionId);
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function sendMessage() {
+  if (!newMessage.value.trim()) return;
+  try {
+    await messageApi.sendMessage(missionId, newMessage.value);
+    newMessage.value = '';
+    const { data } = await messageApi.listMessages(missionId);
+    messages.value = data.data ?? [];
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+</script>
+
+<style scoped>
+.card {
+  background: var(--app-surface);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-md);
+  margin-bottom: var(--app-space-md);
+}
+
+.mission-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--app-space-sm);
+}
+
+.mission-head h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--app-ink);
+}
+
+.mission-icon-skeleton {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.mission-badge-skeleton {
+  width: 64px;
+  height: 22px;
+  border-radius: 999px;
+}
+
+.mission-photo {
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: var(--app-radius-md);
+  margin-bottom: var(--app-space-sm);
+}
+
+.mission-description {
+  font-size: 14px;
+  color: var(--app-ink-soft);
+  margin: 0 0 var(--app-space-sm);
+  line-height: 1.5;
+}
+
+.mission-pricing {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-ink-soft);
+  margin: 0;
+}
+
+.mission-amount {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+  margin: var(--app-space-xs) 0 0;
+}
+
+.timer-card {
+  background: var(--ion-color-primary);
+  border-radius: var(--app-radius-lg);
+  padding: var(--app-space-lg) var(--app-space-md);
+  text-align: center;
+  margin-bottom: var(--app-space-md);
+}
+
+.timer-label {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 4px;
+}
+
+.timer-value {
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin: 0 0 var(--app-space-md);
+}
+
+.section {
+  margin-bottom: var(--app-space-md);
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-ink);
+  margin: 0 0 var(--app-space-sm);
+}
+
+.section-hint {
+  font-size: 14px;
+  color: var(--app-ink-soft);
+  margin: 0 0 var(--app-space-md);
+}
+
+.quote-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+  margin-bottom: var(--app-space-sm);
+}
+
+.chat-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.quote-item {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  background: var(--app-surface);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-card);
+  padding: var(--app-space-md);
+}
+
+.quote-item-avatar ion-icon {
+  font-size: 36px;
+  color: var(--app-ink-soft);
+}
+
+.quote-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.quote-item-body h4 {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--app-ink);
+}
+
+.quote-item-amount {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+  margin: 2px 0;
+}
+
+.quote-item-message {
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
+  margin: 0;
+}
+
+.info-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  background: var(--status-assigned-bg);
+  color: var(--status-assigned-fg);
+  border-radius: var(--app-radius-md);
+  padding: var(--app-space-md);
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: var(--app-space-md);
+}
+
+.info-banner--amount {
+  display: block;
+  color: var(--app-ink);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-card);
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+  margin-bottom: var(--app-space-sm);
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: var(--app-space-md) 0;
+  text-align: center;
+}
+
+.chat-empty ion-icon {
+  font-size: 22px;
+  color: var(--app-ink-soft);
+}
+
+.chat-empty p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-ink-soft);
+}
+
+.chat-bubble {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  max-width: 78%;
+  padding: 10px 14px;
+  border-radius: var(--app-radius-md);
+  font-size: 13.5px;
+  line-height: 1.4;
+  font-family: var(--font-sans);
+}
+
+.chat-bubble--mine {
+  align-self: flex-end;
+  background: var(--ion-color-primary);
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-bubble--theirs {
+  align-self: flex-start;
+  background: var(--ion-background-color);
+  color: var(--app-ink);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-bubble-status {
+  flex: none;
+  font-size: 14px;
+  margin-bottom: 1px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.chat-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.chat-bubble-skeleton {
+  height: 34px;
+  border-radius: var(--app-radius-md);
+}
+
+.chat-bubble-skeleton--mine {
+  align-self: flex-end;
+}
+
+.chat-bubble-skeleton--theirs {
+  align-self: flex-start;
+}
+
+.chat-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--app-surface);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-card);
+  padding: 2px 4px 2px 2px;
+}
+
+.chat-input ion-input {
+  --padding-start: 0;
+}
+</style>
