@@ -40,6 +40,9 @@
               <span class="artisan-rating-count">{{ t('artisans.reviewCount', { count: a.rating_count }) }}</span>
               <span class="artisan-distance">· {{ a.distance_km }} km</span>
             </div>
+            <div v-if="a.badges?.length" class="badge-row">
+              <span v-for="b in a.badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
+            </div>
           </div>
           <span class="availability-chip" :class="`availability-chip--${a.availability_status}`">
             {{ t(`availability.${a.availability_status}`) }}
@@ -113,6 +116,10 @@ function useMyLocation() {
       locating.value = false;
     }
   );
+}
+
+function toCamel(slug: string) {
+  return slug.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 }
 
 function onMapPosition(lat: number, lng: number) {
@@ -243,6 +250,24 @@ async function search() {
 .artisan-distance {
   color: var(--app-ink-soft);
   font-weight: 500;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.badge-chip {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  white-space: nowrap;
 }
 
 .availability-chip {

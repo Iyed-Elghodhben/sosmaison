@@ -1,4 +1,21 @@
 import ApiService from '../services/ApiService';
+import type { User } from './auth.apis';
+
+export interface PortfolioItem {
+  id: number;
+  portfolio_project_id: number;
+  image_path: string;
+  image_url: string;
+  created_at: string;
+}
+
+export interface PortfolioProject {
+  id: number;
+  artisan_profile_id: number;
+  caption: string | null;
+  items: PortfolioItem[];
+  created_at: string;
+}
 
 export interface ArtisanProfile {
   id: number;
@@ -18,6 +35,8 @@ export interface ArtisanProfile {
   rating_avg: number;
   rating_count: number;
   categories?: { id: number; name: string; slug: string }[];
+  portfolio_projects?: PortfolioProject[];
+  badges?: string[];
 }
 
 export interface ParticulierProfile {
@@ -39,9 +58,48 @@ export const updateParticulierProfile = (payload: Partial<ParticulierProfile>) =
 export interface PublicArtisanResponse {
   user: { id: number; name: string; artisan_profile?: ArtisanProfile };
   completed_missions: any[];
+  is_favorited: boolean;
+  badges: string[];
 }
 
 export const getPublicArtisan = (id: number) => ApiService.get<PublicArtisanResponse>(`/artisans/${id}`);
+
+export interface ArtisanStats {
+  completed_count: number;
+  total_earned: number;
+  this_month_earned: number;
+  rating_avg: number;
+  rating_count: number;
+  badges: string[];
+}
+
+export const getArtisanStats = () => ApiService.get<ArtisanStats>('/profile/artisan/stats');
+
+export interface QuoteTemplate {
+  id: number;
+  artisan_profile_id: number;
+  label: string;
+  message: string;
+}
+
+export const listQuoteTemplates = () => ApiService.get<QuoteTemplate[]>('/profile/artisan/quote-templates');
+export const createQuoteTemplate = (label: string, message: string) =>
+  ApiService.post<QuoteTemplate>('/profile/artisan/quote-templates', { label, message });
+export const deleteQuoteTemplate = (id: number) => ApiService.delete(`/profile/artisan/quote-templates/${id}`);
+
+export const listFavorites = () => ApiService.get<User[]>('/favorites');
+export const toggleFavorite = (artisanId: number) =>
+  ApiService.post<{ favorited: boolean }>(`/favorites/${artisanId}/toggle`);
+
+export const addPortfolioProject = (photos: File[], caption?: string) => {
+  const form = new FormData();
+  photos.forEach((photo) => form.append('photos[]', photo));
+  if (caption) form.append('caption', caption);
+  return ApiService.post<PortfolioProject>('/profile/artisan/portfolio', form);
+};
+
+export const deletePortfolioProject = (id: number) => ApiService.delete(`/profile/artisan/portfolio/${id}`);
+export const deletePortfolioItem = (id: number) => ApiService.delete(`/profile/artisan/portfolio/items/${id}`);
 
 export interface NearbyArtisan extends ArtisanProfile {
   user: { id: number; name: string };

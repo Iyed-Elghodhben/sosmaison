@@ -30,6 +30,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/profile/particulier', name: 'particulier-profile', component: () => import('@/views/profile/ParticulierProfileView.vue'), meta: { role: 'particulier' } },
 
   { path: '/artisans/browse', name: 'browse-artisans', component: () => import('@/views/artisans/BrowseArtisansView.vue'), meta: { role: 'particulier' } },
+  { path: '/artisans/favorites', name: 'favorite-artisans', component: () => import('@/views/artisans/FavoriteArtisansView.vue'), meta: { role: 'particulier' } },
   { path: '/artisans/browse/:categoryId', name: 'artisans-by-category', component: () => import('@/views/artisans/ArtisansByCategoryView.vue'), meta: { role: 'particulier' } },
   { path: '/artisans/:id', name: 'artisan-public-profile', component: () => import('@/views/artisans/ArtisanPublicProfileView.vue'), meta: { auth: true } },
 

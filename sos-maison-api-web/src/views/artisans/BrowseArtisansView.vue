@@ -2,7 +2,12 @@
   <ion-page>
     <TopNavBar />
     <ion-content class="ion-padding">
-      <h1 class="page-title">{{ t('artisans.browseTitle') }}</h1>
+      <div class="page-title-row">
+        <h1 class="page-title">{{ t('artisans.browseTitle') }}</h1>
+        <router-link to="/artisans/favorites" class="favorites-link" :aria-label="t('artisans.favorites')">
+          <ion-icon :icon="heartOutline" />
+        </router-link>
+      </div>
       <p class="hint">{{ t('artisans.browseHint') }}</p>
       <ListSkeleton v-if="loading" :count="5" />
       <div v-else class="category-list">
@@ -29,7 +34,7 @@
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { IonPage, IonContent, IonIcon } from '@ionic/vue';
-import { chevronForwardOutline } from 'ionicons/icons';
+import { chevronForwardOutline, heartOutline } from 'ionicons/icons';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
@@ -57,6 +62,33 @@ function tileStyle(cat: ServiceCategory) {
 </script>
 
 <style scoped>
+.page-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.page-title-row .page-title {
+  margin: 0;
+}
+
+.favorites-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-card);
+  color: var(--ion-color-primary);
+  flex: none;
+}
+
+.favorites-link ion-icon {
+  font-size: 18px;
+}
+
 .hint {
   font-size: 13.5px;
   color: var(--app-ink-soft);

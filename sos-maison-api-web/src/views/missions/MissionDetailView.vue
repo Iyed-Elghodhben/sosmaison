@@ -58,6 +58,17 @@
           <ion-label position="stacked">{{ t('missions.detail.quoteHourlyRate') }}</ion-label>
           <ion-input v-model.number="quoteForm.proposed_hourly_rate" type="number" />
         </ion-item>
+        <div v-if="quoteTemplates.length" class="template-row">
+          <button
+            v-for="tpl in quoteTemplates"
+            :key="tpl.id"
+            type="button"
+            class="template-chip"
+            @click="quoteForm.message = tpl.message"
+          >
+            {{ tpl.label }}
+          </button>
+        </div>
         <ion-item lines="none">
           <ion-label position="stacked">{{ t('missions.detail.quoteMessage') }}</ion-label>
           <ion-textarea v-model="quoteForm.message" :placeholder="t('missions.detail.quoteMessagePlaceholder')" />
@@ -188,6 +199,8 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
+import * as profileApi from '@/core/apis/profile.apis';
+import type { QuoteTemplate } from '@/core/apis/profile.apis';
 import type { Mission } from '@/core/apis/mission.apis';
 import { getEcho } from '@/core/services/EchoService';
 import { useCategoryName } from '@/core/composables/useCategoryName';
@@ -213,6 +226,7 @@ const pendingQuotes = computed(() => (mission.value?.quotes ?? []).filter((q) =>
 const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artisan_id === authId.value));
 
 const quoteForm = ref({ amount: undefined as number | undefined, proposed_hourly_rate: undefined as number | undefined, message: '' });
+const quoteTemplates = ref<QuoteTemplate[]>([]);
 const finalAmount = ref<number | undefined>();
 const messages = ref<Message[]>([]);
 const messagesLoaded = ref(false);
@@ -304,6 +318,9 @@ function subscribeToChannel() {
 
 onMounted(() => {
   load();
+  if (isArtisan.value) {
+    profileApi.listQuoteTemplates().then(({ data }) => { quoteTemplates.value = data.data ?? []; }).catch(() => {});
+  }
   timerHandle = window.setInterval(() => {
     if (mission.value?.status === 'in_progress' && mission.value.started_at) {
       const seconds = Math.floor((Date.now() - new Date(mission.value.started_at).getTime()) / 1000);
@@ -478,6 +495,23 @@ async function sendMessage() {
 
 .section {
   margin-bottom: var(--app-space-md);
+}
+
+.template-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--app-space-sm);
+}
+
+.template-chip {
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .section-title {
