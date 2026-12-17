@@ -1,5 +1,25 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
+## ⚠️ RÉSOLU PARTIELLEMENT (session 2026-12-17, suite) — `sos-maison-api-web` Milestone 2, 2e item : favoris + quick-wins — commité, **PAS vérifié en navigateur**
+
+**Contexte** : 2e item du Milestone 2 choisi par l'utilisateur — favoris, templates de devis, portfolio photo artisan, badges (le lot que mobile avait construit ensemble en une session "quick wins"). Portage mécanique quasi pur depuis le mobile (aucun des 4 ne touche Capacitor), backend inchangé.
+
+### Fait
+- `profile.apis.ts` : types/fonctions `ArtisanStats`/`QuoteTemplate`/`PortfolioItem`/`PortfolioProject` + `getArtisanStats`/`listQuoteTemplates`+CRUD/`listFavorites`+`toggleFavorite`/`addPortfolioProject`+CRUD réintroduits tels quels.
+- `ArtisanProfileView.vue` : carte stats+badges, section portfolio (upload multi-photos + légende, suppression projet/photo), section templates de devis (CRUD) réinjectées à leur emplacement d'origine.
+- `ArtisanPublicProfileView.vue` : bouton favori (cœur), ligne de badges, grille portfolio en lecture seule réinjectés.
+- `ArtisansByCategoryView.vue` : ligne de badges par carte artisan. `BrowseArtisansView.vue` : lien favoris (icône cœur) à côté du titre.
+- Nouvelle `FavoriteArtisansView.vue` (copie conforme du mobile) + route `/artisans/favorites` (enregistrée avant `/artisans/:id`).
+- `MissionDetailView.vue` : chips de templates de devis réinjectées dans le formulaire de devis artisan.
+
+### ⚠️ Piège d'environnement rencontré cette session (déjà documenté, reconfirmé) — Playwright a planté **4 fois d'affilée**
+`mcp__plugin_playwright_playwright__*` (la variante qui avait très bien fonctionné tout le reste de cette session, des dizaines d'appels réussis) a soudainement planté systématiquement (`SIGTRAP`) au lancement, y compris après avoir vidé le profil Chrome MCP (`/root/.cache/ms-playwright-mcp/mcp-chrome-*`). Confirme la note déjà présente dans la mémoire long-terme : c'est une possibilité permanente à anticiper, pas une régression de code — ne pas s'acharner à répéter au-delà de 2-3 tentatives.
+
+**Contournement appliqué cette fois** : vérification via **appels API directs** (curl) contre le vrai backend pour chacune des 4 fonctionnalités — confirmé que les formes de réponse backend correspondent exactement aux interfaces TypeScript attendues : `GET /profile/artisan/stats`, création+liste de `POST`/`GET /profile/artisan/quote-templates`, upload multipart `POST /profile/artisan/portfolio` (vérifié visible à la fois sur le profil propre et sur le profil public), `POST /favorites/{id}/toggle` + `GET /favorites` (vérifié la forme imbriquée `artisan_profile` que `FavoriteArtisansView` caste). `vue-tsc` 0 erreur. **Committé** (`bb1753f`) sur demande explicite de l'utilisateur malgré l'absence de test UI réel, car le risque est jugé faible (portage mécanique de code mobile déjà éprouvé + contrats API vérifiés + typage strict vérifié) — mais **le clic-à-clic réel en navigateur reste à faire à la reprise**, en particulier : le rendu visuel des sections réinjectées dans `ArtisanProfileView`/`ArtisanPublicProfileView` (aucun aperçu visuel pris cette session), le bon fonctionnement du file input portfolio dans un vrai navigateur, et l'interaction des chips de templates dans le formulaire de devis.
+
+### Données de test laissées en base (pas nettoyées, pas gênantes)
+Un template de devis ("Dispo demain") et une photo de portfolio ("Test portfolio", un PNG 1×1 généré) ont été créés sur le compte `webtest_artisan@test.com` via les appels curl de vérification, et ce compte est maintenant en favori du compte `webtest_particulier@test.com`. Utilisables tels quels pour la vérification UI à la reprise, ou à supprimer si gênants.
+
 ## ✅ RÉSOLU (session 2026-12-17, suite) — `sos-maison-api-web` Milestone 2, 1er item : messagerie temps réel (Reverb)
 
 **Contexte** : Milestone 1 (ci-dessous) committé (`ba6b943`/`9f293ff`) et poussé sur demande explicite. L'utilisateur a choisi la messagerie temps réel comme premier item du Milestone 2 — remplacer le polling 15s de `MissionDetailView` par du vrai push Reverb, explicitement scopé aux messages + mises à jour de statut de mission uniquement (pas d'indicateur de frappe, pas de présence en ligne, pas de picker emoji, pas d'appel vocal — tout ça reste différé, comme sur mobile à l'époque). Plan écrit et approuvé (`EnterPlanMode`/`ExitPlanMode`), backend inchangé (Reverb/les events `MessageSent`/`MissionUpdated`/le canal `mission.{id}` existaient déjà, consommés tels quels).
