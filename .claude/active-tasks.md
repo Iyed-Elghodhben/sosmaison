@@ -1,7 +1,23 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
-## ✅ RÉSOLU (session 2026-12-18, suite) — `sos-maison-api-web` Milestone 2, 4e item : i18n (FR/EN/AR + RTL) — vérifié en live, commité (`c870bc1`)
+## ✅ RÉSOLU (session 2026-12-18, suite) — Page d'accueil publique pour `sos-maison-api-web` — vérifié en live, commité (`2407592`)
 
+**Demande utilisateur** : "quelque chose comme thumbtack.com / checkatrade.com, mais spécial pour mon projet" — le client web n'avait aucune page publique (`/` redirigeait direct vers `/login`). Inspiré de la structure de ces sites (recherche hero, grille de catégories, signaux de confiance, double appel à l'action particulier/artisan) mais construit comme quelque chose de propre à SOSMaison : tokens de design existants, **aucune statistique inventée** (pas de endpoint public pour des chiffres globaux), **barre de recherche "teaser"** qui redirige vers l'inscription plutôt que de simuler une vraie recherche (pas de endpoint catégorie public). Zéro changement backend.
+
+### Fait
+- Nouveau `PublicNavBar.vue` (distinct de `TopNavBar.vue`, qui suppose toujours un `auth.user`).
+- Nouveau `LandingView.vue` : hero + recherche teaser, "comment ça marche" (3 étapes), grille de 8 catégories populaires (5 avec vraies couleurs thématiques + 3 en fallback gris), section confiance (avis obligatoires, badges, paiement sécurisé, rayon géographique), bande double CTA (reprend le style du sélecteur de rôle de `RegisterView`), footer avec sélecteur de langue.
+- `router/index.ts` : `/` est maintenant une vraie route (`meta: { guest: true }`) au lieu d'un `redirect()`, avec un cas spécial dans `beforeEach` qui renvoie les utilisateurs déjà connectés vers leur page de rôle (comportement identique à avant).
+- `RegisterView.vue` : lit `?role=` dans l'URL pour présélectionner la carte particulier/artisan depuis les CTA de la landing page.
+- Nouveau namespace i18n `landing` dans les 3 langues (FR/EN/AR) — **copie entièrement nouvelle**, pas de précédent mobile à porter cette fois (confirmé : mobile n'a jamais eu de landing page non plus).
+
+### Vérifié en live (Playwright + proxy `socat` déjà en place cette session)
+Rendu correct déconnecté (pas de redirection vers `/login`), les deux CTA de rôle atterrissent sur `/register` avec le bon rôle présélectionné (capturé visuellement), utilisateur connecté visitant `/` toujours bien redirigé vers sa page de rôle (non-régression), et **le RTL arabe se mirror parfaitement sur toute la page sans aucun CSS custom** (nav, hero, cartes d'étapes numérotées 3-2-1 de droite à gauche, grille de catégories, bande CTA, footer) — exactement comme prévu par la recherche sur le reste de l'app.
+
+### ⚠️ Bug réel trouvé par l'utilisateur après coup (capture d'écran) et corrigé, commité (`7555d9f`)
+L'utilisateur a testé sur son vrai navigateur (écran large, 1920px) et envoyé une capture : la page utilisait le conteneur `ion-content` standard de l'app (plafonné à 1100px, centré — adapté aux formulaires/listes, pas à une page marketing), ce qui laissait d'énormes marges vides des deux côtés sur un grand écran. Reproduit localement à 1920px pour confirmer. **Corrigé** en restructurant la page en bandes pleine largeur (hero, comment ça marche, catégories, confiance, bande CTA double) contenant chacune une colonne intérieure de 1100px, avec un override du `max-width` global juste pour cette page. La bande CTA double est maintenant vraiment pleine largeur (deux moitiés colorées bord à bord) plutôt que deux cartes étroites flottant au centre. Revérifié à 1920px (corrigé), 1280px et 390px (le point de rupture mobile empile toujours correctement).
+
+### Détails i18n (Milestone 2, 4e item, section précédente de cette session)
 Port mécanique depuis mobile : `LocaleService.ts` (dépouillé de la branche Capacitor, ne garde que `localStorage`), `localeStore.ts` (verbatim), `LanguageSwitcher.vue` (verbatim, sauf un `padding` physique corrigé en logique pour le RTL), `en.json`/`ar.json` copiés tels quels (`fr.json` déjà identique à mobile). `App.vue` lie maintenant `:dir`/`:lang` à `useLocaleStore()` au lieu de coder en dur `ltr`/`fr`. `main.ts` attend `localeServiceReady` en plus de `jwtServiceReady` avant de monter, et appelle `useLocaleStore().init()` juste après `createApp()`.
 
 **Vérifié en direct dans le navigateur** (Playwright disponible cette session — voir ci-dessous) : bascule EN instantanée sans rechargement, bascule AR avec inversion RTL complète et propre (nav, carte profil, détail de mission) **sans aucun CSS custom** — confirmé exactement comme prévu dans la recherche (zéro override RTL nécessaire côté mobile). Persistance confirmée après rechargement (`localStorage.app_locale`). Une bizarrerie Ionic repérée et volontairement non traitée : le libellé fermé d'un `ion-select` ne se re-rend pas de façon réactive au changement de langue (la liste d'options, elle, est correcte) — comportement du composant, pas un bug de ce projet.
