@@ -126,9 +126,20 @@
         {{ t('missions.detail.leaveReview') }}
       </ion-button>
 
-      <!-- Messaging (live push via Reverb) -->
+      <!-- Messaging + voice call (live push via Reverb) -->
       <div v-if="mission.assigned_artisan_id" class="card chat-card">
-        <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
+        <div class="chat-card-header">
+          <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
+          <button
+            v-if="callState === 'idle'"
+            type="button"
+            class="call-icon-btn"
+            :aria-label="t('missions.detail.call')"
+            @click="startCall"
+          >
+            <ion-icon :icon="callOutline" />
+          </button>
+        </div>
 
         <div class="chat" ref="chatScrollEl">
           <div v-if="!messagesLoaded" class="chat-skeleton">
@@ -190,7 +201,7 @@ import {
 } from '@ionic/vue';
 import {
   personCircleOutline, timeOutline, playOutline, starOutline, sendOutline,
-  checkmarkOutline, checkmarkDoneOutline, chatbubbleEllipsesOutline,
+  checkmarkOutline, checkmarkDoneOutline, chatbubbleEllipsesOutline, callOutline,
 } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useQuotesStore } from '@/stores/quotesStore';
@@ -203,6 +214,7 @@ import * as profileApi from '@/core/apis/profile.apis';
 import type { QuoteTemplate } from '@/core/apis/profile.apis';
 import type { Mission } from '@/core/apis/mission.apis';
 import { getEcho } from '@/core/services/EchoService';
+import { callStates, ensureCallSession, getCallSession } from '@/core/services/CallManager';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
@@ -224,6 +236,12 @@ const authId = computed(() => auth.user?.id);
 
 const pendingQuotes = computed(() => (mission.value?.quotes ?? []).filter((q) => q.status === 'pending'));
 const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artisan_id === authId.value));
+
+// Only used to toggle the "start call" button — ringing/calling/in-call
+// feedback is owned entirely by the global <GlobalCallOverlay>, so this
+// view never renders its own call banner (avoids showing two overlapping
+// call banners at once).
+const callState = computed(() => callStates[missionId] ?? 'idle');
 
 const quoteForm = ref({ amount: undefined as number | undefined, proposed_hourly_rate: undefined as number | undefined, message: '' });
 const quoteTemplates = ref<QuoteTemplate[]>([]);
@@ -314,6 +332,11 @@ function subscribeToChannel() {
     missions.setCurrent(e.mission);
     toast.show(text);
   });
+  ensureCallSession(missionId, (msg) => toast.show(msg, 'danger'));
+}
+
+function startCall() {
+  getCallSession(missionId)?.startCall();
 }
 
 onMounted(() => {
@@ -538,6 +561,31 @@ async function sendMessage() {
 .chat-card {
   display: flex;
   flex-direction: column;
+}
+
+.chat-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--app-space-sm);
+}
+
+.chat-card-header .section-title {
+  margin-bottom: 0;
+}
+
+.call-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--status-assigned-bg);
+  color: var(--ion-color-primary);
+  font-size: 18px;
+  cursor: pointer;
 }
 
 .quote-item {

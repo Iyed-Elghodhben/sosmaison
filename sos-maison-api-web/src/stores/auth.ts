@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import JwtService from '@/core/services/JwtService';
 import { connectEcho, disconnectEcho } from '@/core/services/EchoService';
+import { clearAllCallSessions, syncActiveCallSessions } from '@/core/services/CallManager';
 import { useReviewGateStore } from '@/stores/reviewGateStore';
 import * as authApi from '@/core/apis/auth.apis';
 import type { User } from '@/core/apis/auth.apis';
@@ -28,12 +29,15 @@ export const useAuthStore = defineStore('auth', {
       this.isAuthenticated = true;
       if (token) await JwtService.saveToken(token);
       connectEcho();
+      clearAllCallSessions();
+      syncActiveCallSessions(user.role);
     },
 
     async purgeAuth() {
       this.user = null;
       this.isAuthenticated = false;
       await JwtService.destroyToken();
+      clearAllCallSessions();
       disconnectEcho();
     },
 

@@ -5,6 +5,7 @@ import pinia from './stores';
 import ApiService from '@/core/services/ApiService';
 import JwtService, { jwtServiceReady } from '@/core/services/JwtService';
 import { connectEcho } from '@/core/services/EchoService';
+import { syncActiveCallSessions } from '@/core/services/CallManager';
 import { useAuthStore } from '@/stores/auth';
 import i18n from '@/core/plugins/i18n';
 
@@ -40,6 +41,8 @@ jwtServiceReady.then(async () => {
     try {
       await useAuthStore().fetchMe();
       connectEcho();
+      const role = useAuthStore().user?.role;
+      if (role) syncActiveCallSessions(role);
     } catch {
       await useAuthStore().purgeAuth();
     }

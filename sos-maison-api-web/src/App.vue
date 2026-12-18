@@ -1,6 +1,7 @@
 <template>
   <ion-app dir="ltr" lang="fr">
     <ion-router-outlet />
+    <GlobalCallOverlay />
     <ion-toast
       :is-open="toast.isOpen"
       :message="toast.message"
@@ -20,6 +21,7 @@ import { computed } from 'vue';
 import { IonApp, IonRouterOutlet, IonToast } from '@ionic/vue';
 import { checkmarkCircle, closeCircle, warningOutline, closeOutline } from 'ionicons/icons';
 import { useToastStore } from '@/stores/toastStore';
+import GlobalCallOverlay from '@/components/GlobalCallOverlay.vue';
 
 const toast = useToastStore();
 
