@@ -1,6 +1,7 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import JwtService from './JwtService';
 import { getSocketId } from './EchoService';
+import { getLocale } from './LocaleService';
 
 export interface ApiEnvelope<T = any> {
   status: 'success' | 'error';
@@ -33,7 +34,7 @@ function shouldRetry(error: any, config?: RetryableConfig): boolean {
  * Thin static axios wrapper, ported from sos-maison-api-web-mobile's
  * ApiService: no payload encryption, no request de-duplication, single JWT
  * guard (artisan/particulier share one token, role lives on the user
- * object). Web-only: no Accept-Language negotiation (French-only for now).
+ * object).
  */
 class ApiService {
   public static instance: AxiosInstance;
@@ -53,6 +54,7 @@ class ApiService {
       if (socketId) {
         config.headers['X-Socket-ID'] = socketId;
       }
+      config.headers['Accept-Language'] = getLocale();
       return config;
     });
 

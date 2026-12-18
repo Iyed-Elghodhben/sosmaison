@@ -4,9 +4,11 @@ import router from './router';
 import pinia from './stores';
 import ApiService from '@/core/services/ApiService';
 import JwtService, { jwtServiceReady } from '@/core/services/JwtService';
+import { localeServiceReady } from '@/core/services/LocaleService';
 import { connectEcho } from '@/core/services/EchoService';
 import { syncActiveCallSessions } from '@/core/services/CallManager';
 import { useAuthStore } from '@/stores/auth';
+import { useLocaleStore } from '@/stores/localeStore';
 import i18n from '@/core/plugins/i18n';
 
 import { IonicVue } from '@ionic/vue';
@@ -27,8 +29,10 @@ import './theme/web-overrides.css';
 
 ApiService.init();
 
-jwtServiceReady.then(async () => {
+Promise.all([jwtServiceReady, localeServiceReady]).then(async () => {
   const app = createApp(App).use(IonicVue).use(pinia).use(i18n);
+
+  useLocaleStore().init();
 
   // No pinia-plugin-persistedstate here (web-only, no native storage
   // concerns) — rehydrate the auth store from the stored JWT instead, which

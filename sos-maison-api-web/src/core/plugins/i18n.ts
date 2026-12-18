@@ -1,14 +1,14 @@
 import { createI18n } from 'vue-i18n';
 import fr from '@/translations/fr.json';
+import en from '@/translations/en.json';
+import ar from '@/translations/ar.json';
+import { getLocale } from '@/core/services/LocaleService';
 
-// Web client is French-only for now (no locale switcher/RTL) — see
-// active-tasks.md Milestone 1 scope. Mirrors mobile's translation keys so
-// every ported view's t('...') call works without template changes.
 const i18n = createI18n({
   legacy: false,
-  locale: 'fr',
+  locale: getLocale(),
   fallbackLocale: 'fr',
-  messages: { fr },
+  messages: { fr, en, ar },
 });
 
 export default i18n;

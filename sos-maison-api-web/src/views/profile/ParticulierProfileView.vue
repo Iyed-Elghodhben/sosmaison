@@ -13,6 +13,7 @@
       </div>
 
       <div class="profile-actions">
+        <LanguageSwitcher />
         <ion-button expand="block" fill="outline" :disabled="switching" @click="switchRole">
           <ion-icon slot="start" :icon="swapHorizontalOutline" />
           {{ t('profile.switchToArtisan') }}
@@ -66,6 +67,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import TopNavBar from '@/components/TopNavBar.vue';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 
 const { t } = useI18n();
 const profile = ref<ParticulierProfile | null>(null);

@@ -1,5 +1,5 @@
 <template>
-  <ion-app dir="ltr" lang="fr">
+  <ion-app :dir="locale.dir" :lang="locale.locale">
     <ion-router-outlet />
     <GlobalCallOverlay />
     <ion-toast
@@ -21,9 +21,11 @@ import { computed } from 'vue';
 import { IonApp, IonRouterOutlet, IonToast } from '@ionic/vue';
 import { checkmarkCircle, closeCircle, warningOutline, closeOutline } from 'ionicons/icons';
 import { useToastStore } from '@/stores/toastStore';
+import { useLocaleStore } from '@/stores/localeStore';
 import GlobalCallOverlay from '@/components/GlobalCallOverlay.vue';
 
 const toast = useToastStore();
+const locale = useLocaleStore();
 
 const toastIcon = computed(() => ({
   success: checkmarkCircle,
