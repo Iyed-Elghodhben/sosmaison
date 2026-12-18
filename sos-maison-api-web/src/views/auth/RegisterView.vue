@@ -5,53 +5,55 @@
         <ion-buttons slot="start"><ion-back-button default-href="/login" text="" /></ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="ion-padding">
-      <div class="auth-wrap">
-        <div class="intro">
-          <h1>{{ t('auth.registerTitle') }}</h1>
-          <p>{{ t('auth.registerTagline') }}</p>
+    <ion-content class="auth-content">
+      <AuthLayout>
+        <div class="auth-wrap">
+          <div class="intro">
+            <h1>{{ t('auth.registerTitle') }}</h1>
+            <p>{{ t('auth.registerTagline') }}</p>
+          </div>
+
+          <div class="role-picker">
+            <button
+              type="button"
+              class="role-card"
+              :class="{ 'role-card--active': role === 'particulier' }"
+              @click="role = 'particulier'"
+            >
+              <ion-icon :icon="personOutline" />
+              <span class="role-title">{{ t('auth.roleParticulier') }}</span>
+              <span class="role-sub">{{ t('auth.roleParticulierSub') }}</span>
+            </button>
+            <button
+              type="button"
+              class="role-card role-card--artisan"
+              :class="{ 'role-card--active': role === 'artisan' }"
+              @click="role = 'artisan'"
+            >
+              <ion-icon :icon="hammerOutline" />
+              <span class="role-title">{{ t('auth.roleArtisan') }}</span>
+              <span class="role-sub">{{ t('auth.roleArtisanSub') }}</span>
+            </button>
+          </div>
+
+          <form class="card" @submit.prevent="submit">
+            <AuthField v-model="name" :label="t('auth.name')" :icon="personCircleOutline" autocomplete="name" :placeholder="t('auth.namePlaceholder')" required />
+            <AuthField v-model="phone" :label="t('auth.phone')" :icon="callOutline" type="tel" autocomplete="tel" :placeholder="t('auth.phoneOptional')" />
+            <AuthField v-model="email" :label="t('auth.email')" :icon="mailOutline" type="email" autocomplete="email" :placeholder="t('auth.emailPlaceholder')" required />
+            <AuthField v-model="password" :label="t('auth.password')" :icon="lockClosedOutline" type="password" autocomplete="new-password" :placeholder="t('auth.passwordRegisterPlaceholder')" required />
+
+            <ion-button expand="block" class="submit-button" type="submit" :disabled="loading">
+              <ion-spinner v-if="loading" name="crescent" />
+              <span v-else>{{ t('auth.createAccountSubmit') }}</span>
+            </ion-button>
+          </form>
+
+          <p class="switch-line">
+            {{ t('auth.haveAccount') }}
+            <router-link to="/login">{{ t('auth.login') }}</router-link>
+          </p>
         </div>
-
-        <div class="role-picker">
-          <button
-            type="button"
-            class="role-card"
-            :class="{ 'role-card--active': role === 'particulier' }"
-            @click="role = 'particulier'"
-          >
-            <ion-icon :icon="personOutline" />
-            <span class="role-title">{{ t('auth.roleParticulier') }}</span>
-            <span class="role-sub">{{ t('auth.roleParticulierSub') }}</span>
-          </button>
-          <button
-            type="button"
-            class="role-card role-card--artisan"
-            :class="{ 'role-card--active': role === 'artisan' }"
-            @click="role = 'artisan'"
-          >
-            <ion-icon :icon="hammerOutline" />
-            <span class="role-title">{{ t('auth.roleArtisan') }}</span>
-            <span class="role-sub">{{ t('auth.roleArtisanSub') }}</span>
-          </button>
-        </div>
-
-        <form class="card" @submit.prevent="submit">
-          <AuthField v-model="name" :label="t('auth.name')" :icon="personCircleOutline" autocomplete="name" :placeholder="t('auth.namePlaceholder')" required />
-          <AuthField v-model="phone" :label="t('auth.phone')" :icon="callOutline" type="tel" autocomplete="tel" :placeholder="t('auth.phoneOptional')" />
-          <AuthField v-model="email" :label="t('auth.email')" :icon="mailOutline" type="email" autocomplete="email" :placeholder="t('auth.emailPlaceholder')" required />
-          <AuthField v-model="password" :label="t('auth.password')" :icon="lockClosedOutline" type="password" autocomplete="new-password" :placeholder="t('auth.passwordRegisterPlaceholder')" required />
-
-          <ion-button expand="block" class="submit-button" type="submit" :disabled="loading">
-            <ion-spinner v-if="loading" name="crescent" />
-            <span v-else>{{ t('auth.createAccountSubmit') }}</span>
-          </ion-button>
-        </form>
-
-        <p class="switch-line">
-          {{ t('auth.haveAccount') }}
-          <router-link to="/login">{{ t('auth.login') }}</router-link>
-        </p>
-      </div>
+      </AuthLayout>
     </ion-content>
   </ion-page>
 </template>
@@ -71,6 +73,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import AuthField from '@/components/AuthField.vue';
+import AuthLayout from '@/components/AuthLayout.vue';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -100,11 +103,15 @@ async function submit() {
 </script>
 
 <style scoped>
-/* Same fix as LoginView.vue: a centered auth card, not an app screen —
-   without a cap this stretches to the full 1100px app-shell width on a
-   wide desktop monitor, which looks broken. */
+/* Same as LoginView.vue: AuthLayout owns the full-bleed two-column split
+   (brand panel + form), this just caps the form column's own width. */
+ion-content.auth-content::part(scroll) {
+  max-width: none;
+}
+
 .auth-wrap {
   max-width: 440px;
+  width: 100%;
   margin: 0 auto;
 }
 

@@ -1,45 +1,47 @@
 <template>
   <ion-page>
-    <ion-content class="ion-padding" :fullscreen="true">
-      <div class="auth-wrap">
-        <div class="hero">
-          <div class="hero-glow" />
-          <div class="brand-mark"><ion-icon :icon="hammerOutline" /></div>
-          <h1>SOSMaison</h1>
-          <p>{{ t('auth.tagline') }}</p>
+    <ion-content class="auth-content" :fullscreen="true">
+      <AuthLayout>
+        <div class="auth-wrap">
+          <div class="hero">
+            <div class="hero-glow" />
+            <div class="brand-mark"><ion-icon :icon="hammerOutline" /></div>
+            <h1>SOSMaison</h1>
+            <p>{{ t('auth.tagline') }}</p>
+          </div>
+
+          <form class="card" @submit.prevent="submit">
+            <AuthField
+              v-model="email"
+              :label="t('auth.email')"
+              :icon="mailOutline"
+              type="email"
+              autocomplete="email"
+              :placeholder="t('auth.emailPlaceholder')"
+              required
+            />
+            <AuthField
+              v-model="password"
+              :label="t('auth.password')"
+              :icon="lockClosedOutline"
+              type="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              required
+            />
+
+            <ion-button expand="block" class="submit-button" type="submit" :disabled="loading">
+              <ion-spinner v-if="loading" name="crescent" />
+              <span v-else>{{ t('auth.login') }}</span>
+            </ion-button>
+          </form>
+
+          <p class="switch-line">
+            {{ t('auth.noAccount') }}
+            <router-link to="/register">{{ t('auth.createAccount') }}</router-link>
+          </p>
         </div>
-
-        <form class="card" @submit.prevent="submit">
-          <AuthField
-            v-model="email"
-            :label="t('auth.email')"
-            :icon="mailOutline"
-            type="email"
-            autocomplete="email"
-            :placeholder="t('auth.emailPlaceholder')"
-            required
-          />
-          <AuthField
-            v-model="password"
-            :label="t('auth.password')"
-            :icon="lockClosedOutline"
-            type="password"
-            autocomplete="current-password"
-            placeholder="••••••••"
-            required
-          />
-
-          <ion-button expand="block" class="submit-button" type="submit" :disabled="loading">
-            <ion-spinner v-if="loading" name="crescent" />
-            <span v-else>{{ t('auth.login') }}</span>
-          </ion-button>
-        </form>
-
-        <p class="switch-line">
-          {{ t('auth.noAccount') }}
-          <router-link to="/register">{{ t('auth.createAccount') }}</router-link>
-        </p>
-      </div>
+      </AuthLayout>
     </ion-content>
   </ion-page>
 </template>
@@ -54,6 +56,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import AuthField from '@/components/AuthField.vue';
+import AuthLayout from '@/components/AuthLayout.vue';
 
 const { t } = useI18n();
 const email = ref('');
@@ -78,21 +81,35 @@ async function submit() {
 
 <style scoped>
 /* This is a centered auth card, not an app screen — the 1100px app-shell
-   width (web-overrides.css) is the right cap for forms/lists elsewhere,
-   but a login/register form stretched edge-to-edge on a wide desktop
-   monitor looks broken (the user caught this on /register, same bug). */
+   width (web-overrides.css) is the right cap for forms/lists elsewhere.
+   AuthLayout now owns the full-bleed two-column split; this page's own
+   max-width just governs the form column within AuthLayout's right side. */
+ion-content.auth-content::part(scroll) {
+  max-width: none;
+}
+
 .auth-wrap {
-  max-width: 440px;
+  max-width: 400px;
+  width: 100%;
   margin: 0 auto;
 }
 
+/* AuthLayout's side panel already carries the brand mark/name/tagline
+   above 860px — this inline hero only needs to show when that panel is
+   hidden, otherwise the branding doubles up. */
 .hero {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: var(--app-space-xl) 0 var(--app-space-lg);
+  padding: 0 0 var(--app-space-lg);
+}
+
+@media (min-width: 861px) {
+  .hero {
+    display: none;
+  }
 }
 
 .hero-glow {
