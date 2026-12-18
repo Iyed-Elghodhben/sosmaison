@@ -1,58 +1,66 @@
 <template>
   <ion-page>
     <PublicNavBar />
-    <ion-content class="ion-padding" :fullscreen="true">
-      <section class="hero">
-        <div class="hero-glow" />
-        <div class="brand-mark"><ion-icon :icon="hammerOutline" /></div>
-        <h1>{{ t('landing.heroHeadline') }}</h1>
-        <p class="hero-sub">{{ t('landing.heroSubheadline') }}</p>
+    <ion-content class="landing-content" :fullscreen="true">
+      <section class="band band--hero">
+        <div class="landing-wrap hero">
+          <div class="hero-glow" />
+          <div class="brand-mark"><ion-icon :icon="hammerOutline" /></div>
+          <h1>{{ t('landing.heroHeadline') }}</h1>
+          <p class="hero-sub">{{ t('landing.heroSubheadline') }}</p>
 
-        <form class="search-bar" @submit.prevent="submitSearch">
-          <ion-icon :icon="searchOutline" />
-          <input v-model="searchText" type="text" :placeholder="t('landing.searchPlaceholder')" />
-          <button type="submit">{{ t('landing.searchButton') }}</button>
-        </form>
+          <form class="search-bar" @submit.prevent="submitSearch">
+            <ion-icon :icon="searchOutline" />
+            <input v-model="searchText" type="text" :placeholder="t('landing.searchPlaceholder')" />
+            <button type="submit">{{ t('landing.searchButton') }}</button>
+          </form>
 
-        <p class="hero-artisan-line">
-          {{ t('landing.heroArtisanLine') }}<router-link to="/register?role=artisan">{{ t('landing.heroArtisanLink') }}</router-link>
-        </p>
+          <p class="hero-artisan-line">
+            {{ t('landing.heroArtisanLine') }}<router-link to="/register?role=artisan">{{ t('landing.heroArtisanLink') }}</router-link>
+          </p>
+        </div>
       </section>
 
-      <section class="section">
-        <h2 class="section-title">{{ t('landing.howItWorksTitle') }}</h2>
-        <div class="steps-grid">
-          <div v-for="(step, i) in steps" :key="step.title" class="step-card">
-            <div class="step-number">{{ i + 1 }}</div>
-            <ion-icon :icon="step.icon" />
-            <h3>{{ step.title }}</h3>
-            <p>{{ step.text }}</p>
+      <section class="band">
+        <div class="landing-wrap section">
+          <h2 class="section-title">{{ t('landing.howItWorksTitle') }}</h2>
+          <div class="steps-grid">
+            <div v-for="(step, i) in steps" :key="step.title" class="step-card">
+              <div class="step-number">{{ i + 1 }}</div>
+              <ion-icon :icon="step.icon" />
+              <h3>{{ step.title }}</h3>
+              <p>{{ step.text }}</p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="section">
-        <h2 class="section-title">{{ t('landing.categoriesTitle') }}</h2>
-        <p class="section-subtitle">{{ t('landing.categoriesSubtitle') }}</p>
-        <div class="categories-grid">
-          <router-link
-            v-for="cat in categories"
-            :key="cat.slug"
-            to="/register?role=particulier"
-            class="category-tile"
-          >
-            <CategoryIcon :slug="cat.slug" :icon="cat.icon" :label="t(`landing.categories.${cat.slug}`)" show-label />
-          </router-link>
+      <section class="band band--tint">
+        <div class="landing-wrap section">
+          <h2 class="section-title">{{ t('landing.categoriesTitle') }}</h2>
+          <p class="section-subtitle">{{ t('landing.categoriesSubtitle') }}</p>
+          <div class="categories-grid">
+            <router-link
+              v-for="cat in categories"
+              :key="cat.slug"
+              to="/register?role=particulier"
+              class="category-tile"
+            >
+              <CategoryIcon :slug="cat.slug" :icon="cat.icon" :label="t(`landing.categories.${cat.slug}`)" show-label />
+            </router-link>
+          </div>
         </div>
       </section>
 
-      <section class="section">
-        <h2 class="section-title">{{ t('landing.trustTitle') }}</h2>
-        <div class="trust-grid">
-          <div v-for="trust in trustItems" :key="trust.title" class="trust-card">
-            <ion-icon :icon="trust.icon" />
-            <h3>{{ trust.title }}</h3>
-            <p>{{ trust.text }}</p>
+      <section class="band">
+        <div class="landing-wrap section">
+          <h2 class="section-title">{{ t('landing.trustTitle') }}</h2>
+          <div class="trust-grid">
+            <div v-for="trust in trustItems" :key="trust.title" class="trust-card">
+              <ion-icon :icon="trust.icon" />
+              <h3>{{ trust.title }}</h3>
+              <p>{{ trust.text }}</p>
+            </div>
           </div>
         </div>
       </section>
@@ -74,9 +82,11 @@
         </div>
       </section>
 
-      <footer class="landing-footer">
-        <LanguageSwitcher />
-        <p class="footer-copy">© {{ year }} SOSMaison — {{ t('landing.footerRights') }}</p>
+      <footer class="band band--footer">
+        <div class="landing-wrap landing-footer">
+          <LanguageSwitcher />
+          <p class="footer-copy">© {{ year }} SOSMaison — {{ t('landing.footerRights') }}</p>
+        </div>
       </footer>
     </ion-content>
   </ion-page>
@@ -133,13 +143,47 @@ function submitSearch() {
 </script>
 
 <style scoped>
+/* This is a marketing page, not an app screen — every other page in this
+   client caps at 1100px (web-overrides.css) because that's the right
+   reading width for forms/lists, but a landing page needs section
+   backgrounds that actually span a wide desktop viewport instead of
+   floating in a sea of blank margin. Band = full-bleed background,
+   landing-wrap = the same 1100px reading-width column everything else
+   uses, nested inside each band. */
+ion-content.landing-content::part(scroll) {
+  max-width: none;
+}
+
+.landing-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 var(--app-space-md);
+}
+
+.band {
+  padding: var(--app-space-xl) 0;
+}
+
+.band--tint {
+  background: var(--app-surface);
+  border-block: 1px solid var(--app-line);
+}
+
+.band--hero {
+  background: linear-gradient(180deg, var(--app-brand-tint), var(--ion-background-color) 80%);
+}
+
+.band--footer {
+  padding: var(--app-space-lg) 0;
+}
+
 .hero {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: var(--app-space-xl) 0 var(--app-space-lg);
+  padding: var(--app-space-lg) 0;
 }
 
 .hero-glow {
@@ -248,10 +292,6 @@ function submitSearch() {
   color: var(--ion-color-primary);
   font-weight: 600;
   text-decoration: none;
-}
-
-.section {
-  margin: var(--app-space-xl) 0;
 }
 
 .section-title {
@@ -380,16 +420,14 @@ function submitSearch() {
 .cta-band {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--app-space-md);
-  margin: var(--app-space-xl) 0;
 }
 
 .cta-card {
   background: var(--app-brand-tint);
-  border-radius: var(--app-radius-lg);
-  padding: var(--app-space-lg) var(--app-space-md);
+  padding: var(--app-space-xl) var(--app-space-lg);
   text-align: center;
 }
+
 
 .cta-card--artisan {
   background: var(--app-brass-soft);
@@ -400,13 +438,15 @@ function submitSearch() {
   font-size: 17px;
   font-weight: 700;
   color: var(--app-ink);
-  margin: 0 0 4px;
+  max-width: 36ch;
+  margin: 0 auto 4px;
 }
 
 .cta-card p {
   font-size: 13px;
   color: var(--app-ink-soft);
-  margin: 0 0 var(--app-space-md);
+  max-width: 36ch;
+  margin: 0 auto var(--app-space-md);
 }
 
 .cta-button {
