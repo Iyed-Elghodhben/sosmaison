@@ -1,6 +1,23 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
-## ⚠️ NON VÉRIFIÉ (session 2026-12-18, suite) — `sos-maison-api-web` Milestone 2, 3e item : appel vocal temps réel (WebRTC) — commité, **test live navigateur à faire par l'utilisateur**
+## ✅ RÉSOLU (session 2026-12-18, suite) — `sos-maison-api-web` Milestone 2, 4e item : i18n (FR/EN/AR + RTL) — vérifié en live, commité (`c870bc1`)
+
+Port mécanique depuis mobile : `LocaleService.ts` (dépouillé de la branche Capacitor, ne garde que `localStorage`), `localeStore.ts` (verbatim), `LanguageSwitcher.vue` (verbatim, sauf un `padding` physique corrigé en logique pour le RTL), `en.json`/`ar.json` copiés tels quels (`fr.json` déjà identique à mobile). `App.vue` lie maintenant `:dir`/`:lang` à `useLocaleStore()` au lieu de coder en dur `ltr`/`fr`. `main.ts` attend `localeServiceReady` en plus de `jwtServiceReady` avant de monter, et appelle `useLocaleStore().init()` juste après `createApp()`.
+
+**Vérifié en direct dans le navigateur** (Playwright disponible cette session — voir ci-dessous) : bascule EN instantanée sans rechargement, bascule AR avec inversion RTL complète et propre (nav, carte profil, détail de mission) **sans aucun CSS custom** — confirmé exactement comme prévu dans la recherche (zéro override RTL nécessaire côté mobile). Persistance confirmée après rechargement (`localStorage.app_locale`). Une bizarrerie Ionic repérée et volontairement non traitée : le libellé fermé d'un `ion-select` ne se re-rend pas de façon réactive au changement de langue (la liste d'options, elle, est correcte) — comportement du composant, pas un bug de ce projet.
+
+### ✅ RÉSOLU (même session) — Milestone 2, 3e item : appel vocal temps réel (WebRTC) — **vérifié en live cette fois**, commité (`f5aec10`/`898c5e1`)
+
+Suite du point précédemment marqué "non vérifié" : Playwright (`mcp__plugin_playwright_playwright__*`) est redevenu disponible et fonctionnel cette session. Test complet en deux onglets isolés (particulier + artisan, mission #17) : démarrage d'appel → sonnerie chez l'autre → acceptation → "En appel" des deux côtés → raccroché → retour idle des deux côtés, **et** le chemin refus (sonnerie → refus → idle des deux côtés). Zéro erreur réelle en console.
+
+**Obstacles d'environnement rencontrés et contournés pour ce test** (à republier si besoin dans une session future) :
+- Tous les serveurs dev étaient arrêtés à la reprise (redémarrage complet de l'environnement) — relancés.
+- Le serveur vite (Windows) n'écoutait que sur `[::1]` (boucle locale IPv6 Windows), injoignable depuis le navigateur Playwright qui tourne côté Linux/WSL — relancé avec `npm run dev -- --host` pour écouter sur `0.0.0.0`, puis accédé depuis WSL via l'IP de la gateway WSL2 (`ip route show | grep default`).
+- `navigator.mediaDevices` n'existe carrément pas sur un contexte non sécurisé (`http://<ip-gateway>` n'est pas traité comme "localhost" par Chrome) — contourné en montant un proxy TCP local (`socat TCP-LISTEN:5195,fork,reuseaddr TCP:<gateway-ip>:5195`) pour accéder au site via `http://127.0.0.1:5195` côté navigateur (127.0.0.1 est toujours un contexte sécurisé).
+- `getUserMedia` patché via `page.evaluate` pour renvoyer un flux audio factice (oscillateur Web Audio → `MediaStreamDestination`) plutôt que de dépendre d'un vrai micro/permissions navigateur.
+- Même piège Reverb TLS déjà documenté (cert auto-signé rejeté par Chrome) — contourné en basculant temporairement les deux `.env` en HTTP/WS clair, testé, puis restauré exactement (diff vérifié zéro différence) et redémarré en mode sécurisé.
+
+### Historique (session 2026-12-18, avant redécouverte de Playwright) — ancien statut "non vérifié"
 
 **Contexte** : 3e item du Milestone 2 choisi par l'utilisateur. Aucun changement backend : l'appel mobile est signalé 100% côté client via whisper (client events Pusher/Reverb) sur le même canal privé `mission.{id}` que la messagerie, `accept_client_events_from: 'members'` déjà activé dans `config/reverb.php`.
 
