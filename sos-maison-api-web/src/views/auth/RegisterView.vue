@@ -56,7 +56,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent,
@@ -71,7 +71,10 @@ import { errorMessage } from '@/core/helpers/errorMessage';
 import AuthField from '@/components/AuthField.vue';
 
 const { t } = useI18n();
-const role = ref<'particulier' | 'artisan'>('particulier');
+const route = useRoute();
+// Landing-page CTAs pass ?role=... so a visitor who already chose "I'm a
+// customer"/"I'm a pro" doesn't have to pick again on this form.
+const role = ref<'particulier' | 'artisan'>(route.query.role === 'artisan' ? 'artisan' : 'particulier');
 const name = ref('');
 const phone = ref('');
 const email = ref('');

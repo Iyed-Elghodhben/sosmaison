@@ -8,14 +8,7 @@ import { useReviewGateStore } from '@/stores/reviewGateStore';
 // build-order step lands; GATE_EXEMPT_ROUTES/role redirects below already
 // assume the full final set of names so later steps are pure additions.
 const routes: RouteRecordRaw[] = [
-  {
-    path: '/',
-    redirect: () => {
-      const auth = useAuthStore();
-      if (!auth.isAuthenticated) return '/login';
-      return auth.isArtisan ? '/missions/browse' : '/missions/post';
-    },
-  },
+  { path: '/', name: 'landing', component: () => import('@/views/LandingView.vue'), meta: { guest: true } },
   { path: '/login', name: 'login', component: () => import('@/views/auth/LoginView.vue'), meta: { guest: true } },
   { path: '/register', name: 'register', component: () => import('@/views/auth/RegisterView.vue'), meta: { guest: true } },
 
@@ -49,6 +42,10 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
+
+  if (to.name === 'landing' && auth.isAuthenticated) {
+    return auth.isArtisan ? '/missions/browse' : '/missions/post';
+  }
 
   if (to.meta.guest) {
     return true;
