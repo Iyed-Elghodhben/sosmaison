@@ -1,6 +1,12 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
-## ⚠️ RÉSOLU PARTIELLEMENT (session 2026-12-17, suite) — `sos-maison-api-web` Milestone 2, 2e item : favoris + quick-wins — commité, **PAS vérifié en navigateur**
+## ✅ RÉSOLU (session 2026-12-18) — `sos-maison-api-web` Milestone 2, 2e item : favoris + quick-wins — pushé, re-vérifié via API (navigateur toujours indisponible)
+
+**Suite de session (2026-12-18)** : les 3 serveurs dev (API, Reverb, vite) étaient tous arrêtés à la reprise — relancés (API ligne de commande WSL, Reverb WSL, **vite doit tourner côté Windows via `cmd.exe`/`start`, pas WSL** — `node_modules/rolldown` contient des bindings natifs Linux-only alors que ce `node_modules` a été installé côté Windows, donc `npm run dev` plante direct en WSL avec "Cannot find native binding"). Playwright à nouveau indisponible : seule la variante `mcp__playwright__*` (sandboxing root, plante au lancement de Chromium) était chargée cette session, pas `mcp__plugin_playwright_playwright__*` qui avait fonctionné précédemment — confirmé non transitoire, pas retenté au-delà d'un essai.
+
+Re-vérifié les 4 sous-fonctionnalités via curl direct (mots de passe des comptes test réinitialisés via tinker, perdus depuis la session précédente) : stats (`GET /profile/artisan/stats`), templates de devis (create/list/delete), portfolio (upload multipart → apparaît bien sur `GET /profile/artisan/{id}` **au chemin imbriqué `data.user.artisan_profile.portfolio_projects`**, delete), favoris (`GET /favorites` + `POST /favorites/{id}/toggle`, forme imbriquée confirmée). Toutes les formes de réponse correspondent exactement aux types TS consommés par les vues. `npx vue-tsc --noEmit` 0 erreur. **Les deux commits (`bb1753f`/`5ac7119`) poussés sur `origin/master`.**
+
+**Le clic-à-clic réel en navigateur reste la seule chose non faite** (rendu visuel des sections, file input réel, interaction des chips) — à faire dès qu'un outil de navigateur fonctionnel est disponible dans une session future.
 
 **Contexte** : 2e item du Milestone 2 choisi par l'utilisateur — favoris, templates de devis, portfolio photo artisan, badges (le lot que mobile avait construit ensemble en une session "quick wins"). Portage mécanique quasi pur depuis le mobile (aucun des 4 ne touche Capacitor), backend inchangé.
 
