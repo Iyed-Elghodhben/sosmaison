@@ -1,5 +1,25 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
+## ⚠️ NON VÉRIFIÉ (session 2026-12-18, suite) — `sos-maison-api-web` Milestone 2, 3e item : appel vocal temps réel (WebRTC) — commité, **test live navigateur à faire par l'utilisateur**
+
+**Contexte** : 3e item du Milestone 2 choisi par l'utilisateur. Aucun changement backend : l'appel mobile est signalé 100% côté client via whisper (client events Pusher/Reverb) sur le même canal privé `mission.{id}` que la messagerie, `accept_client_events_from: 'members'` déjà activé dans `config/reverb.php`.
+
+### Fait
+- `CallService.ts` copié quasi-verbatim depuis mobile (zéro dépendance Capacitor) : classe `CallSession` (offer/answer/ICE via whisper `call-offer`/`call-offer-request`/`call-answer`/`call-ice-candidate`/`call-hangup`), ICE servers STUN+TURN gratuit (Open Relay) en dur, file d'attente des candidats ICE arrivés avant la description distante.
+- `CallManager.ts` porté depuis mobile, **dépouillé des pièces Capacitor** (permissions notification/batterie, notification Android plein écran) : registre de sessions `Map<number, CallSession>`, état réactif `callStates`, `ensureCallSession`/`syncActiveCallSessions` (ping les missions/devis actifs pour pouvoir sonner même sans avoir ouvert la page de la mission).
+- `notifySound.ts` copié verbatim (Web Audio API pur, zéro dépendance plateforme) : sonnerie entrante/sortante.
+- Nouveau `GlobalCallOverlay.vue` (premier composant modal/overlay de ce projet) monté une fois dans `App.vue` à côté du `<ion-toast>` existant — possède 100% de l'UI sonnerie/appel-en-cours/en-appel, pour éviter le bug de bannière dupliquée que mobile avait eu (`MissionDetailView` ne garde que le petit bouton "démarrer l'appel" à l'état idle).
+- `auth.ts` : `setAuth()` appelle `clearAllCallSessions()`+`syncActiveCallSessions(role)` ; `purgeAuth()` appelle `clearAllCallSessions()` **avant** `disconnectEcho()` (ordre important — bug documenté côté mobile : le whisper de raccrochage n'a plus de canal si Echo est déjà déconnecté).
+- `missionsStore.ts`/`quotesStore.ts` : enregistrent une session d'appel pour chaque mission/devis actif au fetch, même pattern que mobile.
+- `main.ts` : `syncActiveCallSessions(role)` au boot après `fetchMe()` réussi.
+- i18n : rien à ajouter, `call.*` déjà présent dans `fr.json` (identique byte-à-byte à mobile).
+- `npx vue-tsc --noEmit` 0 erreur.
+
+### ⚠️ Pas vérifié en navigateur — même piège Playwright que la session précédente, encore pire ce coup-ci
+Playwright à nouveau cassé (sandboxing root). Contrairement aux fonctionnalités précédentes (favoris/messagerie), **impossible de contourner via curl** : la signalisation d'appel est 100% peer-to-peer via whisper, il n'y a aucune route backend à appeler pour simuler un appel. Committé (`f5aec10`) sur demande explicite de l'utilisateur, qui testera lui-même en ouvrant deux fenêtres de navigateur (particulier + artisan sur une mission acceptée) : démarrer l'appel d'un côté, vérifier la sonnerie de l'autre, accepter, vérifier l'état "en appel" des deux côtés, raccrocher.
+
+**Contrainte réelle à garder en tête** : `getUserMedia` exige un contexte sécurisé (HTTPS ou `localhost`) — `http://localhost:5195` l'est, donc ça devrait marcher en dev local tel quel, mais si jamais testé depuis une IP LAN non-localhost, l'accès micro échouera silencieusement.
+
 ## ✅ RÉSOLU (session 2026-12-18) — `sos-maison-api-web` Milestone 2, 2e item : favoris + quick-wins — pushé, re-vérifié via API (navigateur toujours indisponible)
 
 **Suite de session (2026-12-18)** : les 3 serveurs dev (API, Reverb, vite) étaient tous arrêtés à la reprise — relancés (API ligne de commande WSL, Reverb WSL, **vite doit tourner côté Windows via `cmd.exe`/`start`, pas WSL** — `node_modules/rolldown` contient des bindings natifs Linux-only alors que ce `node_modules` a été installé côté Windows, donc `npm run dev` plante direct en WSL avec "Cannot find native binding"). Playwright à nouveau indisponible : seule la variante `mcp__playwright__*` (sandboxing root, plante au lancement de Chromium) était chargée cette session, pas `mcp__plugin_playwright_playwright__*` qui avait fonctionné précédemment — confirmé non transitoire, pas retenté au-delà d'un essai.
