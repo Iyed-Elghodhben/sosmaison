@@ -1,43 +1,45 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding" :fullscreen="true">
-      <div class="hero">
-        <div class="hero-glow" />
-        <div class="brand-mark"><ion-icon :icon="hammerOutline" /></div>
-        <h1>SOSMaison</h1>
-        <p>{{ t('auth.tagline') }}</p>
+      <div class="auth-wrap">
+        <div class="hero">
+          <div class="hero-glow" />
+          <div class="brand-mark"><ion-icon :icon="hammerOutline" /></div>
+          <h1>SOSMaison</h1>
+          <p>{{ t('auth.tagline') }}</p>
+        </div>
+
+        <form class="card" @submit.prevent="submit">
+          <AuthField
+            v-model="email"
+            :label="t('auth.email')"
+            :icon="mailOutline"
+            type="email"
+            autocomplete="email"
+            :placeholder="t('auth.emailPlaceholder')"
+            required
+          />
+          <AuthField
+            v-model="password"
+            :label="t('auth.password')"
+            :icon="lockClosedOutline"
+            type="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            required
+          />
+
+          <ion-button expand="block" class="submit-button" type="submit" :disabled="loading">
+            <ion-spinner v-if="loading" name="crescent" />
+            <span v-else>{{ t('auth.login') }}</span>
+          </ion-button>
+        </form>
+
+        <p class="switch-line">
+          {{ t('auth.noAccount') }}
+          <router-link to="/register">{{ t('auth.createAccount') }}</router-link>
+        </p>
       </div>
-
-      <form class="card" @submit.prevent="submit">
-        <AuthField
-          v-model="email"
-          :label="t('auth.email')"
-          :icon="mailOutline"
-          type="email"
-          autocomplete="email"
-          :placeholder="t('auth.emailPlaceholder')"
-          required
-        />
-        <AuthField
-          v-model="password"
-          :label="t('auth.password')"
-          :icon="lockClosedOutline"
-          type="password"
-          autocomplete="current-password"
-          placeholder="••••••••"
-          required
-        />
-
-        <ion-button expand="block" class="submit-button" type="submit" :disabled="loading">
-          <ion-spinner v-if="loading" name="crescent" />
-          <span v-else>{{ t('auth.login') }}</span>
-        </ion-button>
-      </form>
-
-      <p class="switch-line">
-        {{ t('auth.noAccount') }}
-        <router-link to="/register">{{ t('auth.createAccount') }}</router-link>
-      </p>
     </ion-content>
   </ion-page>
 </template>
@@ -75,6 +77,15 @@ async function submit() {
 </script>
 
 <style scoped>
+/* This is a centered auth card, not an app screen — the 1100px app-shell
+   width (web-overrides.css) is the right cap for forms/lists elsewhere,
+   but a login/register form stretched edge-to-edge on a wide desktop
+   monitor looks broken (the user caught this on /register, same bug). */
+.auth-wrap {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
 .hero {
   position: relative;
   display: flex;
