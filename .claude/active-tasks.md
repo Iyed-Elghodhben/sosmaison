@@ -1,5 +1,31 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
+## ✅ RÉSOLU (session 2026-12-19, suite) — Distance + temps de réponse sur les cartes de devis — bug réel trouvé+corrigé, vérifié en live, **pas encore commitée**
+
+**Demande** : 2e feature de connexion du même round de brainstorm — afficher sur chaque carte de devis (vue particulier) la distance de l'artisan et son temps de réponse habituel ("à 1.2 km · répond en ~5h"), pour comparer les devis d'un coup d'œil.
+
+### Bug réel trouvé en vérifiant avec Tinker (pas lié à la nouvelle feature, mais découvert en l'implémentant)
+Le calcul existant du badge "quick_responder" (`ArtisanProfileService::badgesFor()`) appelait `$quote->created_at->diffInMinutes($mission->created_at)` — opérandes inversés, Carbon retourne donc systématiquement une valeur **négative**. Conséquence : la condition `$avgMinutes <= 120` était toujours vraie pour n'importe quel artisan ayant 3+ devis, peu importe sa vraie vitesse de réponse — le badge était donc sur-attribué depuis sa mise en prod, sans qu'aucun test ne l'ait détecté (aucun test n'asserte la valeur précise du badge). **Corrigé** en inversant les opérandes dans la nouvelle méthode extraite `averageResponseMinutes()`. Suite de tests complète relancée : 39/39 toujours verts.
+
+### Fait (backend)
+- `ArtisanProfileService::averageResponseMinutes(int $artisanUserId): ?float` — calcul extrait et corrigé, réutilisé par `badgesFor()`.
+- `MissionService::find()` : eager-load étendu à `quotes.artisan.artisanProfile`, puis boucle sur les devis de CETTE mission pour attacher `distance_km`/`response_minutes` (même pattern que `ArtisanProfileService::browse()` pour `distance_km`/`badges`). Scope volontairement limité à `find()` (vue détail d'une mission) — jamais à `browse()`/liste d'artisans, qui reste volontairement bon marché.
+
+### Fait (mobile)
+- `quote.apis.ts` : champs `distance_km`/`response_minutes` sur `Quote`.
+- `MissionDetailView.vue` : nouvelle ligne discrète sur la carte de devis, fonction `quoteMeta()`.
+- **Trou comblé** : les clés `expressInterest`/`interestSent`/`interestTaken` de la feature précédente ("Intéressé") avaient été ajoutées à `fr.json`/`en.json` mais pas à `ar.json` — corrigé en même temps que les nouvelles clés `quoteDistance`/`quoteResponseMinutes`/`quoteResponseHours`.
+- `vue-tsc --noEmit` : 0 erreur.
+
+### Vérifié en live
+Version allégée du contournement TLS (cette feature ne fait aucun broadcast, donc seul le certificat auto-signé de vite bloquait Playwright — déplacé temporairement, **pas touché au `.env` du backend cette fois**, remis en place après). Carte de devis réelle confirmée affichant "à 1.2 km · répond en ~5h".
+
+### Pas encore fait
+- Pas committée.
+- Pas de test backend ajouté spécifiquement pour `averageResponseMinutes()`/le fix de signe (la suite existante couvre juste `badgesFor()` indirectement, sans assertion de valeur) — à considérer si on retouche cette zone.
+
+---
+
 ## ✅ RÉSOLU (session 2026-12-19) — "Intéressé, discutons" (mobile) — nouvelle fonctionnalité de connexion, vérifiée en live, **pas encore commitée**
 
 **Demande utilisateur** : idées pour faciliter la connexion artisan↔particulier dans l'app mobile. Choix retenu après brainstorm : un bouton léger permettant à un artisan d'ouvrir le chat avec le particulier sur une mission `open`, **avant** d'envoyer un devis complet — utile quand le prix dépend de détails qu'on ne peut avoir qu'en discutant d'abord (ex. mission à prix fixe ambiguë).
