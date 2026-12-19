@@ -4,6 +4,7 @@ namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Common\Models\ArtisanProfile;
 use App\Modules\Common\Models\User;
+use App\Modules\Common\Services\ArtisanProfileService;
 use App\Modules\Common\Services\NotificationService;
 use App\Modules\Common\Support\Geo;
 use App\Modules\Marketplace\Events\MissionUpdated;
@@ -16,8 +17,10 @@ class MissionService
     /** Below this many comparable past missions, a range would be noise, not guidance. */
     public const PRICE_GUIDANCE_MIN_SAMPLES = 3;
 
-    public function __construct(private NotificationService $notifications)
-    {
+    public function __construct(
+        private NotificationService $notifications,
+        private ArtisanProfileService $artisanProfiles,
+    ) {
     }
 
     public function create(User $particulier, array $data, ?\Illuminate\Http\UploadedFile $photo = null): Mission
@@ -75,7 +78,20 @@ class MissionService
 
     public function find(int $id): Mission
     {
-        return Mission::with(['serviceCategory', 'quotes.artisan', 'assignedArtisan', 'interestedArtisan', 'particulier'])->findOrFail($id);
+        $mission = Mission::with(['serviceCategory', 'quotes.artisan.artisanProfile', 'assignedArtisan', 'interestedArtisan', 'particulier'])->findOrFail($id);
+
+        // Distance + typical response time per quote, so the particulier can
+        // compare quotes at a glance. Scoped to this single mission's quote
+        // list (small, bounded) — never applied to a browse/list of artisans.
+        foreach ($mission->quotes as $quote) {
+            $profile = $quote->artisan?->artisanProfile;
+            $quote->distance_km = ($profile && $profile->lat !== null && $profile->lng !== null)
+                ? round(Geo::distanceKm($profile->lat, $profile->lng, $mission->lat, $mission->lng), 1)
+                : null;
+            $quote->response_minutes = $this->artisanProfiles->averageResponseMinutes($quote->artisan_id);
+        }
+
+        return $mission;
     }
 
     /**

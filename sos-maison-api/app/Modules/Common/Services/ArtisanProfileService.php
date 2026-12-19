@@ -112,23 +112,36 @@ class ArtisanProfileService
             $badges[] = 'phone_confirmed';
         }
 
+        $avgMinutes = $this->averageResponseMinutes($artisanUserId);
+        if ($avgMinutes !== null && $avgMinutes <= 120) {
+            $badges[] = 'quick_responder';
+        }
+
+        return $badges;
+    }
+
+    /**
+     * Average minutes between a mission being posted and this artisan's
+     * quote on it, over their last 20 quotes. Null below 3 quotes (too
+     * little signal). One query per call — fine for single-artisan views
+     * (badge calc above, or a mission's own quote list), not for a browse
+     * list of many artisans (see browse() below).
+     */
+    public function averageResponseMinutes(int $artisanUserId): ?float
+    {
         $quotes = Quote::where('artisan_id', $artisanUserId)
             ->with('mission:id,created_at')
             ->limit(20)
             ->get();
 
-        if ($quotes->count() >= 3) {
-            $avgMinutes = $quotes
-                ->map(fn (Quote $q) => $q->mission ? $q->created_at->diffInMinutes($q->mission->created_at) : null)
-                ->filter(fn ($v) => $v !== null)
-                ->avg();
-
-            if ($avgMinutes !== null && $avgMinutes <= 120) {
-                $badges[] = 'quick_responder';
-            }
+        if ($quotes->count() < 3) {
+            return null;
         }
 
-        return $badges;
+        return $quotes
+            ->map(fn (Quote $q) => $q->mission ? $q->mission->created_at->diffInMinutes($q->created_at) : null)
+            ->filter(fn ($v) => $v !== null)
+            ->avg();
     }
 
     /**

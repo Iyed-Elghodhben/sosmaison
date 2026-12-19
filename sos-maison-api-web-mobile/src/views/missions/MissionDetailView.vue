@@ -38,6 +38,7 @@
                 <template v-if="q.amount">{{ q.amount }} DT</template>
                 <template v-else-if="q.proposed_hourly_rate">{{ q.proposed_hourly_rate }} DT/h</template>
               </p>
+              <p v-if="quoteMeta(q)" class="quote-item-meta">{{ quoteMeta(q) }}</p>
               <p v-if="q.message" class="quote-item-message">{{ q.message }}</p>
             </div>
             <ion-button size="small" @click="accept(q.id)">{{ t('missions.detail.choose') }}</ion-button>
@@ -243,6 +244,7 @@ import {
 } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useQuotesStore } from '@/stores/quotesStore';
+import type { Quote } from '@/core/apis/quote.apis';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
@@ -275,6 +277,17 @@ const authId = computed(() => auth.user?.id);
 
 const pendingQuotes = computed(() => (mission.value?.quotes ?? []).filter((q) => q.status === 'pending'));
 const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artisan_id === authId.value));
+
+function quoteMeta(q: Quote): string {
+  const parts: string[] = [];
+  if (q.distance_km != null) parts.push(t('missions.detail.quoteDistance', { km: q.distance_km }));
+  if (q.response_minutes != null) {
+    parts.push(q.response_minutes < 60
+      ? t('missions.detail.quoteResponseMinutes', { n: Math.round(q.response_minutes) })
+      : t('missions.detail.quoteResponseHours', { h: Math.round(q.response_minutes / 60) }));
+  }
+  return parts.join(' · ');
+}
 
 const quoteForm = ref({ amount: undefined as number | undefined, proposed_hourly_rate: undefined as number | undefined, message: '' });
 const quoteTemplates = ref<QuoteTemplate[]>([]);
@@ -779,6 +792,12 @@ async function sendMessage() {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--ion-color-primary);
+  margin: 2px 0;
+}
+
+.quote-item-meta {
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
   margin: 2px 0;
 }
 
