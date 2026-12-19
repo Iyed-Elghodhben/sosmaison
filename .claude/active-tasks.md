@@ -1,5 +1,33 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
+## ✅ RÉSOLU (session 2026-12-19) — "Intéressé, discutons" (mobile) — nouvelle fonctionnalité de connexion, vérifiée en live, **pas encore commitée**
+
+**Demande utilisateur** : idées pour faciliter la connexion artisan↔particulier dans l'app mobile. Choix retenu après brainstorm : un bouton léger permettant à un artisan d'ouvrir le chat avec le particulier sur une mission `open`, **avant** d'envoyer un devis complet — utile quand le prix dépend de détails qu'on ne peut avoir qu'en discutant d'abord (ex. mission à prix fixe ambiguë).
+
+### Contrainte clé découverte à l'exploration
+`messages` n'a aucune colonne pour distinguer plusieurs artisans sur une même mission (juste `mission_id`/`sender_id`/`receiver_id`) — la messagerie est strictement 1:1 par mission, et `Mission::participantIds()` ne contenait que `particulier_id`/`assigned_artisan_id`. Impossible donc de permettre plusieurs conversations "intéressé" simultanées sans réécrire tout le schéma messages. **Décision** : un seul artisan "en conversation" à la fois avant assignation (premier arrivé), même logique à un seul créneau que `assigned_artisan_id` existant.
+
+### Fait (backend `sos-maison-api`)
+- Migration : `interested_artisan_id`/`interest_expressed_at` nullable sur `missions`.
+- `Mission::participantIds()` élargi : `assigned_artisan_id ?? interested_artisan_id`.
+- Nouveau `MissionInterestService::expressInterest()` + `MissionInterestController` + route `POST missions/{mission}/interest` (`role:artisan`, `review.gate`) — bloque un 2e artisan avec un message explicite, idempotent pour le même artisan, notifie le particulier (`NotificationService::createInApp`).
+- `MessageService::send()` résout maintenant le destinataire via la même logique assigné-ou-intéressé.
+- Nettoyage : `interested_artisan_id` remis à `null` partout où `assigned_artisan_id` l'est déjà (refus d'assignation, expiration auto).
+
+### Fait (mobile `sos-maison-api-web-mobile`)
+- `mission.apis.ts`/`missionsStore.ts` : nouveau champ + action `expressInterest`.
+- `MissionDetailView.vue` : bouton "Intéressé, discutons" (caché si déjà pris par un autre artisan → puce "Un autre artisan échange déjà avec ce client."), section messagerie basée sur un `chatCounterpartArtisanId` calculé au lieu de `assigned_artisan_id` en dur. Le formulaire de devis complet reste disponible en parallèle, inchangé.
+- `vue-tsc --noEmit` : 0 erreur.
+
+### Vérifié en live (deux contextes Playwright isolés + un troisième)
+Artisan A tape "Intéressé" → chat apparaît immédiatement sans devis → particulier voit et répond en temps réel → artisan B voit la puce "déjà pris", pas de chat, mais soumet quand même un devis complet avec succès. A nécessité le contournement TLS documenté (certs Reverb déplacés, `.env` basculé en HTTP le temps du test, **restauré exactement après, vérifié par grep des lignes `REVERB_*`**), vite côté Windows relancé avec `--host 0.0.0.0`, accédé depuis Playwright (WSL) via l'IP de la gateway WSL2 `172.22.16.1`.
+
+### Pas encore fait
+- Pas commité (l'utilisateur n'a pas demandé de commit cette session).
+- Pas de badge "intéressé" visible dans `BrowseMissionsView` (liste des missions ouvertes) — resté dans `MissionDetailView` uniquement, hors scope de cette itération.
+
+---
+
 ## ✅ RÉSOLU (session 2026-12-18, suite) — Page d'accueil publique pour `sos-maison-api-web` — vérifié en live, commité (`2407592`)
 
 **Demande utilisateur** : "quelque chose comme thumbtack.com / checkatrade.com, mais spécial pour mon projet" — le client web n'avait aucune page publique (`/` redirigeait direct vers `/login`). Inspiré de la structure de ces sites (recherche hero, grille de catégories, signaux de confiance, double appel à l'action particulier/artisan) mais construit comme quelque chose de propre à SOSMaison : tokens de design existants, **aucune statistique inventée** (pas de endpoint public pour des chiffres globaux), **barre de recherche "teaser"** qui redirige vers l'inscription plutôt que de simuler une vraie recherche (pas de endpoint catégorie public). Zéro changement backend.
