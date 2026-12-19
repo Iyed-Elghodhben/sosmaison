@@ -36,7 +36,7 @@ class MissionUpdated implements ShouldBroadcast
     public function broadcastWith(): array
     {
         return [
-            'mission' => $this->mission->fresh(['serviceCategory', 'quotes.artisan', 'assignedArtisan', 'particulier']),
+            'mission' => $this->mission->fresh(['serviceCategory', 'quotes.artisan', 'assignedArtisan', 'interestedArtisan', 'particulier']),
         ];
     }
 }

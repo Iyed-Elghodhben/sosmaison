@@ -47,6 +47,22 @@
         <ion-button expand="block" color="danger" fill="outline" class="ion-margin-top" @click="cancel">{{ t('missions.detail.cancelMission') }}</ion-button>
       </div>
 
+      <!-- Artisan: lightweight "interested" signal before a full devis -->
+      <div v-if="isArtisan && mission.status === 'open' && !myQuote" class="interest-row">
+        <ion-button
+          v-if="!mission.interested_artisan_id"
+          expand="block"
+          fill="outline"
+          @click="expressInterest"
+        >
+          <ion-icon slot="start" :icon="chatbubbleEllipsesOutline" />
+          {{ t('missions.detail.expressInterest') }}
+        </ion-button>
+        <p v-else-if="mission.interested_artisan_id !== authId" class="badge-chip interest-taken-chip">
+          {{ t('missions.detail.interestTaken') }}
+        </p>
+      </div>
+
       <!-- Artisan: submit a quote -->
       <div v-if="isArtisan && mission.status === 'open' && !myQuote" class="card section">
         <h3 class="section-title">{{ t('missions.detail.sendQuote') }}</h3>
@@ -127,7 +143,7 @@
       </ion-button>
 
       <!-- Messaging + voice call -->
-      <div v-if="mission.assigned_artisan_id" class="card chat-card">
+      <div v-if="isChatParticipant" class="card chat-card">
         <div class="chat-card-header">
           <div class="chat-card-heading">
             <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
@@ -272,10 +288,18 @@ const messageInputEl = ref<InstanceType<typeof IonInput> | null>(null);
 let timerHandle: number | undefined;
 let channelSubscribed = false;
 
+// The artisan side of the chat: the assigned artisan once there is one,
+// otherwise the (single, first-come) artisan who tapped "Intéressé".
+const chatCounterpartArtisanId = computed(() => mission.value?.assigned_artisan_id ?? mission.value?.interested_artisan_id ?? null);
+const isChatParticipant = computed(() => {
+  if (!chatCounterpartArtisanId.value) return false;
+  return isParticulier.value || authId.value === chatCounterpartArtisanId.value;
+});
+
 const onlineUserIds = ref<Set<number>>(new Set());
 const otherParticipantId = computed(() => {
   if (!mission.value) return undefined;
-  return mission.value.particulier_id === authId.value ? mission.value.assigned_artisan_id : mission.value.particulier_id;
+  return mission.value.particulier_id === authId.value ? chatCounterpartArtisanId.value ?? undefined : mission.value.particulier_id;
 });
 const otherOnline = computed(() => !!otherParticipantId.value && onlineUserIds.value.has(otherParticipantId.value));
 
@@ -318,7 +342,7 @@ watch(messages, scrollChatToBottom, { deep: true });
 
 async function load() {
   await missions.fetchOne(missionId);
-  if (mission.value?.assigned_artisan_id) {
+  if (isChatParticipant.value) {
     const { data } = await messageApi.listMessages(missionId);
     messages.value = data.data ?? [];
     messagesLoaded.value = true;
@@ -432,8 +456,8 @@ onMounted(() => {
   }, 1000);
 });
 
-watch(() => mission.value?.assigned_artisan_id, (id) => {
-  if (id) subscribeToChannel();
+watch(chatCounterpartArtisanId, (id) => {
+  if (id && isChatParticipant.value) subscribeToChannel();
 });
 
 onUnmounted(() => {
@@ -468,6 +492,16 @@ async function accept(quoteId: number) {
 async function cancel() {
   try {
     await missions.cancel(missionId);
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function expressInterest() {
+  try {
+    await missions.expressInterest(missionId);
+    await load();
+    toast.show(t('missions.detail.interestSent'));
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   }
@@ -623,6 +657,21 @@ async function sendMessage() {
 
 .section {
   margin-bottom: var(--app-space-md);
+}
+
+.interest-row {
+  margin-bottom: var(--app-space-md);
+}
+
+.interest-taken-chip {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  margin: 0;
 }
 
 .section-title {

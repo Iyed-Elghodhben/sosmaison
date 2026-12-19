@@ -19,6 +19,7 @@ export interface Mission {
   budget_amount: number | null;
   status: MissionStatus;
   assigned_artisan_id: number | null;
+  interested_artisan_id: number | null;
   address: string | null;
   lat: number;
   lng: number;
@@ -29,6 +30,7 @@ export interface Mission {
   service_category?: ServiceCategory;
   quotes?: Quote[];
   assigned_artisan?: User;
+  interested_artisan?: User;
   particulier?: User;
 }
 
@@ -72,6 +74,8 @@ export interface PriceGuidance {
 
 export const priceGuidance = (serviceCategoryId: number, pricingType: 'hourly' | 'fixed') =>
   ApiService.get<PriceGuidance>('/missions/price-guidance', { service_category_id: serviceCategoryId, pricing_type: pricingType });
+
+export const expressInterest = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/interest`);
 
 export const acceptAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/accept`);
 export const declineAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/decline`);

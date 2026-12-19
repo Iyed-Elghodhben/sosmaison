@@ -3,6 +3,7 @@
 use App\Modules\Marketplace\Controllers\API\MessageController;
 use App\Modules\Marketplace\Controllers\API\MissionAssignmentController;
 use App\Modules\Marketplace\Controllers\API\MissionController;
+use App\Modules\Marketplace\Controllers\API\MissionInterestController;
 use App\Modules\Marketplace\Controllers\API\QuoteController;
 use App\Modules\Marketplace\Controllers\API\ReviewController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,7 @@ Route::prefix('api/v1')->middleware('auth:api')->group(function () {
 
     Route::middleware(['role:artisan', 'review.gate'])->group(function () {
         Route::post('missions/{mission}/quotes', [QuoteController::class, 'store']);
+        Route::post('missions/{mission}/interest', [MissionInterestController::class, 'store']);
     });
 
     // Shared

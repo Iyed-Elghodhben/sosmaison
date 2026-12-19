@@ -75,7 +75,7 @@ class MissionService
 
     public function find(int $id): Mission
     {
-        return Mission::with(['serviceCategory', 'quotes.artisan', 'assignedArtisan', 'particulier'])->findOrFail($id);
+        return Mission::with(['serviceCategory', 'quotes.artisan', 'assignedArtisan', 'interestedArtisan', 'particulier'])->findOrFail($id);
     }
 
     /**

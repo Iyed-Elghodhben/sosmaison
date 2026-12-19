@@ -25,7 +25,7 @@ class MessageService
         $this->assertParticipant($mission, $sender);
 
         $receiverId = $sender->id === $mission->particulier_id
-            ? $mission->assigned_artisan_id
+            ? ($mission->assigned_artisan_id ?? $mission->interested_artisan_id)
             : $mission->particulier_id;
 
         if (! $receiverId) {
