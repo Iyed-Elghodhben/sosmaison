@@ -1,5 +1,35 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
+## ✅ RÉSOLU (session 2026-12-19, suite 2) — 3 dernières features du backlog round 2 en une passe, **pas encore commitées**
+
+**Demande** : l'utilisateur a dit "all" sur les 4 idées restantes du brainstorm round 2 (via AskUserQuestion) — tout fait en une session.
+
+### 1. Comparaison de devis enrichie
+Backend : `MissionService::find()` attache maintenant `$quote->badges` (réutilise `ArtisanProfileService::badgesFor()`) en plus de `distance_km`/`response_minutes` déjà présents. `rating_avg`/`rating_count` étaient déjà dans le JSON (eager-load existant), juste jamais affichés côté mobile. Mobile : badges + note étoile sur chaque carte de devis, tri par prix croissant par défaut.
+
+### 2. Relance "devis en attente" (stall nudge)
+Nouvelle colonne `stall_nudged_at` (évite de relancer indéfiniment — contrairement à l'expiration d'assignation, une mission `open` avec devis en attente n'a pas de transition de statut naturelle pour sortir du balayage). `MissionStallService::nudgeStalled()` + commande `missions:nudge-stalled-quotes` (horaire), même forme que `MissionExpiryService`/`ExpireStaleMissionAssignments`. Seuil : 24h, une seule relance par mission.
+
+### 3. Badge "Client fiable" pour les particuliers
+`ParticulierProfileService::badgesFor()` (nouveau) : taux d'annulation ≤20% sur ≥3 missions. Affiché uniquement sur `MissionService::find()` (vue détail, jamais sur la liste `openForArtisan()` — même règle de coût que `quick_responder`).
+
+### 4. Invitation directe d'un artisan favori
+Nouvelle colonne `invited_artisan_id`. `MissionService::create()` : si présent, saute le broadcast et notifie uniquement cet artisan (`mission_invited`) — la mission reste `open` et suit le flux devis→acceptation normal, inchangé, sans auto-assignation. Mobile : bouton "Inviter" sur `FavoriteArtisansView.vue` (en sibling du `router-link`, pas imbriqué dedans — évite le bug déjà documenté où un bouton imbriqué dans un `router-link` ne bloque pas la navigation), bannière "Vous invitez directement X" sur `PostMissionView.vue`, bannière "envoyée directement" côté artisan sur `MissionDetailView.vue`.
+
+### Bug d'environnement réel retrouvé en vérifiant (pas un bug de code)
+Le `php artisan serve` tournait depuis avant les modifs de cette session (migrations + `$fillable`) — `invited_artisan_id` n'était jamais persisté en conditions réelles (curl) alors que les tests automatisés (qui rebootent Laravel à chaque requête de test) passaient très bien. **Redémarrer le serveur a immédiatement résolu le problème** — piège déjà documenté plusieurs fois dans ce projet, reconfirmé ici.
+
+### Fait
+- `tests/Feature/MissionConnectionFeaturesTest.php` — 6 nouveaux tests (badge particulier ×3, stall nudge, invite ×2). Suite complète : 45/45.
+- `vue-tsc --noEmit` : 0 erreur.
+- Vérifié en live (2 contextes navigateur, contournement TLS léger certs-only) : badges+note+tri sur les devis, badge "Client fiable" + bannière "envoyée directement" tous deux visibles sur une même mission réelle après un vrai aller-retour Favoris→Inviter→Publier.
+
+### Pas encore fait
+- Pas committé.
+- Pas de surface du badge "fiable" ni des badges de devis sur une éventuelle vue de liste (volontairement limité à la vue détail d'une mission, cohérent avec la règle de coût déjà en place pour `quick_responder`).
+
+---
+
 ## ✅ RÉSOLU (session 2026-12-19, suite) — Distance + temps de réponse sur les cartes de devis — bug réel trouvé+corrigé, vérifié en live, **pas encore commitée**
 
 **Demande** : 2e feature de connexion du même round de brainstorm — afficher sur chaque carte de devis (vue particulier) la distance de l'artisan et son temps de réponse habituel ("à 1.2 km · répond en ~5h"), pour comparer les devis d'un coup d'œil.
