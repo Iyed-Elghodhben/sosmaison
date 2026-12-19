@@ -3,6 +3,7 @@
 namespace App\Modules\Marketplace\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CreateMissionRequest extends FormRequest
 {
@@ -23,6 +24,7 @@ class CreateMissionRequest extends FormRequest
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
             'photo' => ['nullable', 'image', 'max:5120'],
+            'invited_artisan_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'artisan')],
         ];
     }
 }

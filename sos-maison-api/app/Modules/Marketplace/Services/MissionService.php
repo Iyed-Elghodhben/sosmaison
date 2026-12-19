@@ -6,6 +6,7 @@ use App\Modules\Common\Models\ArtisanProfile;
 use App\Modules\Common\Models\User;
 use App\Modules\Common\Services\ArtisanProfileService;
 use App\Modules\Common\Services\NotificationService;
+use App\Modules\Common\Services\ParticulierProfileService;
 use App\Modules\Common\Support\Geo;
 use App\Modules\Marketplace\Events\MissionUpdated;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
@@ -20,6 +21,7 @@ class MissionService
     public function __construct(
         private NotificationService $notifications,
         private ArtisanProfileService $artisanProfiles,
+        private ParticulierProfileService $particulierProfiles,
     ) {
     }
 
@@ -33,7 +35,21 @@ class MissionService
 
         $mission = Mission::create($data + ['particulier_id' => $particulier->id]);
 
-        $this->notifyMatchingArtisans($mission);
+        // A direct invite skips the broadcast — only the invited artisan is
+        // notified. The mission still goes through the normal open → quote →
+        // accept flow unchanged (no auto-assignment), and stays visible in
+        // the general open pool, so any other artisan can still quote it too.
+        if ($mission->invited_artisan_id) {
+            $this->notifications->createInApp(
+                $mission->invited_artisan_id,
+                'mission_invited',
+                'Vous avez été invité pour une mission',
+                $mission->description,
+                ['mission_id' => $mission->id]
+            );
+        } else {
+            $this->notifyMatchingArtisans($mission);
+        }
 
         return $mission;
     }
@@ -78,7 +94,7 @@ class MissionService
 
     public function find(int $id): Mission
     {
-        $mission = Mission::with(['serviceCategory', 'quotes.artisan.artisanProfile', 'assignedArtisan', 'interestedArtisan', 'particulier'])->findOrFail($id);
+        $mission = Mission::with(['serviceCategory', 'quotes.artisan.artisanProfile', 'assignedArtisan', 'interestedArtisan', 'invitedArtisan', 'particulier'])->findOrFail($id);
 
         // Distance + typical response time per quote, so the particulier can
         // compare quotes at a glance. Scoped to this single mission's quote
@@ -89,7 +105,13 @@ class MissionService
                 ? round(Geo::distanceKm($profile->lat, $profile->lng, $mission->lat, $mission->lng), 1)
                 : null;
             $quote->response_minutes = $this->artisanProfiles->averageResponseMinutes($quote->artisan_id);
+            $quote->badges = $profile ? $this->artisanProfiles->badgesFor($profile, $quote->artisan_id) : [];
         }
+
+        // Reliability signal for the artisan deciding whether to quote a new
+        // client — scoped to this single-mission view only, never to the
+        // artisan's browse/list of open missions (same cost rule as above).
+        $mission->particulier_badges = $this->particulierProfiles->badgesFor($mission->particulier_id);
 
         return $mission;
     }

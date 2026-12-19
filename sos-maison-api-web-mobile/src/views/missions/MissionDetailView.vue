@@ -17,6 +17,15 @@
         <p class="mission-description">{{ mission.description }}</p>
         <p class="mission-pricing">{{ mission.pricing_type === 'hourly' ? t('common.hourlyRate') : t('common.fixedPrice') }}</p>
         <p v-if="mission.final_amount !== null" class="mission-amount">{{ t('missions.detail.finalAmount', { amount: mission.final_amount }) }}</p>
+        <div v-if="isArtisan && mission.particulier_badges?.length" class="badge-row">
+          <span v-for="b in mission.particulier_badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
+        </div>
+      </div>
+
+      <!-- Artisan: this mission was sent to them directly, not broadcast -->
+      <div v-if="isArtisan && mission.invited_artisan_id === authId" class="info-banner">
+        <ion-icon :icon="personCircleOutline" />
+        {{ t('missions.detail.invitedHint') }}
       </div>
 
       <!-- Live timer, in progress -->
@@ -34,6 +43,12 @@
             <div class="quote-item-avatar"><ion-icon :icon="personCircleOutline" /></div>
             <div class="quote-item-body">
               <h4>{{ q.artisan?.name }}</h4>
+              <p v-if="q.artisan?.artisan_profile?.rating_count" class="quote-item-rating">
+                <ion-icon :icon="starOutline" /> {{ q.artisan.artisan_profile.rating_avg?.toFixed(1) }} ({{ q.artisan.artisan_profile.rating_count }})
+              </p>
+              <div v-if="q.badges?.length" class="badge-row">
+                <span v-for="b in q.badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
+              </div>
               <p class="quote-item-amount">
                 <template v-if="q.amount">{{ q.amount }} DT</template>
                 <template v-else-if="q.proposed_hourly_rate">{{ q.proposed_hourly_rate }} DT/h</template>
@@ -59,7 +74,7 @@
           <ion-icon slot="start" :icon="chatbubbleEllipsesOutline" />
           {{ t('missions.detail.expressInterest') }}
         </ion-button>
-        <p v-else-if="mission.interested_artisan_id !== authId" class="badge-chip interest-taken-chip">
+        <p v-else-if="mission.interested_artisan_id !== authId" class="badge-chip">
           {{ t('missions.detail.interestTaken') }}
         </p>
       </div>
@@ -275,7 +290,14 @@ const isArtisan = computed(() => auth.isArtisan);
 const isParticulier = computed(() => auth.isParticulier);
 const authId = computed(() => auth.user?.id);
 
-const pendingQuotes = computed(() => (mission.value?.quotes ?? []).filter((q) => q.status === 'pending'));
+function toCamel(slug: string) {
+  return slug.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+const pendingQuotes = computed(() => (mission.value?.quotes ?? [])
+  .filter((q) => q.status === 'pending')
+  .slice()
+  .sort((a, b) => (a.amount ?? a.proposed_hourly_rate ?? Infinity) - (b.amount ?? b.proposed_hourly_rate ?? Infinity)));
 const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artisan_id === authId.value));
 
 function quoteMeta(q: Quote): string {
@@ -676,15 +698,38 @@ async function sendMessage() {
   margin-bottom: var(--app-space-md);
 }
 
-.interest-taken-chip {
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+
+.badge-chip {
   display: inline-block;
-  font-size: 12.5px;
+  font-size: 10.5px;
   font-weight: 700;
-  padding: 6px 12px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: var(--app-brand-tint);
   color: var(--ion-color-primary);
+  white-space: nowrap;
   margin: 0;
+}
+
+.quote-item-rating {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-ink-soft);
+  margin: 1px 0;
+}
+
+.quote-item-rating ion-icon {
+  font-size: 13px;
+  color: var(--ion-color-warning, #f5a623);
 }
 
 .section-title {

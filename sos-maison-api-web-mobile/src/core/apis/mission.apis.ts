@@ -20,6 +20,7 @@ export interface Mission {
   status: MissionStatus;
   assigned_artisan_id: number | null;
   interested_artisan_id: number | null;
+  invited_artisan_id: number | null;
   address: string | null;
   lat: number;
   lng: number;
@@ -27,10 +28,12 @@ export interface Mission {
   ended_at: string | null;
   final_amount: number | null;
   final_amount_proposed: number | null;
+  particulier_badges?: string[];
   service_category?: ServiceCategory;
   quotes?: Quote[];
   assigned_artisan?: User;
   interested_artisan?: User;
+  invited_artisan?: User;
   particulier?: User;
 }
 
@@ -44,6 +47,7 @@ export const createMission = (payload: {
   lat: number;
   lng: number;
   photo?: File | null;
+  invited_artisan_id?: number;
 }) => {
   if (!payload.photo) {
     const { photo, ...jsonPayload } = payload;

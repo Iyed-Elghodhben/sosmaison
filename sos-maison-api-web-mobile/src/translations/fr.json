@@ -49,6 +49,7 @@
   "missions": {
     "post": {
       "title": "Publier une mission",
+      "invitedBanner": "Vous invitez directement {name} pour cette mission.",
       "category": "Catégorie",
       "description": "Description de la panne",
       "descriptionPlaceholder": "Ex : fuite d'eau sous l'évier de la cuisine",
@@ -92,6 +93,7 @@
       "quoteResponseMinutes": "répond en ~{n} min",
       "quoteResponseHours": "répond en ~{h}h",
       "cancelMission": "Annuler la mission",
+      "invitedHint": "Cette mission vous a été envoyée directement par le client.",
       "expressInterest": "Intéressé, discutons",
       "interestSent": "Le client a été prévenu, vous pouvez discuter avec lui.",
       "interestTaken": "Un autre artisan échange déjà avec ce client.",
@@ -171,13 +173,15 @@
     "favoriteAdded": "Ajouté aux favoris.",
     "favoriteRemoved": "Retiré des favoris.",
     "noFavoritesTitle": "Aucun favori",
-    "noFavoritesSubtitle": "Touchez le cœur sur le profil d'un artisan pour le retrouver ici."
+    "noFavoritesSubtitle": "Touchez le cœur sur le profil d'un artisan pour le retrouver ici.",
+    "invite": "Inviter"
   },
   "badges": {
     "topRated": "Top noté",
     "quickResponder": "Réponse rapide",
     "idDeclared": "Identité déclarée",
-    "phoneConfirmed": "Téléphone confirmé"
+    "phoneConfirmed": "Téléphone confirmé",
+    "reliable": "Client fiable"
   },
   "profile": {
     "title": "Mon profil",

@@ -12,7 +12,7 @@ class Mission extends Model
     protected $fillable = [
         'particulier_id', 'service_category_id', 'description', 'photo_path', 'pricing_type',
         'budget_hours', 'budget_amount', 'status', 'assigned_artisan_id', 'assigned_at',
-        'interested_artisan_id', 'interest_expressed_at',
+        'interested_artisan_id', 'interest_expressed_at', 'stall_nudged_at', 'invited_artisan_id',
         'address', 'lat', 'lng', 'started_at', 'ended_at',
         'final_amount', 'final_amount_proposed',
     ];
@@ -29,6 +29,7 @@ class Mission extends Model
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
         'interest_expressed_at' => 'datetime',
+        'stall_nudged_at' => 'datetime',
     ];
 
     public function particulier()
@@ -44,6 +45,11 @@ class Mission extends Model
     public function interestedArtisan()
     {
         return $this->belongsTo(User::class, 'interested_artisan_id');
+    }
+
+    public function invitedArtisan()
+    {
+        return $this->belongsTo(User::class, 'invited_artisan_id');
     }
 
     public function serviceCategory()

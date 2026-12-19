@@ -12,7 +12,8 @@ export interface Quote {
   status: 'pending' | 'accepted' | 'rejected' | 'withdrawn';
   distance_km?: number | null;
   response_minutes?: number | null;
-  artisan?: User;
+  badges?: string[];
+  artisan?: User & { artisan_profile?: { rating_avg: number | null; rating_count: number } };
   mission?: Mission;
 }
 

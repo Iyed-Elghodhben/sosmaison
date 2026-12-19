@@ -2,6 +2,7 @@
   <ion-page>
     <ion-content class="ion-padding">
       <h1 class="page-title">{{ t('missions.post.title') }}</h1>
+      <p v-if="invitedArtisanName" class="invited-banner">{{ t('missions.post.invitedBanner', { name: invitedArtisanName }) }}</p>
       <form class="card" @submit.prevent="submit">
         <ion-item lines="full">
           <ion-label>{{ t('missions.post.category') }}</ion-label>
@@ -115,7 +116,10 @@ const form = ref({
   address: '',
   lat: null as number | null,
   lng: null as number | null,
+  invited_artisan_id: route.query.artisan_id ? Number(route.query.artisan_id) : undefined as number | undefined,
 });
+
+const invitedArtisanName = computed(() => (form.value.invited_artisan_id ? (route.query.artisan_name as string) : null));
 
 const selectedCategory = computed(() => categories.value.find((c) => c.id === form.value.service_category_id));
 
@@ -152,6 +156,7 @@ onMounted(async () => {
 // visits, so onMounted only fires once — re-apply the rebook prefill whenever "Post again"
 // navigates here again with new query params on an already-mounted instance.
 watch(() => route.fullPath, () => {
+  form.value.invited_artisan_id = route.query.artisan_id ? Number(route.query.artisan_id) : undefined;
   if (!route.query.category_id && !route.query.description) return;
   if (categories.value.length) applyRebookPrefill();
 });
@@ -204,6 +209,16 @@ async function submit() {
   border-radius: var(--app-radius-lg);
   box-shadow: var(--app-shadow-card);
   padding: var(--app-space-md) var(--app-space-md) var(--app-space-lg);
+}
+
+.invited-banner {
+  margin: 0 0 var(--app-space-sm);
+  padding: var(--app-space-sm) var(--app-space-md);
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  border-radius: var(--app-radius-md);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .category-preview {

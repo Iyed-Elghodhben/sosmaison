@@ -49,6 +49,7 @@
   "missions": {
     "post": {
       "title": "Post a job",
+      "invitedBanner": "You're directly inviting {name} to this job.",
       "category": "Category",
       "description": "Describe the issue",
       "descriptionPlaceholder": "E.g.: water leak under the kitchen sink",
@@ -92,6 +93,7 @@
       "quoteResponseMinutes": "responds in ~{n} min",
       "quoteResponseHours": "responds in ~{h}h",
       "cancelMission": "Cancel the job",
+      "invitedHint": "This job was sent to you directly by the customer.",
       "expressInterest": "Interested, let's chat",
       "interestSent": "The customer has been notified, you can chat with them now.",
       "interestTaken": "Another tradesperson is already chatting with this customer.",
@@ -171,13 +173,15 @@
     "favoriteAdded": "Added to favorites.",
     "favoriteRemoved": "Removed from favorites.",
     "noFavoritesTitle": "No favorites yet",
-    "noFavoritesSubtitle": "Tap the heart on a tradesperson's profile to find them here."
+    "noFavoritesSubtitle": "Tap the heart on a tradesperson's profile to find them here.",
+    "invite": "Invite"
   },
   "badges": {
     "topRated": "Top rated",
     "quickResponder": "Quick responder",
     "idDeclared": "Identity declared",
-    "phoneConfirmed": "Phone confirmed"
+    "phoneConfirmed": "Phone confirmed",
+    "reliable": "Reliable customer"
   },
   "profile": {
     "title": "My profile",

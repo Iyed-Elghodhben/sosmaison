@@ -49,6 +49,7 @@
   "missions": {
     "post": {
       "title": "نشر مهمة",
+      "invitedBanner": "أنت تدعو {name} مباشرة لهذه المهمة.",
       "category": "الفئة",
       "description": "وصف العطل",
       "descriptionPlaceholder": "مثال: تسرب ماء تحت حوض المطبخ",
@@ -92,6 +93,7 @@
       "quoteResponseMinutes": "يرد خلال ~{n} د",
       "quoteResponseHours": "يرد خلال ~{h} سا",
       "cancelMission": "إلغاء المهمة",
+      "invitedHint": "تم إرسال هذه المهمة إليك مباشرة من العميل.",
       "expressInterest": "مهتم، لنتحدث",
       "interestSent": "تم إعلام العميل، يمكنك الآن التحدث معه.",
       "interestTaken": "حرفي آخر يتحدث بالفعل مع هذا العميل.",
@@ -171,13 +173,15 @@
     "favoriteAdded": "تمت الإضافة إلى المفضلة.",
     "favoriteRemoved": "تمت الإزالة من المفضلة.",
     "noFavoritesTitle": "لا يوجد مفضلون",
-    "noFavoritesSubtitle": "اضغط على القلب في ملف الحرفي لإضافته هنا."
+    "noFavoritesSubtitle": "اضغط على القلب في ملف الحرفي لإضافته هنا.",
+    "invite": "دعوة"
   },
   "badges": {
     "topRated": "الأعلى تقييمًا",
     "quickResponder": "رد سريع",
     "idDeclared": "الهوية مصرح بها",
-    "phoneConfirmed": "الهاتف مؤكد"
+    "phoneConfirmed": "الهاتف مؤكد",
+    "reliable": "عميل موثوق"
   },
   "profile": {
     "title": "ملفي الشخصي",
