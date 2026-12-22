@@ -1,5 +1,17 @@
 # 🎯 TÂCHES ACTIVES - SOSMAISON
 
+## 🔜 PLAN EN COURS (validé par l'utilisateur le 2026-12-22)
+
+- [x] Chats privés par artisan + fuites de données (`f2c18fe`, pas pushé) — APK installé sur le téléphone, chat à tester dessus
+- [ ] "Mes artisans" : garder son plombier/électricien, contact en 1 tap, ouverture à tous après 30 min sans réponse
+- [ ] "Recommandé par vos voisins" : nombre de clients proches ayant engagé l'artisan (sans noms)
+- [ ] "Heures creuses" : l'artisan publie une disponibilité avec remise, visible des clients proches
+- [ ] Diagnostic vidéo avant la visite (extension de `CallService`)
+- [ ] Description par voix/photo (nécessite une clé API IA de l'utilisateur)
+- [ ] Bouton SOS, en dernier (nécessite un projet Firebase de l'utilisateur)
+
+---
+
 ## ✅ RÉSOLU (session 2026-12-19, suite 2) — 3 dernières features du backlog round 2 en une passe, **pas encore commitées**
 
 **Demande** : l'utilisateur a dit "all" sur les 4 idées restantes du brainstorm round 2 (via AskUserQuestion) — tout fait en une session.
