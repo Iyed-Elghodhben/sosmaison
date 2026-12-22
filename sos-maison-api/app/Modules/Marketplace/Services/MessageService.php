@@ -8,6 +8,7 @@ use App\Modules\Marketplace\Events\MessagesRead;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
 use App\Modules\Marketplace\Models\Message;
 use App\Modules\Marketplace\Models\Mission;
+use App\Modules\Marketplace\Models\MissionInterest;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -20,6 +21,9 @@ use Illuminate\Support\Collection;
  */
 class MessageService
 {
+    /** Each one is a live channel subscription in the app. */
+    private const MAX_CALLABLE_THREADS = 30;
+
     public function list(Mission $mission, User $user, ?int $artisanId = null): Collection
     {
         $artisanId = $this->resolveThread($mission, $user, $artisanId);
@@ -80,6 +84,31 @@ class MessageService
             'name' => $artisan->name,
             'unread_count' => $unread->get($artisan->id, 0),
         ])->values();
+    }
+
+    /**
+     * Threads this user can be called on, so their app rings from any screen:
+     * running missions for both sides, plus open missions an artisan is
+     * discussing. A client with an open mission is left out: until they hire
+     * someone, only they can start a call.
+     */
+    public function callableThreads(User $user): Collection
+    {
+        $running = Mission::whereIn('status', ['assigned', 'accepted', 'in_progress', 'pending_completion'])
+            ->where(fn ($q) => $q->where('particulier_id', $user->id)->orWhere('assigned_artisan_id', $user->id))
+            ->latest('id')
+            ->limit(self::MAX_CALLABLE_THREADS)
+            ->get()
+            ->map(fn (Mission $mission) => ['mission_id' => $mission->id, 'artisan_id' => $mission->assigned_artisan_id]);
+
+        $discussed = MissionInterest::where('artisan_id', $user->id)
+            ->whereHas('mission', fn ($q) => $q->where('status', 'open'))
+            ->latest('id')
+            ->limit(self::MAX_CALLABLE_THREADS)
+            ->get()
+            ->map(fn (MissionInterest $interest) => ['mission_id' => $interest->mission_id, 'artisan_id' => $interest->artisan_id]);
+
+        return $running->concat($discussed);
     }
 
     private function resolveThread(Mission $mission, User $user, ?int $artisanId): int

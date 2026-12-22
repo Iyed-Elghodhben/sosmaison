@@ -30,7 +30,7 @@ export const useAuthStore = defineStore('auth', {
       if (token) await JwtService.saveToken(token);
       connectEcho();
       clearAllCallSessions();
-      syncActiveCallSessions(user.role);
+      syncActiveCallSessions();
     },
 
     async purgeAuth() {

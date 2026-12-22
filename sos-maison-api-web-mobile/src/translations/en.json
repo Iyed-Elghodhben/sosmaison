@@ -313,6 +313,18 @@
     "accept": "Accept",
     "hangup": "Hang up",
     "startFailed": "Couldn't start the call (microphone access denied?).",
-    "answerFailed": "Couldn't answer the call (microphone access denied?)."
+    "answerFailed": "Couldn't answer the call (microphone access denied?).",
+    "ringingVideo": "Incoming video call",
+    "video": "Video call",
+    "busy": "They're already on a call.",
+    "noAnswer": "No answer. Try again later or send a message.",
+    "cameraUnavailable": "Camera unavailable, continuing with voice only.",
+    "remoteCameraOff": "Camera off",
+    "toggleMic": "Turn microphone on or off",
+    "toggleCamera": "Turn camera on or off",
+    "flipCamera": "Switch camera",
+    "showProblem": "Show the problem on video",
+    "proposeVideo": "Suggest a video call",
+    "videoProposal": "Could you show me the problem on a video call? Tap the camera icon when you're ready."
   }
 }

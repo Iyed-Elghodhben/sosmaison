@@ -54,6 +54,7 @@ Route::prefix('api/v1')->middleware('auth:api')->group(function () {
     Route::get('missions/{mission}/reviews', [ReviewController::class, 'forMission']);
     Route::get('users/{userId}/reviews', [ReviewController::class, 'forUser']);
     Route::get('reviews/pending', [ReviewController::class, 'pending']);
+    Route::get('chat/threads', [MessageController::class, 'callableThreads']);
     Route::get('missions/{mission}/messages', [MessageController::class, 'index']);
     Route::post('missions/{mission}/messages', [MessageController::class, 'store']);
     Route::post('missions/{mission}/messages/read', [MessageController::class, 'markRead']);

@@ -20,3 +20,6 @@ export const sendMessage = (missionId: number, artisanId: number, body: string) 
   ApiService.post<Message>(`/missions/${missionId}/messages`, { body, artisan_id: artisanId });
 export const markMessagesRead = (missionId: number, artisanId: number) =>
   ApiService.post<null>(`/missions/${missionId}/messages/read`, { artisan_id: artisanId });
+
+/** Threads this user can receive a call on right now. */
+export const callableThreads = () => ApiService.get<{ mission_id: number; artisan_id: number }[]>('/chat/threads');

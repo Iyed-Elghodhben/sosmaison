@@ -130,15 +130,14 @@
       <div v-if="mission.assigned_artisan_id" class="card chat-card">
         <div class="chat-card-header">
           <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
-          <button
-            v-if="callState === 'idle'"
-            type="button"
-            class="call-icon-btn"
-            :aria-label="t('missions.detail.call')"
-            @click="startCall"
-          >
-            <ion-icon :icon="callOutline" />
-          </button>
+          <div v-if="!activeCall()" class="call-actions">
+            <button type="button" class="call-icon-btn" :aria-label="t('missions.detail.call')" @click="startCall(false)">
+              <ion-icon :icon="callOutline" />
+            </button>
+            <button type="button" class="call-icon-btn" :aria-label="t('call.video')" @click="startCall(true)">
+              <ion-icon :icon="videocamOutline" />
+            </button>
+          </div>
         </div>
 
         <div class="chat" ref="chatScrollEl">
@@ -201,7 +200,7 @@ import {
 } from '@ionic/vue';
 import {
   personCircleOutline, timeOutline, playOutline, starOutline, sendOutline,
-  checkmarkOutline, checkmarkDoneOutline, chatbubbleEllipsesOutline, callOutline,
+  checkmarkOutline, checkmarkDoneOutline, chatbubbleEllipsesOutline, callOutline, videocamOutline,
 } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useQuotesStore } from '@/stores/quotesStore';
@@ -214,7 +213,7 @@ import * as profileApi from '@/core/apis/profile.apis';
 import type { QuoteTemplate } from '@/core/apis/profile.apis';
 import type { Mission, MissionUpdate } from '@/core/apis/mission.apis';
 import { getEcho } from '@/core/services/EchoService';
-import { callStates, ensureCallSession, getCallSession } from '@/core/services/CallManager';
+import { activeCall, ensureCallSession, getCallSession } from '@/core/services/CallManager';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
@@ -236,12 +235,6 @@ const authId = computed(() => auth.user?.id);
 
 const pendingQuotes = computed(() => (mission.value?.quotes ?? []).filter((q) => q.status === 'pending'));
 const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artisan_id === authId.value));
-
-// Only used to toggle the "start call" button — ringing/calling/in-call
-// feedback is owned entirely by the global <GlobalCallOverlay>, so this
-// view never renders its own call banner (avoids showing two overlapping
-// call banners at once).
-const callState = computed(() => callStates[missionId] ?? 'idle');
 
 const quoteForm = ref({ amount: undefined as number | undefined, proposed_hourly_rate: undefined as number | undefined, message: '' });
 const quoteTemplates = ref<QuoteTemplate[]>([]);
@@ -320,9 +313,10 @@ const threadChannel = (artisanId: number) => `mission.${missionId}.artisan.${art
 
 function unsubscribe() {
   if (!subscribedArtisanId) return;
-  getEcho()?.leave(threadChannel(subscribedArtisanId));
-  // Shared with the call session (CallManager), so only drop our listener.
-  if (isParticulier.value) getEcho()?.private(`mission.${missionId}`).stopListening('.mission.updated');
+  // Shared with the call session (CallManager), so only drop our listeners.
+  const thread = getEcho()?.private(threadChannel(subscribedArtisanId));
+  ['.message.sent', '.messages.read', '.mission.updated'].forEach((event) => thread?.stopListening(event));
+  if (isParticulier.value) getEcho()?.leave(`mission.${missionId}`);
   subscribedArtisanId = null;
 }
 
@@ -347,11 +341,12 @@ function subscribeToChannel() {
     toast.show(describeMissionUpdate(mission.value, e.mission));
     load();
   });
-  ensureCallSession(missionId, (msg) => toast.show(msg, 'danger'));
+  ensureCallSession(missionId, artisanId, { onError: (msg) => toast.show(msg, 'danger'), canReceive: true });
 }
 
-function startCall() {
-  getCallSession(missionId)?.startCall();
+function startCall(video: boolean) {
+  const artisanId = mission.value?.assigned_artisan_id;
+  if (artisanId) getCallSession(missionId, artisanId)?.startCall(video);
 }
 
 onMounted(() => {
@@ -584,6 +579,11 @@ async function sendMessage() {
 
 .chat-card-header .section-title {
   margin-bottom: 0;
+}
+
+.call-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .call-icon-btn {

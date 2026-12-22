@@ -35,7 +35,7 @@ export const useAuthStore = defineStore('auth', {
       this.isAuthenticated = true;
       if (token) await JwtService.saveToken(token);
       connectEcho();
-      syncActiveCallSessions(user.role);
+      syncActiveCallSessions();
       ensureNotificationPermission();
       ensureBatteryOptimizationExemption();
     },

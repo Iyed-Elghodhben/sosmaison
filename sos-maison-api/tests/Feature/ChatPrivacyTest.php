@@ -98,6 +98,22 @@ class ChatPrivacyTest extends TestCase
             ->assertJsonPath('data.conversations.1.unread_count', 1);
     }
 
+    public function test_callable_threads_let_only_the_client_call_before_hiring()
+    {
+        $this->bothInterested();
+        $threadOf = fn (array $artisan) => [['mission_id' => $this->missionId, 'artisan_id' => $artisan['user']['id']]];
+
+        $this->getJson('/api/v1/chat/threads', $this->artisanA['headers'])->assertOk()->assertJsonPath('data', $threadOf($this->artisanA));
+        $this->getJson('/api/v1/chat/threads', $this->particulier['headers'])->assertJsonPath('data', []);
+
+        $quoteId = $this->postJson($this->url('/quotes'), ['amount' => 90], $this->artisanB['headers'])->json('data.id');
+        $this->postJson($this->url("/quotes/{$quoteId}/accept"), [], $this->particulier['headers'])->assertOk();
+
+        $this->getJson('/api/v1/chat/threads', $this->artisanA['headers'])->assertJsonPath('data', []);
+        $this->getJson('/api/v1/chat/threads', $this->artisanB['headers'])->assertJsonPath('data', $threadOf($this->artisanB));
+        $this->getJson('/api/v1/chat/threads', $this->particulier['headers'])->assertJsonPath('data', $threadOf($this->artisanB));
+    }
+
     public function test_messages_are_broadcast_on_the_artisans_own_channel()
     {
         Event::fake([MessageSent::class]);

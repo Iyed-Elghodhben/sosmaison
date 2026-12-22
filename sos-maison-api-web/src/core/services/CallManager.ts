@@ -1,87 +1,88 @@
-import { reactive } from 'vue';
-import { CallSession, type CallState } from './CallService';
-import * as missionApi from '@/core/apis/mission.apis';
-import * as quoteApi from '@/core/apis/quote.apis';
+import { shallowReactive } from 'vue';
+import { CallSession, type CallInfo } from './CallService';
+import * as messageApi from '@/core/apis/message.apis';
+import { useAuthStore } from '@/stores/auth';
 
-const sessions = new Map<number, CallSession>();
+const sessions = new Map<string, CallSession>();
 
-/** missionId -> CallState, reactive so components/overlays can watch it. */
-export const callStates = reactive<Record<number, CallState>>({});
+const callKey = (missionId: number, artisanId: number) => `${missionId}:${artisanId}`;
 
-const ACTIVE_STATUSES = ['assigned', 'accepted', 'in_progress', 'pending_completion'];
+/** One entry per thread, replaced on every change so the UI can watch it. */
+export const calls = shallowReactive<Record<string, CallInfo>>({});
 
-export function ensureCallSession(missionId: number, onError?: (message: string) => void): CallSession {
-  const existing = sessions.get(missionId);
+interface CallSessionOptions {
+  onError?: (message: string) => void;
+  /** False while only this side may start the call. */
+  canReceive?: boolean;
+}
+
+export function ensureCallSession(missionId: number, artisanId: number, options: CallSessionOptions = {}): CallSession {
+  const key = callKey(missionId, artisanId);
+  const existing = sessions.get(key);
   if (existing) {
     // Re-point error reporting at the caller that actually cares about it
     // right now (e.g. the mission page the user has open) — the session
     // itself may have been created earlier by a background sync with no
     // onError at all.
-    if (onError) existing.setOnError(onError);
+    if (options.onError) existing.setOnError(options.onError);
+    if (options.canReceive !== undefined) existing.canReceive = options.canReceive;
     return existing;
   }
 
-  const session = new CallSession(missionId, {
-    onStateChange: (s) => {
-      callStates[missionId] = s;
+  const facing = useAuthStore().user?.id === artisanId ? 'user' : 'environment';
+  const session = new CallSession(missionId, artisanId, facing, options.canReceive ?? true, {
+    onChange: (info) => {
+      calls[key] = info;
     },
-    onError,
+    isBusy: () => Object.entries(calls).some(([k, c]) => k !== key && c.state !== 'idle'),
+    onError: options.onError,
   });
   session.listen();
-  sessions.set(missionId, session);
-  callStates[missionId] = 'idle';
+  sessions.set(key, session);
   return session;
 }
 
-export function getCallSession(missionId: number): CallSession | undefined {
-  return sessions.get(missionId);
+export function getCallSession(missionId: number, artisanId: number): CallSession | undefined {
+  return sessions.get(callKey(missionId, artisanId));
 }
 
-export function removeCallSession(missionId: number) {
-  const session = sessions.get(missionId);
+function removeCallSession(key: string) {
+  const session = sessions.get(key);
   if (!session) return;
   // Close any live RTCPeerConnection/microphone track before dropping the
   // session — otherwise a call in progress at logout/role-switch time keeps
   // the mic streaming and the connection open with no UI left to end it.
   session.endCall(true);
   session.stopListening();
-  sessions.delete(missionId);
-  delete callStates[missionId];
+  sessions.delete(key);
+  delete calls[key];
+}
+
+/** Drops a mission's sessions with artisans who no longer have a thread. */
+export function keepCallSessions(missionId: number, artisanIds: number[]) {
+  sessions.forEach((session, key) => {
+    if (session.missionId === missionId && !artisanIds.includes(session.artisanId)) removeCallSession(key);
+  });
 }
 
 export function clearAllCallSessions() {
   Array.from(sessions.keys()).forEach(removeCallSession);
 }
 
-export function ringingMissionId(): number | null {
-  const entry = Object.entries(callStates).find(([, s]) => s === 'ringing');
-  return entry ? Number(entry[0]) : null;
-}
-
-export function activeMissionId(): number | null {
-  const entry = Object.entries(callStates).find(([, s]) => s !== 'idle');
-  return entry ? Number(entry[0]) : null;
+export function activeCall(): CallInfo | null {
+  return Object.values(calls).find((c) => c.state !== 'idle') ?? null;
 }
 
 /**
  * Registers a CallSession (so an incoming offer rings from anywhere in the
  * app, not just while the user has that mission's detail page open) for
- * every mission the current user is actively part of. Safe to call
+ * every thread the current user can be called on. Safe to call
  * repeatedly — existing sessions are left untouched.
  */
-export async function syncActiveCallSessions(role: 'artisan' | 'particulier', onError?: (message: string) => void) {
+export async function syncActiveCallSessions() {
   try {
-    if (role === 'particulier') {
-      const { data } = await missionApi.myMissions();
-      (data.data ?? [])
-        .filter((m) => m.assigned_artisan_id && ACTIVE_STATUSES.includes(m.status))
-        .forEach((m) => ensureCallSession(m.id, onError));
-    } else {
-      const { data } = await quoteApi.myQuotes();
-      (data.data ?? [])
-        .filter((q) => q.status === 'accepted' && q.mission && ACTIVE_STATUSES.includes(q.mission.status))
-        .forEach((q) => ensureCallSession(q.mission!.id, onError));
-    }
+    const { data } = await messageApi.callableThreads();
+    (data.data ?? []).forEach((thread) => ensureCallSession(thread.mission_id, thread.artisan_id));
   } catch {
     // best-effort — a failed sync just means the global-ring feature is
     // unavailable until the next successful one, not a fatal error.

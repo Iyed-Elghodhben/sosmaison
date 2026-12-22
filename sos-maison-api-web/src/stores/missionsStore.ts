@@ -13,7 +13,7 @@ const ACTIVE_STATUSES: Mission['status'][] = ['assigned', 'accepted', 'in_progre
 
 function registerCallSessionIfActive(mission: Mission) {
   if (mission.assigned_artisan_id && ACTIVE_STATUSES.includes(mission.status)) {
-    ensureCallSession(mission.id);
+    ensureCallSession(mission.id, mission.assigned_artisan_id, { canReceive: true });
   }
 }
 

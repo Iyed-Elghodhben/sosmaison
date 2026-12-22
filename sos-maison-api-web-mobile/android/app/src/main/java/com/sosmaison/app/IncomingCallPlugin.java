@@ -32,11 +32,16 @@ public class IncomingCallPlugin extends Plugin {
             return;
         }
 
+        Integer artisanId = call.getInt("artisanId", -1);
+        boolean video = Boolean.TRUE.equals(call.getBoolean("video", false));
+
         Context ctx = getContext();
         createChannelIfNeeded(ctx);
 
         Intent fullScreenIntent = new Intent(ctx, IncomingCallActivity.class);
         fullScreenIntent.putExtra(IncomingCallActivity.EXTRA_MISSION_ID, missionId);
+        fullScreenIntent.putExtra(IncomingCallActivity.EXTRA_ARTISAN_ID, artisanId);
+        fullScreenIntent.putExtra(IncomingCallActivity.EXTRA_VIDEO, video);
         fullScreenIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
         PendingIntent fullScreenPendingIntent = PendingIntent.getActivity(
@@ -48,7 +53,7 @@ public class IncomingCallPlugin extends Plugin {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(ctx.getApplicationInfo().icon)
-            .setContentTitle("Appel entrant")
+            .setContentTitle(video ? "Appel vidéo entrant" : "Appel entrant")
             .setContentText("SOSMaison — appuyez pour répondre")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_CALL)

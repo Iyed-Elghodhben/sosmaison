@@ -15,7 +15,7 @@ function registerCallSessionIfActive(mission: Mission) {
   // `can_chat` is false for an artisan just viewing someone else's mission.
   if (mission.can_chat === false) return;
   if (mission.assigned_artisan_id && ACTIVE_STATUSES.includes(mission.status)) {
-    ensureCallSession(mission.id);
+    ensureCallSession(mission.id, mission.assigned_artisan_id, { canReceive: true });
   }
 }
 

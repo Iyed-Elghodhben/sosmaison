@@ -33,6 +33,7 @@ public class MainActivity extends BridgeActivity {
         int missionId = intent.getIntExtra(IncomingCallActivity.EXTRA_MISSION_ID, -1);
         JSObject data = new JSObject();
         data.put("missionId", missionId);
+        data.put("artisanId", intent.getIntExtra(IncomingCallActivity.EXTRA_ARTISAN_ID, -1));
         data.put("accept", isAccept);
 
         PluginHandle handle = getBridge().getPlugin("IncomingCall");

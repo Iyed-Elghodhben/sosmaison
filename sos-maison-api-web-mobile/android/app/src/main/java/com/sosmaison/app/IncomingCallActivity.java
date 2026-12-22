@@ -23,6 +23,8 @@ import android.widget.TextView;
 public class IncomingCallActivity extends Activity {
 
     public static final String EXTRA_MISSION_ID = "missionId";
+    public static final String EXTRA_ARTISAN_ID = "artisanId";
+    public static final String EXTRA_VIDEO = "video";
     public static final String ACTION_ACCEPT = "com.sosmaison.app.ACTION_ACCEPT_CALL";
     public static final String ACTION_DECLINE = "com.sosmaison.app.ACTION_DECLINE_CALL";
 
@@ -41,7 +43,7 @@ public class IncomingCallActivity extends Activity {
         root.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("Appel entrant");
+        title.setText(getIntent().getBooleanExtra(EXTRA_VIDEO, false) ? "Appel vidéo entrant" : "Appel entrant");
         title.setTextColor(Color.WHITE);
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
@@ -105,6 +107,7 @@ public class IncomingCallActivity extends Activity {
         Intent intent = new Intent(this, MainActivity.class);
         intent.setAction(action);
         intent.putExtra(EXTRA_MISSION_ID, missionId);
+        intent.putExtra(EXTRA_ARTISAN_ID, getIntent().getIntExtra(EXTRA_ARTISAN_ID, -1));
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
         finish();

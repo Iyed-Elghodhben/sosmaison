@@ -55,7 +55,7 @@ Promise.all([jwtServiceReady, localeServiceReady]).then(() => {
   let callSessionsSynced: Promise<void> = Promise.resolve();
   if (auth.isAuthenticated) {
     connectEcho();
-    if (auth.user) callSessionsSynced = syncActiveCallSessions(auth.user.role);
+    if (auth.user) callSessionsSynced = syncActiveCallSessions();
     ensureNotificationPermission();
     ensureBatteryOptimizationExemption();
   }
@@ -66,7 +66,7 @@ Promise.all([jwtServiceReady, localeServiceReady]).then(() => {
     // register this mission (e.g. it just became active) — ensureCallSession
     // is idempotent, and acceptCall() on a session with no offer yet now
     // requests a fresh one from the caller instead of silently no-oping.
-    const session = ensureCallSession(payload.missionId);
+    const session = ensureCallSession(payload.missionId, payload.artisanId);
     if (payload.accept) {
       session.acceptCall();
       router.push(`/missions/${payload.missionId}`);

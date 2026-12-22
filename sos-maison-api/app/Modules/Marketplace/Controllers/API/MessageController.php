@@ -35,6 +35,11 @@ class MessageController extends Controller
         return $this->success(null, 'Messages marked as read.');
     }
 
+    public function callableThreads()
+    {
+        return $this->success($this->service->callableThreads(auth('api')->user()));
+    }
+
     /** Which artisan's thread the particulier is looking at (ignored for artisans). */
     private function artisanId(Request $request): ?int
     {

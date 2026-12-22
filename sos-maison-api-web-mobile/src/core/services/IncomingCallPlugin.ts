@@ -3,11 +3,12 @@ import type { PluginListenerHandle } from '@capacitor/core';
 
 export interface IncomingCallActionPayload {
   missionId: number;
+  artisanId: number;
   accept: boolean;
 }
 
 export interface IncomingCallPlugin {
-  show(options: { missionId: number }): Promise<void>;
+  show(options: { missionId: number; artisanId: number; video: boolean }): Promise<void>;
   cancel(options: { missionId: number }): Promise<void>;
   addListener(
     eventName: 'incomingCallAction',

@@ -20,7 +20,7 @@ export const useQuotesStore = defineStore('quotes', {
       this.myQuotes = data.data ?? [];
       this.myQuotes
         .filter((q) => q.status === 'accepted' && q.mission && ACTIVE_STATUSES.includes(q.mission.status))
-        .forEach((q) => ensureCallSession(q.mission!.id));
+        .forEach((q) => ensureCallSession(q.mission!.id, q.artisan_id));
     },
 
     async submit(missionId: number, payload: Parameters<typeof quoteApi.submitQuote>[1]) {

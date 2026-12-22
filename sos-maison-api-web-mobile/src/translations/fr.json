@@ -313,6 +313,18 @@
     "accept": "Accepter",
     "hangup": "Raccrocher",
     "startFailed": "Impossible de démarrer l'appel (accès au micro refusé ?).",
-    "answerFailed": "Impossible de répondre à l'appel (accès au micro refusé ?)."
+    "answerFailed": "Impossible de répondre à l'appel (accès au micro refusé ?).",
+    "ringingVideo": "Appel vidéo entrant",
+    "video": "Appel vidéo",
+    "busy": "Votre correspondant est déjà en appel.",
+    "noAnswer": "Pas de réponse. Réessayez plus tard ou envoyez un message.",
+    "cameraUnavailable": "Caméra indisponible, l'appel continue en audio.",
+    "remoteCameraOff": "Caméra désactivée",
+    "toggleMic": "Activer ou couper le micro",
+    "toggleCamera": "Activer ou couper la caméra",
+    "flipCamera": "Changer de caméra",
+    "showProblem": "Montrer le problème en vidéo",
+    "proposeVideo": "Proposer un appel vidéo",
+    "videoProposal": "Pouvez-vous me montrer le problème en appel vidéo ? Touchez l'icône caméra quand vous êtes prêt."
   }
 }

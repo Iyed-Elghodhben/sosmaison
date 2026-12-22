@@ -46,7 +46,7 @@ Promise.all([jwtServiceReady, localeServiceReady]).then(async () => {
       await useAuthStore().fetchMe();
       connectEcho();
       const role = useAuthStore().user?.role;
-      if (role) syncActiveCallSessions(role);
+      if (role) syncActiveCallSessions();
     } catch {
       await useAuthStore().purgeAuth();
     }

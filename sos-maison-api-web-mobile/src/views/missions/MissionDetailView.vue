@@ -202,16 +202,25 @@
               {{ otherTyping ? t('missions.detail.typing') : (otherOnline ? t('missions.detail.online') : t('missions.detail.offline')) }}
             </p>
           </div>
-          <button
-            v-if="mission.assigned_artisan_id && callState === 'idle'"
-            type="button"
-            class="call-icon-btn"
-            :aria-label="t('missions.detail.call')"
-            @click="startCall"
-          >
-            <ion-icon :icon="callOutline" />
-          </button>
+          <div v-if="canCall" class="call-actions">
+            <button type="button" class="call-icon-btn" :aria-label="t('missions.detail.call')" @click="startCall(false)">
+              <ion-icon :icon="callOutline" />
+            </button>
+            <button type="button" class="call-icon-btn" :aria-label="t('call.video')" @click="startCall(true)">
+              <ion-icon :icon="videocamOutline" />
+            </button>
+          </div>
         </div>
+
+        <!-- Video diagnosis, before anyone is hired: the client calls, the artisan can only ask -->
+        <ion-button v-if="mission.status === 'open' && isParticulier && canCall" expand="block" fill="outline" size="small" class="video-cta" @click="startCall(true)">
+          <ion-icon slot="start" :icon="videocamOutline" />
+          {{ t('call.showProblem') }}
+        </ion-button>
+        <ion-button v-else-if="mission.status === 'open' && isArtisan" expand="block" fill="outline" size="small" class="video-cta" :disabled="videoAlreadyProposed" @click="proposeVideo">
+          <ion-icon slot="start" :icon="videocamOutline" />
+          {{ t('call.proposeVideo') }}
+        </ion-button>
 
         <div class="chat" ref="chatScrollEl">
           <div v-if="!messagesLoaded" class="chat-skeleton">
@@ -289,7 +298,7 @@ import {
 } from '@ionic/vue';
 import {
   personCircleOutline, timeOutline, playOutline, starOutline, sendOutline, callOutline,
-  checkmarkOutline, checkmarkDoneOutline, happyOutline, chatbubbleEllipsesOutline, calendarOutline,
+  checkmarkOutline, checkmarkDoneOutline, happyOutline, chatbubbleEllipsesOutline, calendarOutline, videocamOutline,
 } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useQuotesStore } from '@/stores/quotesStore';
@@ -303,7 +312,7 @@ import * as homeArtisanApi from '@/core/apis/homeArtisan.apis';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { QuoteTemplate } from '@/core/apis/profile.apis';
 import { getEcho, joinPresence } from '@/core/services/EchoService';
-import { callStates, ensureCallSession, getCallSession } from '@/core/services/CallManager';
+import { activeCall, ensureCallSession, getCallSession, keepCallSessions } from '@/core/services/CallManager';
 import { playNotificationSound } from '@/core/helpers/notifySound';
 import type { Mission, MissionUpdate } from '@/core/apis/mission.apis';
 import { useCategoryName } from '@/core/composables/useCategoryName';
@@ -412,7 +421,10 @@ function handleTyping() {
 // feedback is owned entirely by GlobalCallOverlay.vue (mounted globally in
 // App.vue, so it covers this page too) to avoid showing two competing
 // call banners at once.
-const callState = computed(() => callStates[missionId] ?? 'idle');
+//
+// Before an artisan is hired only the client can call: tapping "Intéressé"
+// must not be enough to ring a stranger's phone.
+const canCall = computed(() => !activeCall() && (isParticulier.value || !!mission.value?.assigned_artisan_id));
 
 function scrollChatToBottom() {
   nextTick(() => {
@@ -425,10 +437,23 @@ watch(messages, scrollChatToBottom, { deep: true });
 
 async function load() {
   await missions.fetchOne(missionId);
+  keepCallSessions(missionId, isArtisan.value
+    ? (mission.value?.can_chat ? [authId.value!] : [])
+    : conversations.value.map((c) => c.artisan_id));
+  if (threadArtisanId.value) registerCalls(threadArtisanId.value);
   subscribeToMission();
 }
 
+function registerCalls(artisanId: number) {
+  if (!getEcho()) return;
+  ensureCallSession(missionId, artisanId, {
+    onError: (msg) => toast.show(msg, 'danger'),
+    canReceive: isArtisan.value || !!mission.value?.assigned_artisan_id,
+  });
+}
+
 async function openThread(artisanId: number) {
+  registerCalls(artisanId);
   messages.value = [];
   messagesLoaded.value = false;
   otherTyping.value = false;
@@ -499,9 +524,6 @@ function onMissionUpdated(e: { mission: MissionUpdate }) {
 // channel (see MissionUpdated::broadcastOn()) — never both, or every update
 // would be announced twice.
 function subscribeToMission() {
-  if (mission.value?.assigned_artisan_id && threadArtisanId.value) {
-    ensureCallSession(missionId, (msg) => toast.show(msg, 'danger'));
-  }
   const echo = getEcho();
   if (missionChannelSubscribed || !echo || !isParticulier.value) return;
   missionChannelSubscribed = true;
@@ -550,8 +572,15 @@ function joinThreadPresence(artisanId: number) {
     });
 }
 
-function startCall() {
-  getCallSession(missionId)?.startCall();
+function startCall(video: boolean) {
+  if (threadArtisanId.value) getCallSession(missionId, threadArtisanId.value)?.startCall(video);
+}
+
+const videoAlreadyProposed = computed(() => messages.value.some((m) => m.sender_id === authId.value && m.body === t('call.videoProposal')));
+
+async function proposeVideo() {
+  newMessage.value = t('call.videoProposal');
+  await sendMessage();
 }
 
 onMounted(() => {
@@ -589,13 +618,19 @@ watch(conversations, (list) => list.forEach((c) => subscribeToThread(c.artisan_i
 onUnmounted(() => {
   window.clearInterval(timerHandle);
   window.clearTimeout(typingClearHandle);
-  // Deliberately do NOT end the call or leave the `mission.{id}` channel
-  // here: the call session is owned globally (CallManager) so it keeps
-  // ringing/ongoing even if the user navigates away from this page. The
-  // thread channels have no such global owner, so leave them entirely —
-  // otherwise we'd still look "online" after leaving.
-  if (missionChannelSubscribed) getEcho()?.private(`mission.${missionId}`).stopListening('.mission.updated');
-  subscribedThreads.forEach((artisanId) => getEcho()?.leave(threadChannel(artisanId)));
+  const echo = getEcho();
+  if (!echo) return;
+  if (missionChannelSubscribed) echo.leave(`mission.${missionId}`);
+  // Deliberately do NOT leave the private thread channels: calls are signaled
+  // on them and owned globally (CallManager), so they keep ringing/ongoing
+  // after navigating away. Only drop our own listeners, and the presence
+  // channel — otherwise we'd still look "online".
+  subscribedThreads.forEach((artisanId) => {
+    const channel = echo.private(threadChannel(artisanId));
+    ['.message.sent', '.messages.read', '.mission.updated'].forEach((event) => channel.stopListening(event));
+    channel.stopListeningForWhisper('typing');
+    echo.leaveChannel(`presence-${threadChannel(artisanId)}`);
+  });
 });
 
 async function accept(quoteId: number) {
@@ -935,6 +970,15 @@ async function sendMessage() {
 
 .presence-dot--online {
   background: var(--status-completed-fg);
+}
+
+.call-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.video-cta {
+  margin: 0 0 var(--app-space-md);
 }
 
 .call-icon-btn {
