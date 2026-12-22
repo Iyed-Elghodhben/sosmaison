@@ -163,3 +163,10 @@ Mise en place de la structure `.claude/` (convention iberis-hr-web), audit du co
 - **Correction d'une erreur du 2026-12-19** : `messages` permettait déjà de séparer les fils (l'artisan est toujours `sender_id` ou `receiver_id`), le créneau unique "Intéressé" n'était pas une vraie contrainte de schéma. Il provoquait en plus une fuite : l'artisan assigné lisait le chat de l'artisan précédent.
 - Les données visibles dépendent du lecteur : ne jamais diffuser un `Mission` complet, seulement l'état, et laisser le client re-fetch. Avant d'eager-load un profil, vérifier `$hidden`.
 - **Test live sans toucher aux données, `.env` ni certs** : copier `database.sqlite`, puis lancer `serve --no-reload` et `reverb:start` avec `DB_DATABASE=<copie> REVERB_SCHEME=http REVERB_TLS_CERT= REVERB_TLS_KEY=` ; vite avec une config temporaire sans `https` et `VITE_REVERB_SCHEME=http`. Arrêter vite par le PID de son port, jamais `taskkill /IM node.exe` (tue aussi les process de l'utilisateur).
+
+### Session 2026-12-22 (suite) — Description par photo (IA)
+- La référence locale de l'API Claude était périmée (modèles, prix) : vérifier la page des modèles sur platform.claude.com avant de choisir. Modèle réglable par `.env`, sans toucher au code.
+- Sur les modèles récents, ne lire le JSON que si `stopReason === 'end_turn'`.
+- Ne pas injecter `Anthropic\Client` dans un constructeur : charger le SDK prend plusieurs secondes sur `/mnt/c` et ralentissait même la simple vérification de disponibilité. Le résoudre au moment de l'appel.
+- `phpunit.xml` vide `ANTHROPIC_API_KEY` pour que les tests n'appellent jamais le vrai service, même avec une clé dans `.env`.
+- Test live sans clé : petit serveur Python qui imite `/v1/messages`, via `ANTHROPIC_BASE_URL`. Si le navigateur Playwright MCP plante au lancement (SIGTRAP), utiliser `playwright-core` en headless avec `/opt/google/chrome/chrome`.
