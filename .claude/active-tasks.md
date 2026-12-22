@@ -2,8 +2,8 @@
 
 ## 🔜 PLAN EN COURS (validé par l'utilisateur le 2026-12-22)
 
-- [x] Chats privés par artisan + fuites de données (`f2c18fe`, pas pushé) — APK installé sur le téléphone, chat à tester dessus
-- [ ] "Mes artisans" : garder son plombier/électricien, contact en 1 tap, ouverture à tous après 30 min sans réponse
+- [x] Chats privés par artisan + fuites de données (`f2c18fe`) — APK installé sur le téléphone, chat à tester dessus
+- [x] "Mes artisans" : `home_artisans` (un par métier), "Contacter" préremplit la mission, réservée 30 min à l'artisan invité (`MissionInviteService`, `invite_released_at`) puis ouverte à tous. **Nécessite le scheduler** : `php artisan schedule:work` en dev, cron `schedule:run` en prod
 - [ ] "Recommandé par vos voisins" : nombre de clients proches ayant engagé l'artisan (sans noms)
 - [ ] "Heures creuses" : l'artisan publie une disponibilité avec remise, visible des clients proches
 - [ ] Diagnostic vidéo avant la visite (extension de `CallService`)
