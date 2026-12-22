@@ -173,6 +173,7 @@
     "publishMission": "Post a job",
     "mapHint": "Tap the map or drag the pin to adjust the position",
     "reviewCount": "({count} reviews)",
+    "neighbours": "Recommended by {count} neighbours",
     "favorites": "My favorites",
     "addFavorite": "Add to favorites",
     "removeFavorite": "Remove from favorites",

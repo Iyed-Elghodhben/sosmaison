@@ -30,7 +30,7 @@
       <ListSkeleton v-if="loading" />
 
       <div v-else-if="position" class="artisan-list">
-        <router-link v-for="a in artisans" :key="a.id" :to="`/artisans/${a.user.id}`" class="artisan-card">
+        <router-link v-for="a in artisans" :key="a.id" :to="{ path: `/artisans/${a.user.id}`, query: position }" class="artisan-card">
           <div class="artisan-avatar"><ion-icon :icon="personCircleOutline" /></div>
           <div class="artisan-card-body">
             <h2>{{ a.company_name || a.user.name }}</h2>
@@ -43,6 +43,7 @@
             <div v-if="a.badges?.length" class="badge-row">
               <span v-for="b in a.badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
             </div>
+            <NeighbourBadge :count="a.neighbour_count" />
           </div>
           <span class="availability-chip" :class="`availability-chip--${a.availability_status}`">
             {{ t(`availability.${a.availability_status}`) }}
@@ -81,6 +82,7 @@ import { useCategoryName } from '@/core/composables/useCategoryName';
 import EmptyState from '@/components/EmptyState.vue';
 import ListSkeleton from '@/components/ListSkeleton.vue';
 import LocationPickerMap from '@/components/LocationPickerMap.vue';
+import NeighbourBadge from '@/components/NeighbourBadge.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 
 const { t } = useI18n();

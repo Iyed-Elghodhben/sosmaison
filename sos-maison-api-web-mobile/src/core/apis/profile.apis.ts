@@ -63,9 +63,12 @@ export interface PublicArtisanResponse {
   completed_missions: any[];
   is_favorited: boolean;
   badges: string[];
+  neighbour_count: number;
 }
 
-export const getPublicArtisan = (id: number) => ApiService.get<PublicArtisanResponse>(`/artisans/${id}`);
+/** `near` is where to count neighbours from; defaults to the viewer's last mission. */
+export const getPublicArtisan = (id: number, near?: { lat: number; lng: number }) =>
+  ApiService.get<PublicArtisanResponse>(`/artisans/${id}`, near);
 
 export interface ArtisanStats {
   completed_count: number;
@@ -107,6 +110,7 @@ export const deletePortfolioItem = (id: number) => ApiService.delete(`/profile/a
 export interface NearbyArtisan extends ArtisanProfile {
   user: { id: number; name: string };
   distance_km: number;
+  neighbour_count: number;
 }
 
 export const browseArtisans = (params: { category_id: number; lat: number; lng: number; radius_km: number }) =>

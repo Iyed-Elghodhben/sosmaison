@@ -173,6 +173,7 @@
     "publishMission": "نشر مهمة",
     "mapHint": "المس الخريطة أو اسحب العلامة لضبط الموقع",
     "reviewCount": "({count} تقييم)",
+    "neighbours": "يوصي به {count} من جيرانك",
     "favorites": "مفضلتي",
     "addFavorite": "إضافة إلى المفضلة",
     "removeFavorite": "إزالة من المفضلة",

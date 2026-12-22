@@ -25,6 +25,7 @@ class MissionService
         private ParticulierProfileService $particulierProfiles,
         private MessageService $messages,
         private HomeArtisanService $homeArtisans,
+        private NeighbourService $neighbours,
     ) {
     }
 
@@ -109,7 +110,12 @@ class MissionService
         // Distance + typical response time per quote, so the particulier can
         // compare quotes at a glance. Scoped to this single mission's quote
         // list (small, bounded) — never applied to a browse/list of artisans.
+        $neighbours = $this->neighbours->counts(
+            $mission->quotes->pluck('artisan_id')->all(), $mission->lat, $mission->lng, $mission->particulier_id
+        );
+
         foreach ($mission->quotes as $quote) {
+            $quote->neighbour_count = $neighbours[$quote->artisan_id] ?? 0;
             $profile = $quote->artisan?->artisanProfile;
             $quote->distance_km = ($profile && $profile->lat !== null && $profile->lng !== null)
                 ? round(Geo::distanceKm($profile->lat, $profile->lng, $mission->lat, $mission->lng), 1)
@@ -169,6 +175,7 @@ class MissionService
     /**
      * An artisan's finished work history — shown on their public profile
      * as proof of work, alongside any portfolio photos they've uploaded.
+     * Never where the job was, for whom or for how much: anyone can see this.
      */
     public function completedByArtisan(int $artisanUserId): Collection
     {
@@ -176,7 +183,8 @@ class MissionService
             ->whereIn('status', ['completed', 'reviewed'])
             ->with('serviceCategory')
             ->latest('ended_at')
-            ->get();
+            ->get(['id', 'service_category_id', 'description', 'ended_at'])
+            ->makeHidden('photo_url');
     }
 
     /**

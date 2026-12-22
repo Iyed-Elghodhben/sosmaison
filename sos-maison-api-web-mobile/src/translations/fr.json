@@ -173,6 +173,7 @@
     "publishMission": "Publier une mission",
     "mapHint": "Touchez la carte ou déplacez le repère pour ajuster la position",
     "reviewCount": "({count} avis)",
+    "neighbours": "Recommandé par {count} voisins",
     "favorites": "Mes favoris",
     "addFavorite": "Ajouter aux favoris",
     "removeFavorite": "Retirer des favoris",

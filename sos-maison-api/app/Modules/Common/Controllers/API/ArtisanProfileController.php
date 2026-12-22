@@ -4,11 +4,13 @@ namespace App\Modules\Common\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Common\Requests\BrowseArtisansRequest;
+use App\Modules\Common\Requests\ShowArtisanRequest;
 use App\Modules\Common\Requests\UpdateArtisanCategoriesRequest;
 use App\Modules\Common\Requests\UpdateArtisanProfileRequest;
 use App\Modules\Common\Services\ArtisanProfileService;
 use App\Modules\Common\Services\FavoriteService;
 use App\Modules\Marketplace\Services\MissionService;
+use App\Modules\Marketplace\Services\NeighbourService;
 
 class ArtisanProfileController extends Controller
 {
@@ -53,8 +55,14 @@ class ArtisanProfileController extends Controller
         );
     }
 
-    public function showPublic(int $id, MissionService $missions, FavoriteService $favorites)
-    {
+    public function showPublic(
+        int $id,
+        ShowArtisanRequest $request,
+        MissionService $missions,
+        FavoriteService $favorites,
+        NeighbourService $neighbours
+    ) {
+        $near = $request->validated();
         $user = auth('api')->user();
         $artisan = $this->service->getPublic($id);
 
@@ -63,6 +71,7 @@ class ArtisanProfileController extends Controller
             'completed_missions' => $missions->completedByArtisan($id),
             'is_favorited' => $user->isParticulier() ? $favorites->isFavorited($user, $id) : false,
             'badges' => $artisan->artisanProfile ? $this->service->badgesFor($artisan->artisanProfile, $id) : [],
+            'neighbour_count' => $neighbours->countFor($id, $user->id, $near['lat'] ?? null, $near['lng'] ?? null),
         ]);
     }
 
@@ -79,7 +88,8 @@ class ArtisanProfileController extends Controller
             $data['category_id'],
             $data['lat'],
             $data['lng'],
-            $data['radius_km'] ?? 20
+            $data['radius_km'] ?? 20,
+            auth('api')->id()
         ));
     }
 }

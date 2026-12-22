@@ -7,10 +7,15 @@ use App\Modules\Common\Models\User;
 use App\Modules\Common\Support\Geo;
 use App\Modules\Marketplace\Models\Mission;
 use App\Modules\Marketplace\Models\Quote;
+use App\Modules\Marketplace\Services\NeighbourService;
 use Illuminate\Support\Collection;
 
 class ArtisanProfileService
 {
+    public function __construct(private NeighbourService $neighbours)
+    {
+    }
+
     public function getOwn(User $user): ArtisanProfile
     {
         return $user->artisanProfile()->with(['categories', 'portfolioProjects.items'])->firstOrFail();
@@ -149,9 +154,9 @@ class ArtisanProfileService
      * nearest first. Distance computed in PHP (see Geo::distanceKm) so this
      * works identically on SQLite (dev) and MySQL (production).
      */
-    public function browse(int $categoryId, float $lat, float $lng, float $radiusKm): Collection
+    public function browse(int $categoryId, float $lat, float $lng, float $radiusKm, int $viewerId): Collection
     {
-        return ArtisanProfile::query()
+        $artisans = ArtisanProfile::query()
             ->whereHas('categories', fn ($q) => $q->where('service_categories.id', $categoryId))
             ->whereNotNull('lat')
             ->whereNotNull('lng')
@@ -173,5 +178,11 @@ class ArtisanProfileService
             ->filter(fn (ArtisanProfile $profile) => $profile->distance_km <= $radiusKm)
             ->sortBy('distance_km')
             ->values();
+
+        $neighbours = $this->neighbours->counts($artisans->pluck('user_id')->all(), $lat, $lng, $viewerId);
+
+        return $artisans->each(function (ArtisanProfile $profile) use ($neighbours) {
+            $profile->neighbour_count = $neighbours[$profile->user_id] ?? 0;
+        });
     }
 }

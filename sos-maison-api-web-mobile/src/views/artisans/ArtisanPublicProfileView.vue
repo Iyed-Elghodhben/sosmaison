@@ -19,6 +19,7 @@
           <div v-if="badges.length" class="badge-row">
             <span v-for="b in badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
           </div>
+          <NeighbourBadge :count="neighbourCount" />
         </div>
         <div class="profile-summary-actions">
           <button v-if="isParticulier" type="button" class="favorite-btn" :aria-label="t(isFavorited ? 'artisans.removeFavorite' : 'artisans.addFavorite')" @click="toggleFavorite">
@@ -92,6 +93,7 @@ import { personCircleOutline, star, cashOutline, locationOutline, heart, heartOu
 import * as profileApi from '@/core/apis/profile.apis';
 import type { Mission } from '@/core/apis/mission.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
+import NeighbourBadge from '@/components/NeighbourBadge.vue';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
@@ -107,14 +109,17 @@ const artisan = ref<any>(null);
 const completedMissions = ref<Mission[]>([]);
 const isFavorited = ref(false);
 const badges = ref<string[]>([]);
+const neighbourCount = ref(0);
 const isParticulier = auth.isParticulier;
 
 onMounted(async () => {
-  const { data } = await profileApi.getPublicArtisan(artisanId);
+  const { lat, lng } = route.query;
+  const { data } = await profileApi.getPublicArtisan(artisanId, lat && lng ? { lat: Number(lat), lng: Number(lng) } : undefined);
   artisan.value = data.data!.user;
   completedMissions.value = data.data!.completed_missions;
   isFavorited.value = data.data!.is_favorited;
   badges.value = data.data!.badges;
+  neighbourCount.value = data.data!.neighbour_count;
 });
 
 function toCamel(slug: string) {

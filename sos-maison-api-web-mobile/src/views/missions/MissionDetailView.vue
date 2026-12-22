@@ -68,6 +68,7 @@
               <div v-if="q.badges?.length" class="badge-row">
                 <span v-for="b in q.badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
               </div>
+              <NeighbourBadge :count="q.neighbour_count" />
               <p class="quote-item-amount">
                 <template v-if="q.amount">{{ q.amount }} DT</template>
                 <template v-else-if="q.proposed_hourly_rate">{{ q.proposed_hourly_rate }} DT/h</template>
@@ -299,6 +300,7 @@ import type { Mission, MissionUpdate } from '@/core/apis/mission.apis';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
+import NeighbourBadge from '@/components/NeighbourBadge.vue';
 import EmptyState from '@/components/EmptyState.vue';
 
 const { t, locale } = useI18n();
