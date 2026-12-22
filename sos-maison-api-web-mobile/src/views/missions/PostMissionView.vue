@@ -11,21 +11,30 @@
           <img v-if="photoPreview" :src="photoPreview" class="photo-preview" />
           <div class="photo-buttons">
             <input ref="fileInputEl" type="file" accept="image/*" class="hidden-input" @change="onPhotoSelected" />
-            <ion-button fill="outline" size="small" :disabled="describing" @click="fileInputEl?.click()">
+            <ion-button fill="outline" size="small" :disabled="describing || recording" @click="fileInputEl?.click()">
               <ion-icon slot="start" :icon="cameraOutline" />
               {{ t('missions.post.addPhoto') }}
             </ion-button>
-            <ion-button v-if="photoPreview" fill="clear" size="small" color="danger" :disabled="describing" @click="removePhoto">
+            <ion-button v-if="photoPreview" fill="clear" size="small" color="danger" :disabled="describing || recording" @click="removePhoto">
               {{ t('missions.post.removePhoto') }}
             </ion-button>
+            <ion-button v-if="canDescribe && canSpeak && !recording" class="speak-button" fill="outline" size="small" :disabled="describing" @click="speak">
+              <ion-icon slot="start" :icon="micOutline" />
+              {{ t('missions.post.describeSpeak') }}
+            </ion-button>
           </div>
-          <template v-if="canDescribe && photoFile">
-            <ion-button expand="block" class="describe-button" :disabled="describing" @click="describeFromPhoto">
+          <template v-if="canDescribe">
+            <ion-button v-if="recording" expand="block" color="danger" class="describe-button" @click="stopRecording">
+              <ion-icon slot="start" :icon="stopCircleOutline" />
+              {{ t('missions.post.describeStop') }}
+            </ion-button>
+            <ion-button v-else-if="photoFile || voiceFile" expand="block" class="describe-button" :disabled="describing" @click="describe">
               <ion-spinner v-if="describing" slot="start" name="crescent" />
               <ion-icon v-else slot="start" :icon="sparklesOutline" />
               {{ t(describing ? 'missions.post.describing' : 'missions.post.describePhoto') }}
             </ion-button>
-            <p v-if="beforeDescribe" class="describe-hint" role="status">
+            <p v-if="recording" class="describe-hint">{{ t('missions.post.describeListening', { left: MAX_SECONDS - recordedSeconds }) }}</p>
+            <p v-else-if="beforeDescribe" class="describe-hint" role="status">
               {{ t('missions.post.describeDone') }}
               <button type="button" class="describe-undo" @click="undoDescribe">{{ t('missions.post.describeUndo') }}</button>
             </p>
@@ -78,7 +87,7 @@
         <LocationPickerMap :lat="form.lat" :lng="form.lng" @update:position="onMapPosition" />
         <p v-if="form.lat" class="position-hint">{{ t('missions.post.positionHint', { lat: form.lat.toFixed(4), lng: form.lng!.toFixed(4) }) }}</p>
 
-        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading || describing || !form.lat">
+        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading || describing || recording || !form.lat">
           {{ t('missions.post.submit') }}
         </ion-button>
       </form>
@@ -92,10 +101,10 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
-  IonPage, IonContent,
+  IonPage, IonContent, onIonViewWillLeave,
   IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonSpinner,
 } from '@ionic/vue';
-import { locationOutline, cameraOutline, sparklesOutline } from 'ionicons/icons';
+import { locationOutline, cameraOutline, micOutline, sparklesOutline, stopCircleOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
@@ -106,6 +115,7 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import { shrinkPhoto } from '@/core/helpers/shrinkPhoto';
 import { useCategoryName } from '@/core/composables/useCategoryName';
+import { useVoiceRecorder, MAX_SECONDS } from '@/core/composables/useVoiceRecorder';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 import LocationPickerMap from '@/components/LocationPickerMap.vue';
@@ -124,6 +134,8 @@ const photoFile = ref<File | null>(null);
 const photoPreview = ref<string | null>(null);
 
 const canDescribe = ref(false);
+/** Kept until the AI has answered, so a failed try doesn't mean saying it all again. */
+const voiceFile = ref<File | null>(null);
 const describing = ref(false);
 /** What the form said before the AI filled it, for "Undo". */
 const beforeDescribe = ref<{ service_category_id: number | null; description: string } | null>(null);
@@ -178,7 +190,7 @@ function applyLocationPrefill() {
 
 onMounted(async () => {
   applyLocationPrefill();
-  missionApi.photoDescriptionStatus()
+  missionApi.jobDescriptionStatus()
     .then(({ data }) => { canDescribe.value = !!data.data?.available; })
     .catch(() => { /* Optional helper: the form works without it. */ });
   const { data } = await categoryApi.listServiceCategories();
@@ -212,12 +224,30 @@ function removePhoto() {
   if (fileInputEl.value) fileInputEl.value.value = '';
 }
 
-async function describeFromPhoto() {
-  if (!photoFile.value) return;
+const {
+  supported: canSpeak, recording, seconds: recordedSeconds, start: startRecording, stop: stopRecording, cancel: cancelRecording,
+} = useVoiceRecorder((voice) => {
+  voiceFile.value = voice;
+  describe();
+});
+
+// Ionic keeps this page alive behind the others: never leave the mic on.
+onIonViewWillLeave(cancelRecording);
+
+async function speak() {
+  try {
+    await startRecording();
+  } catch {
+    toast.show(t('missions.post.describeMic'), 'danger');
+  }
+}
+
+async function describe() {
   const before = { service_category_id: form.value.service_category_id, description: form.value.description };
   describing.value = true;
   try {
-    const { data } = await missionApi.describePhoto(photoFile.value, before.description);
+    const { data } = await missionApi.describeJob({ photo: photoFile.value, voice: voiceFile.value, note: before.description });
+    voiceFile.value = null;
     const suggestion = data.data;
     if (!suggestion?.description) {
       toast.show(t('missions.post.describeNothing'), 'warning');
@@ -316,6 +346,7 @@ async function submit() {
 
 .photo-buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--app-space-sm);
 }

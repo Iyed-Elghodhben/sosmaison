@@ -49,8 +49,8 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
-        // Every call costs money, so it's capped per client.
-        RateLimiter::for('describe-photo', fn (Request $request) => [
+        // Every call can cost money, so it's capped per client.
+        RateLimiter::for('describe-job', fn (Request $request) => [
             Limit::perMinute(4)->by('describe-minute:'.$request->user()->id),
             Limit::perDay(20)->by('describe-day:'.$request->user()->id),
         ]);

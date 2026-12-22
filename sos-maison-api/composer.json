@@ -6,7 +6,6 @@
     "license": "MIT",
     "require": {
         "php": "^8.0.2",
-        "anthropic-ai/sdk": "^1.25",
         "artem-schander/l5-modular": "^2.1",
         "guzzlehttp/guzzle": "^7.2",
         "laravel/framework": "^12.10",
