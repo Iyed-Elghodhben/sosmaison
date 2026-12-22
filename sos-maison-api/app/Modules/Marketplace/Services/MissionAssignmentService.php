@@ -10,6 +10,10 @@ use App\Modules\Marketplace\Models\Quote;
 
 class MissionAssignmentService
 {
+    public function __construct(private MissionInviteService $invites)
+    {
+    }
+
     public function accept(Mission $mission, User $artisan): Mission
     {
         $this->assertAssignedArtisan($mission, $artisan);
@@ -38,7 +42,13 @@ class MissionAssignmentService
 
         $mission->interests()->where('artisan_id', $artisan->id)->delete();
         $mission->update(['status' => 'open', 'assigned_artisan_id' => null, 'assigned_at' => null]);
-        broadcast(new MissionUpdated($mission))->toOthers();
+
+        // Only the invited artisan could see it: open it up, or nobody would.
+        if ($mission->isReserved()) {
+            $this->invites->release($mission, 'invite_declined', 'Votre artisan n\'est pas disponible');
+        } else {
+            broadcast(new MissionUpdated($mission))->toOthers();
+        }
 
         return $mission;
     }

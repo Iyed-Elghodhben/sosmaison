@@ -22,6 +22,10 @@ class QuoteService
             throw new MissionStateException('This mission is no longer open for quotes.');
         }
 
+        if ($mission->isReservedForAnotherThan($artisan->id)) {
+            throw new MissionStateException('This mission is reserved for another artisan for now.', 403);
+        }
+
         return Quote::updateOrCreate(
             ['mission_id' => $mission->id, 'artisan_id' => $artisan->id],
             $data + ['status' => 'pending']

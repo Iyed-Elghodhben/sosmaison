@@ -146,7 +146,16 @@ function applyRebookPrefill() {
   }
 }
 
+// "Contact" on a home artisan also carries where they last worked.
+function applyLocationPrefill() {
+  if (!route.query.lat || !route.query.lng) return;
+  form.value.lat = Number(route.query.lat);
+  form.value.lng = Number(route.query.lng);
+  form.value.address = (route.query.address as string) || '';
+}
+
 onMounted(async () => {
+  applyLocationPrefill();
   const { data } = await categoryApi.listServiceCategories();
   categories.value = data.data ?? [];
   applyRebookPrefill();
@@ -157,6 +166,7 @@ onMounted(async () => {
 // navigates here again with new query params on an already-mounted instance.
 watch(() => route.fullPath, () => {
   form.value.invited_artisan_id = route.query.artisan_id ? Number(route.query.artisan_id) : undefined;
+  applyLocationPrefill();
   if (!route.query.category_id && !route.query.description) return;
   if (categories.value.length) applyRebookPrefill();
 });

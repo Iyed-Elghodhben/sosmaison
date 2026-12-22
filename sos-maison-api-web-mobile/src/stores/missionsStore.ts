@@ -75,6 +75,16 @@ export const useMissionsStore = defineStore('missions', {
       await this.fetchOne(id);
     },
 
+    async declineInvite(id: number) {
+      await missionApi.declineInvite(id);
+      await this.fetchOne(id);
+    },
+
+    async openToAll(id: number) {
+      await missionApi.openToAll(id);
+      await this.fetchOne(id);
+    },
+
     async acceptAssignment(id: number) {
       await missionApi.acceptAssignment(id);
       await this.fetchOne(id);

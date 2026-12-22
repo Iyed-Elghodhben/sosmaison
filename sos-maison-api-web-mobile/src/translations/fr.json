@@ -49,7 +49,7 @@
   "missions": {
     "post": {
       "title": "Publier une mission",
-      "invitedBanner": "Vous invitez directement {name} pour cette mission.",
+      "invitedBanner": "Vous contactez directement {name}. Sans réponse sous 30 min, la mission sera proposée à tous.",
       "category": "Catégorie",
       "description": "Description de la panne",
       "descriptionPlaceholder": "Ex : fuite d'eau sous l'évier de la cuisine",
@@ -94,6 +94,13 @@
       "quoteResponseHours": "répond en ~{h}h",
       "cancelMission": "Annuler la mission",
       "invitedHint": "Cette mission vous a été envoyée directement par le client.",
+      "invitedDeadline": "Répondez avant {time} pour la garder en priorité.",
+      "declineInvite": "Pas disponible",
+      "inviteDeclined": "Le client a été prévenu.",
+      "inviteWaiting": "Réservée à {name}. Sans réponse avant {time}, elle sera proposée à tous les artisans proches.",
+      "inviteAnswered": "{name} a répondu. La mission lui reste réservée.",
+      "openToAll": "Proposer à tous maintenant",
+      "openedToAll": "La mission est maintenant proposée à tous.",
       "expressInterest": "Intéressé, discutons",
       "interestSent": "Le client a été prévenu, vous pouvez discuter avec lui.",
       "sendQuote": "Envoyer le devis",
@@ -174,6 +181,15 @@
     "noFavoritesTitle": "Aucun favori",
     "noFavoritesSubtitle": "Touchez le cœur sur le profil d'un artisan pour le retrouver ici.",
     "invite": "Inviter"
+  },
+  "home": {
+    "title": "Mes artisans",
+    "contact": "Contacter",
+    "remove": "Retirer",
+    "removeConfirm": "Retirer {name} de vos artisans ?",
+    "keep": "Garder {name} dans Mes artisans",
+    "keepHint": "Satisfait ? Gardez cet artisan pour le recontacter en un geste.",
+    "kept": "{name} est maintenant dans Mes artisans."
   },
   "badges": {
     "topRated": "Top noté",

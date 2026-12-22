@@ -39,7 +39,10 @@ class MissionExpiryService
             $staleArtisanId = $mission->assigned_artisan_id;
 
             $mission->interests()->where('artisan_id', $staleArtisanId)->delete();
-            $mission->update(['status' => 'open', 'assigned_artisan_id' => null, 'assigned_at' => null]);
+            $mission->update([
+                'status' => 'open', 'assigned_artisan_id' => null, 'assigned_at' => null,
+                'invite_released_at' => $mission->isReserved() ? now() : $mission->invite_released_at,
+            ]);
             broadcast(new MissionUpdated($mission))->toOthers();
 
             $this->notifications->createInApp(

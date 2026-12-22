@@ -9,10 +9,13 @@ use Illuminate\Support\Facades\Storage;
 
 class Mission extends Model
 {
+    /** How long a directly-invited artisan has the mission to themselves. */
+    public const INVITE_MINUTES = 30;
+
     protected $fillable = [
         'particulier_id', 'service_category_id', 'description', 'photo_path', 'pricing_type',
         'budget_hours', 'budget_amount', 'status', 'assigned_artisan_id', 'assigned_at',
-        'stall_nudged_at', 'invited_artisan_id',
+        'stall_nudged_at', 'invited_artisan_id', 'invite_released_at',
         'address', 'lat', 'lng', 'started_at', 'ended_at',
         'final_amount', 'final_amount_proposed',
     ];
@@ -29,6 +32,7 @@ class Mission extends Model
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
         'stall_nudged_at' => 'datetime',
+        'invite_released_at' => 'datetime',
     ];
 
     public function particulier()
@@ -74,6 +78,23 @@ class Mission extends Model
     public function isHourly(): bool
     {
         return $this->pricing_type === 'hourly';
+    }
+
+    /** Still exclusive to the invited artisan (see MissionInviteService). */
+    public function isReserved(): bool
+    {
+        return $this->invited_artisan_id !== null && $this->invite_released_at === null;
+    }
+
+    public function isReservedForAnotherThan(int $artisanId): bool
+    {
+        return $this->isReserved() && $this->invited_artisan_id !== $artisanId;
+    }
+
+    public function inviteAnswered(): bool
+    {
+        return $this->interests()->where('artisan_id', $this->invited_artisan_id)->exists()
+            || $this->quotes()->where('artisan_id', $this->invited_artisan_id)->where('status', 'pending')->exists();
     }
 
     public function participantIds(): array

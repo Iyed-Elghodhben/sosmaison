@@ -23,9 +23,28 @@
       </div>
 
       <!-- Artisan: this mission was sent to them directly, not broadcast -->
-      <div v-if="isArtisan && mission.invited_artisan_id === authId" class="info-banner">
-        <ion-icon :icon="personCircleOutline" />
-        {{ t('missions.detail.invitedHint') }}
+      <div v-if="isArtisan && mission.invited_artisan_id === authId && mission.status === 'open'" class="invite-banner">
+        <p>
+          {{ t('missions.detail.invitedHint') }}
+          <template v-if="mission.invite_expires_at">{{ t('missions.detail.invitedDeadline', { time: inviteDeadline }) }}</template>
+        </p>
+        <ion-button v-if="mission.is_reserved" size="small" fill="outline" @click="declineInvite">{{ t('missions.detail.declineInvite') }}</ion-button>
+      </div>
+
+      <!-- Particulier: reserved for the artisan they invited, for now -->
+      <div v-if="isParticulier && mission.is_reserved && mission.status === 'open'" class="invite-banner">
+        <p>
+          {{ mission.invite_expires_at
+            ? t('missions.detail.inviteWaiting', { name: mission.invited_artisan?.name, time: inviteDeadline })
+            : t('missions.detail.inviteAnswered', { name: mission.invited_artisan?.name }) }}
+        </p>
+        <ion-button size="small" fill="outline" @click="openToAll">{{ t('missions.detail.openToAll') }}</ion-button>
+      </div>
+
+      <!-- Particulier: keep a good artisan for next time -->
+      <div v-if="isParticulier && ['completed', 'reviewed'].includes(mission.status) && mission.is_home_artisan === false" class="invite-banner">
+        <p>{{ t('home.keepHint') }}</p>
+        <ion-button size="small" @click="keepArtisan">{{ t('home.keep', { name: mission.assigned_artisan?.name }) }}</ion-button>
       </div>
 
       <!-- Live timer, in progress -->
@@ -59,7 +78,7 @@
             <ion-button size="small" @click="accept(q.id)">{{ t('missions.detail.choose') }}</ion-button>
           </div>
         </div>
-        <EmptyState v-if="!pendingQuotes.length" :icon="timeOutline" :title="t('missions.detail.waitingQuotesTitle')" :subtitle="t('missions.detail.waitingQuotesSubtitle')" />
+        <EmptyState v-if="!pendingQuotes.length && !mission.is_reserved" :icon="timeOutline" :title="t('missions.detail.waitingQuotesTitle')" :subtitle="t('missions.detail.waitingQuotesSubtitle')" />
         <ion-button expand="block" color="danger" fill="outline" class="ion-margin-top" @click="cancel">{{ t('missions.detail.cancelMission') }}</ion-button>
       </div>
 
@@ -270,6 +289,7 @@ import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
 import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
+import * as homeArtisanApi from '@/core/apis/homeArtisan.apis';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { QuoteTemplate } from '@/core/apis/profile.apis';
 import { getEcho, joinPresence } from '@/core/services/EchoService';
@@ -281,7 +301,7 @@ import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import EmptyState from '@/components/EmptyState.vue';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { categoryName } = useCategoryName();
 const route = useRoute();
 const missionId = Number(route.params.id);
@@ -304,6 +324,10 @@ const pendingQuotes = computed(() => (mission.value?.quotes ?? [])
   .slice()
   .sort((a, b) => (a.amount ?? a.proposed_hourly_rate ?? Infinity) - (b.amount ?? b.proposed_hourly_rate ?? Infinity)));
 const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artisan_id === authId.value));
+
+const inviteDeadline = computed(() => (mission.value?.invite_expires_at
+  ? new Date(mission.value.invite_expires_at).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
+  : ''));
 
 function quoteMeta(q: Quote): string {
   const parts: string[] = [];
@@ -582,6 +606,34 @@ async function expressInterest() {
   try {
     await missions.expressInterest(missionId);
     toast.show(t('missions.detail.interestSent'));
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function declineInvite() {
+  try {
+    await missions.declineInvite(missionId);
+    toast.show(t('missions.detail.inviteDeclined'));
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function openToAll() {
+  try {
+    await missions.openToAll(missionId);
+    toast.show(t('missions.detail.openedToAll'));
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function keepArtisan() {
+  try {
+    await homeArtisanApi.keepHomeArtisan(missionId);
+    toast.show(t('home.kept', { name: mission.value?.assigned_artisan?.name }));
+    await load();
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   }
@@ -945,6 +997,20 @@ async function sendMessage() {
   font-size: 13.5px;
   font-weight: 600;
   margin-bottom: var(--app-space-md);
+}
+
+.invite-banner {
+  background: var(--app-brand-tint);
+  border-radius: var(--app-radius-md);
+  padding: var(--app-space-md);
+  margin-bottom: var(--app-space-md);
+}
+
+.invite-banner p {
+  margin: 0 0 var(--app-space-sm);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--app-ink);
 }
 
 .info-banner--amount {

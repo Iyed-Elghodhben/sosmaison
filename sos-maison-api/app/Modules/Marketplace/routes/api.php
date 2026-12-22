@@ -4,6 +4,7 @@ use App\Modules\Marketplace\Controllers\API\MessageController;
 use App\Modules\Marketplace\Controllers\API\MissionAssignmentController;
 use App\Modules\Marketplace\Controllers\API\MissionController;
 use App\Modules\Marketplace\Controllers\API\MissionInterestController;
+use App\Modules\Marketplace\Controllers\API\MissionInviteController;
 use App\Modules\Marketplace\Controllers\API\QuoteController;
 use App\Modules\Marketplace\Controllers\API\ReviewController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,7 @@ Route::prefix('api/v1')->middleware('auth:api')->group(function () {
         Route::get('missions/mine', [MissionController::class, 'mine']);
         Route::post('missions/{mission}/cancel', [MissionController::class, 'cancel']);
         Route::post('missions/{mission}/quotes/{quote}/accept', [QuoteController::class, 'accept']);
+        Route::post('missions/{mission}/open-to-all', [MissionInviteController::class, 'openToAll']);
         Route::post('missions/{mission}/end', [MissionController::class, 'end']);
         Route::post('missions/{mission}/confirm-amount', [MissionController::class, 'confirmAmount']);
     });
@@ -28,6 +30,7 @@ Route::prefix('api/v1')->middleware('auth:api')->group(function () {
         Route::get('missions/open', [MissionController::class, 'open']);
         Route::get('quotes/mine', [QuoteController::class, 'mine']);
         Route::post('quotes/{quote}/withdraw', [QuoteController::class, 'withdraw']);
+        Route::post('missions/{mission}/invite/decline', [MissionInviteController::class, 'decline']);
         Route::post('missions/{mission}/assignment/accept', [MissionAssignmentController::class, 'accept']);
         Route::post('missions/{mission}/assignment/decline', [MissionAssignmentController::class, 'decline']);
         Route::post('missions/{mission}/start', [MissionAssignmentController::class, 'start']);

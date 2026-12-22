@@ -16,6 +16,7 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('missions:expire-stale-assignments')->everyFiveMinutes();
+        $schedule->command('missions:release-unanswered-invites')->everyMinute();
         $schedule->command('missions:nudge-stalled-quotes')->hourly();
     }
 

@@ -7,6 +7,7 @@
           <ion-icon :icon="heartOutline" />
         </router-link>
       </div>
+      <HomeArtisans />
       <p class="hint">{{ t('artisans.browseHint') }}</p>
       <ListSkeleton v-if="loading" :count="5" />
       <div v-else class="category-list">
@@ -38,6 +39,7 @@ import { chevronForwardOutline, heartOutline } from 'ionicons/icons';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
+import HomeArtisans from '@/components/HomeArtisans.vue';
 import ListSkeleton from '@/components/ListSkeleton.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
 import { useCategoryName } from '@/core/composables/useCategoryName';

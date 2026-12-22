@@ -26,6 +26,10 @@ class MissionInterestService
             throw new MissionStateException('This mission is no longer open for contact.');
         }
 
+        if ($mission->isReservedForAnotherThan($artisan->id)) {
+            throw new MissionStateException('This mission is reserved for another artisan for now.', 403);
+        }
+
         $interest = MissionInterest::firstOrCreate([
             'mission_id' => $mission->id,
             'artisan_id' => $artisan->id,

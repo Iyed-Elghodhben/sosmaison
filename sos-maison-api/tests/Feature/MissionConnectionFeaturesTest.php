@@ -133,10 +133,9 @@ class MissionConnectionFeaturesTest extends TestCase
 
         $this->getJson('/api/v1/notifications', $matching['headers'])->assertOk()->assertJsonCount(0, 'data');
 
-        // The mission stays in the general open pool for other matching artisans too.
-        $this->getJson('/api/v1/missions/open', $matching['headers'])
-            ->assertOk()
-            ->assertJsonCount(1, 'data');
+        // Reserved for the invited artisan at first (release: HomeArtisanTest).
+        $this->getJson('/api/v1/missions/open', $invited['headers'])->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/missions/open', $matching['headers'])->assertOk()->assertJsonCount(0, 'data');
     }
 
     public function test_mission_without_invited_artisan_still_broadcasts_as_before()

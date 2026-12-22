@@ -26,6 +26,9 @@
           <ion-label position="stacked">{{ t('reviews.comment') }}</ion-label>
           <ion-textarea v-model="comment" :placeholder="t('reviews.commentPlaceholder')" />
         </ion-item>
+        <ion-checkbox v-if="canKeep" v-model="keepArtisan" label-placement="end" justify="start" class="keep-checkbox">
+          {{ t('home.keep', { name: mission?.assigned_artisan?.name }) }}
+        </ion-checkbox>
       </div>
 
       <ion-button expand="block" @click="submit" :disabled="loading">
@@ -36,15 +39,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent,
-  IonItem, IonLabel, IonTextarea, IonButton, IonIcon,
+  IonItem, IonLabel, IonTextarea, IonButton, IonIcon, IonCheckbox,
 } from '@ionic/vue';
 import { star, starOutline } from 'ionicons/icons';
+import * as homeArtisanApi from '@/core/apis/homeArtisan.apis';
+import * as missionApi from '@/core/apis/mission.apis';
+import type { Mission } from '@/core/apis/mission.apis';
 import * as reviewApi from '@/core/apis/review.apis';
+import { useAuthStore } from '@/stores/auth';
 import { useReviewGateStore } from '@/stores/reviewGateStore';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
@@ -58,11 +65,28 @@ const comment = ref('');
 const loading = ref(false);
 const reviewGate = useReviewGateStore();
 const toast = useToastStore();
+const auth = useAuthStore();
+
+// Offered to the client only, and only for an artisan they were happy with.
+const mission = ref<Mission | null>(null);
+const keepArtisan = ref(false);
+const canKeep = computed(() => auth.isParticulier && rating.value >= 4 && mission.value?.is_home_artisan === false);
+
+onMounted(async () => {
+  if (!auth.isParticulier) return;
+  try {
+    const { data } = await missionApi.getMission(missionId);
+    mission.value = data.data ?? null;
+  } catch {
+    // Only the optional "keep this artisan" checkbox depends on it.
+  }
+});
 
 async function submit() {
   loading.value = true;
   try {
     await reviewApi.submitReview(missionId, { rating: rating.value, comment: comment.value });
+    if (canKeep.value && keepArtisan.value) await homeArtisanApi.keepHomeArtisan(missionId);
     toast.show(t('reviews.sent'));
     const remaining = await reviewGate.refresh();
     router.push(remaining.length ? '/reviews/pending' : '/');
@@ -89,6 +113,16 @@ async function submit() {
   font-weight: 600;
   color: var(--app-ink-soft);
   margin: 0 0 var(--app-space-sm);
+}
+
+.keep-checkbox {
+  width: 100%;
+  padding: var(--app-space-sm) var(--app-space-md);
+  font-size: 14px;
+}
+
+.keep-checkbox::part(label) {
+  white-space: normal;
 }
 
 .star-picker {

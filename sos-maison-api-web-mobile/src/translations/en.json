@@ -49,7 +49,7 @@
   "missions": {
     "post": {
       "title": "Post a job",
-      "invitedBanner": "You're directly inviting {name} to this job.",
+      "invitedBanner": "You're contacting {name} directly. If they don't answer within 30 min, the job opens to everyone.",
       "category": "Category",
       "description": "Describe the issue",
       "descriptionPlaceholder": "E.g.: water leak under the kitchen sink",
@@ -94,6 +94,13 @@
       "quoteResponseHours": "responds in ~{h}h",
       "cancelMission": "Cancel the job",
       "invitedHint": "This job was sent to you directly by the customer.",
+      "invitedDeadline": "Answer before {time} to keep priority.",
+      "declineInvite": "Not available",
+      "inviteDeclined": "The customer has been notified.",
+      "inviteWaiting": "Reserved for {name}. If they don't answer before {time}, it opens to all nearby tradespeople.",
+      "inviteAnswered": "{name} has answered. The job stays reserved for them.",
+      "openToAll": "Open to everyone now",
+      "openedToAll": "The job is now open to everyone.",
       "expressInterest": "Interested, let's chat",
       "interestSent": "The customer has been notified, you can chat with them now.",
       "sendQuote": "Send the quote",
@@ -174,6 +181,15 @@
     "noFavoritesTitle": "No favorites yet",
     "noFavoritesSubtitle": "Tap the heart on a tradesperson's profile to find them here.",
     "invite": "Invite"
+  },
+  "home": {
+    "title": "My home artisans",
+    "contact": "Contact",
+    "remove": "Remove",
+    "removeConfirm": "Remove {name} from your artisans?",
+    "keep": "Keep {name} in My home artisans",
+    "keepHint": "Happy with the work? Keep this tradesperson to contact them again in one tap.",
+    "kept": "{name} is now in My home artisans."
   },
   "badges": {
     "topRated": "Top rated",

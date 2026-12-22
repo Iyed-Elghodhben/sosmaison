@@ -3,6 +3,7 @@
 use App\Modules\Common\Controllers\API\ArtisanProfileController;
 use App\Modules\Common\Controllers\API\AuthController;
 use App\Modules\Common\Controllers\API\FavoriteController;
+use App\Modules\Common\Controllers\API\HomeArtisanController;
 use App\Modules\Common\Controllers\API\NotificationController;
 use App\Modules\Common\Controllers\API\ParticulierProfileController;
 use App\Modules\Common\Controllers\API\PortfolioController;
@@ -48,6 +49,10 @@ Route::prefix('api/v1')->group(function () {
         Route::middleware('role:particulier')->group(function () {
             Route::get('favorites', [FavoriteController::class, 'index']);
             Route::post('favorites/{artisanId}/toggle', [FavoriteController::class, 'toggle']);
+
+            Route::get('home-artisans', [HomeArtisanController::class, 'index']);
+            Route::post('home-artisans', [HomeArtisanController::class, 'store']);
+            Route::delete('home-artisans/{id}', [HomeArtisanController::class, 'destroy']);
         });
 
         Route::get('notifications', [NotificationController::class, 'index']);

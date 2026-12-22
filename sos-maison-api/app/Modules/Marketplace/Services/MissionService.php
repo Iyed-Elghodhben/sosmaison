@@ -5,6 +5,7 @@ namespace App\Modules\Marketplace\Services;
 use App\Modules\Common\Models\ArtisanProfile;
 use App\Modules\Common\Models\User;
 use App\Modules\Common\Services\ArtisanProfileService;
+use App\Modules\Common\Services\HomeArtisanService;
 use App\Modules\Common\Services\NotificationService;
 use App\Modules\Common\Services\ParticulierProfileService;
 use App\Modules\Common\Support\Geo;
@@ -23,6 +24,7 @@ class MissionService
         private ArtisanProfileService $artisanProfiles,
         private ParticulierProfileService $particulierProfiles,
         private MessageService $messages,
+        private HomeArtisanService $homeArtisans,
     ) {
     }
 
@@ -37,9 +39,9 @@ class MissionService
         $mission = Mission::create($data + ['particulier_id' => $particulier->id]);
 
         // A direct invite skips the broadcast — only the invited artisan is
-        // notified. The mission still goes through the normal open → quote →
-        // accept flow unchanged (no auto-assignment), and stays visible in
-        // the general open pool, so any other artisan can still quote it too.
+        // notified, and the mission is reserved for them until it's released
+        // (see MissionInviteService). It still goes through the normal open →
+        // quote → accept flow unchanged (no auto-assignment).
         if ($mission->invited_artisan_id) {
             $this->notifications->createInApp(
                 $mission->invited_artisan_id,
@@ -69,6 +71,7 @@ class MissionService
             fn ($q) => $q->where('service_categories.id', $mission->service_category_id)
         )
             ->where('availability_status', 'available')
+            ->where('user_id', '!=', $mission->invited_artisan_id ?? 0)
             ->whereNotNull('lat')
             ->whereNotNull('lng')
             ->get()
@@ -122,9 +125,15 @@ class MissionService
 
         if ($viewer->id === $mission->particulier_id) {
             $mission->conversations = $this->messages->conversations($mission);
+            $mission->is_home_artisan = $this->homeArtisans->isKept($mission);
         } else {
             $mission->can_chat = $mission->hasThreadWith($viewer->id);
         }
+
+        $mission->is_reserved = $mission->isReserved();
+        $mission->invite_expires_at = $mission->isReserved() && ! $mission->inviteAnswered()
+            ? $mission->created_at->copy()->addMinutes(Mission::INVITE_MINUTES)
+            : null;
 
         return $mission;
     }
@@ -145,6 +154,9 @@ class MissionService
 
         return Mission::where('status', 'open')
             ->whereIn('service_category_id', $categoryIds)
+            ->where(fn ($q) => $q->whereNull('invited_artisan_id')
+                ->orWhereNotNull('invite_released_at')
+                ->orWhere('invited_artisan_id', $artisan->id))
             ->with('serviceCategory')
             ->get()
             ->filter(function (Mission $mission) use ($profile) {

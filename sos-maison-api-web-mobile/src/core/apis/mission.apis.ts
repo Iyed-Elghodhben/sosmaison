@@ -30,6 +30,10 @@ export interface Mission {
   status: MissionStatus;
   assigned_artisan_id: number | null;
   invited_artisan_id: number | null;
+  /** Only the invited artisan can answer for now. */
+  is_reserved?: boolean;
+  /** When it opens to everyone if they don't; null once they answered. */
+  invite_expires_at?: string | null;
   address: string | null;
   lat: number;
   lng: number;
@@ -40,6 +44,7 @@ export interface Mission {
   particulier_badges?: string[];
   conversations?: Conversation[];
   can_chat?: boolean;
+  is_home_artisan?: boolean;
   service_category?: ServiceCategory;
   quotes?: Quote[];
   assigned_artisan?: User;
@@ -90,6 +95,9 @@ export const priceGuidance = (serviceCategoryId: number, pricingType: 'hourly' |
   ApiService.get<PriceGuidance>('/missions/price-guidance', { service_category_id: serviceCategoryId, pricing_type: pricingType });
 
 export const expressInterest = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/interest`);
+
+export const declineInvite = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/invite/decline`);
+export const openToAll = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/open-to-all`);
 
 export const acceptAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/accept`);
 export const declineAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/decline`);

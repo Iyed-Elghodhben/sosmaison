@@ -49,7 +49,7 @@
   "missions": {
     "post": {
       "title": "نشر مهمة",
-      "invitedBanner": "أنت تدعو {name} مباشرة لهذه المهمة.",
+      "invitedBanner": "أنت تتواصل مباشرة مع {name}. إن لم يجب خلال 30 دقيقة، ستُعرض المهمة على الجميع.",
       "category": "الفئة",
       "description": "وصف العطل",
       "descriptionPlaceholder": "مثال: تسرب ماء تحت حوض المطبخ",
@@ -94,6 +94,13 @@
       "quoteResponseHours": "يرد خلال ~{h} سا",
       "cancelMission": "إلغاء المهمة",
       "invitedHint": "تم إرسال هذه المهمة إليك مباشرة من العميل.",
+      "invitedDeadline": "أجب قبل {time} للحفاظ على الأولوية.",
+      "declineInvite": "غير متاح",
+      "inviteDeclined": "تم إعلام العميل.",
+      "inviteWaiting": "محجوزة لـ {name}. إن لم يجب قبل {time}، ستُعرض على جميع الحرفيين القريبين.",
+      "inviteAnswered": "أجاب {name}. تبقى المهمة محجوزة له.",
+      "openToAll": "عرضها على الجميع الآن",
+      "openedToAll": "المهمة معروضة الآن على الجميع.",
       "expressInterest": "مهتم، لنتحدث",
       "interestSent": "تم إعلام العميل، يمكنك الآن التحدث معه.",
       "sendQuote": "إرسال العرض",
@@ -174,6 +181,15 @@
     "noFavoritesTitle": "لا يوجد مفضلون",
     "noFavoritesSubtitle": "اضغط على القلب في ملف الحرفي لإضافته هنا.",
     "invite": "دعوة"
+  },
+  "home": {
+    "title": "حرفيّو منزلي",
+    "contact": "اتصال",
+    "remove": "إزالة",
+    "removeConfirm": "إزالة {name} من حرفيّي منزلك؟",
+    "keep": "الاحتفاظ بـ {name} ضمن حرفيّي منزلي",
+    "keepHint": "راضٍ عن العمل؟ احتفظ بهذا الحرفي للتواصل معه مجددًا بلمسة واحدة.",
+    "kept": "{name} الآن ضمن حرفيّي منزلك."
   },
   "badges": {
     "topRated": "الأعلى تقييمًا",
