@@ -171,3 +171,11 @@ Mise en place de la structure `.claude/` (convention iberis-hr-web), audit du co
 - `phpunit.xml` vide `ANTHROPIC_API_KEY` pour que les tests n'appellent jamais le vrai service, même avec une clé dans `.env`.
 - Test live sans clé : petit serveur Python qui imite `/v1/messages`, via `ANTHROPIC_BASE_URL`. Si le navigateur Playwright MCP plante au lancement (SIGTRAP), utiliser `playwright-core` en headless avec `/opt/google/chrome/chrome`.
 - **Redémarrer `artisan serve` après tout changement PHP ou de routes** : `opcache.validate_timestamps` est désactivé en CLI sur cette machine, un serveur déjà lancé garde l'ancien code.
+
+### Session 2026-12-22 (suite) — Bascule vers Gemini + voix
+- L'utilisateur a demandé pourquoi pas Gemini : raison honnête = je n'avais pas comparé. Gemini fait photo ET voix avec une clé, essai gratuit, dispo en Tunisie ; Claude aurait exigé un 2e service pour la voix. **Leçon : comparer les options et les présenter avant de choisir un fournisseur payant.**
+- API Gemini actuelle = **Interactions API** (`POST /v1beta/interactions`, en-tête `x-goog-api-key` + `Api-Revision`), pas `generateContent` (legacy). Réponse : `steps[]` → `type:model_output` → `content[].text`. `generation_config.thinking_level`, `response_format.{type,mime_type,schema}`, `store:false` pour ne rien garder, `system_instruction`.
+- Pas de SDK PHP officiel Gemini : simple `Http::` Laravel, testé avec `Http::fake()`/`Http::sequence()` — pas de vrai réseau en test.
+- Enregistrement voix web : `useVoiceRecorder` (MediaRecorder, 32 kbit/s, 60 s max). `getUserMedia({audio})` réutilise la permission RECORD_AUDIO déjà là pour les appels. Couper le micro sur `onIonViewWillLeave` ET `onUnmounted` (Ionic garde la page en vie).
+- Test live du micro en headless : flags Chrome `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream` + `--unsafely-treat-insecure-origin-as-secure=<url>` (getUserMedia exige un contexte sûr).
+- ⚠️ Le serveur vite de test (via cmd.exe) a planté une fois sur `memory allocation failed` côté Windows — pas un bug appli ; le relancer détaché (`setsid … < /dev/null`).

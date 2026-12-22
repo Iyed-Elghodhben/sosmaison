@@ -7,8 +7,7 @@
 - [x] "Recommandé par vos voisins" : `NeighbourService` — clients distincts ayant noté 4-5 étoiles à moins de 5 km, affiché à partir de 2 (sinon on devine qui), position arrondie à ~1 km. Visible dans la recherche, le profil et les devis
 - [x] "Heures creuses" : `artisan_slots` + `SlotService`. Max 5 créneaux, sans chevauchement, 12 h max. Contacter = invitation directe (réservée 30 min) avec `missions.artisan_slot_id` ; un créneau disparaît quand un devis est accepté et revient si l'artisan refuse. Notifie seulement les clients qui suivent l'artisan
 - [x] Diagnostic vidéo : appels voix/vidéo sur le canal du fil `mission.{id}.artisan.{artisanId}`. Avant embauche seul le client peut appeler (l'artisan propose par message). Confirmé par l'utilisateur sur de vrais appareils le 2026-12-22
-- [x] Description par **photo** : `PhotoDescriptionService` (SDK PHP officiel, Claude), bouton "Décrire avec l'IA" dans `PostMissionView`. **Pas encore testé avec le vrai Claude : l'utilisateur doit mettre `ANTHROPIC_API_KEY` dans `sos-maison-api/.env`** (bouton caché sans clé)
-- [ ] Description par **voix** : choisir d'abord un service de transcription qui comprend l'arabe tunisien
+- [x] Description par **photo + voix** : `JobDescriptionService` via Google Gemini (HTTP), bouton "Remplir avec l'IA" + bouton "Parler" (enregistre 60 s max) dans `PostMissionView`. Photo et/ou voix, éditable, annulable, `store:false`. **Pas encore testé avec le vrai Gemini : l'utilisateur doit mettre `GEMINI_API_KEY` dans `sos-maison-api/.env`** (tout caché sans clé). Gemini a été choisi plutôt que Claude car une seule clé fait photo ET voix, essai gratuit, disponible en Tunisie. Voix attendue en derja tunisien — qualité réelle à vérifier.
 - [ ] Bouton SOS, en dernier (nécessite un projet Firebase de l'utilisateur)
 
 ---
