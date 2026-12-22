@@ -2,11 +2,14 @@
   <ion-page>
     <ion-content class="ion-padding">
       <h1 class="page-title">{{ t('missions.post.title') }}</h1>
-      <p v-if="invitedArtisanName" class="invited-banner">{{ t('missions.post.invitedBanner', { name: invitedArtisanName }) }}</p>
+      <p v-if="invitedArtisanName" class="invited-banner">
+        {{ t('missions.post.invitedBanner', { name: invitedArtisanName }) }}
+        <strong v-if="form.artisan_slot_id" class="invited-slot">{{ route.query.slot_label }}</strong>
+      </p>
       <form class="card" @submit.prevent="submit">
         <ion-item lines="full">
           <ion-label>{{ t('missions.post.category') }}</ion-label>
-          <ion-select v-model="form.service_category_id" interface="action-sheet">
+          <ion-select v-model="form.service_category_id" interface="action-sheet" :disabled="!!form.artisan_slot_id">
             <ion-select-option v-for="c in categories" :key="c.id" :value="c.id">{{ categoryName(c.slug, c.name) }}</ion-select-option>
           </ion-select>
         </ion-item>
@@ -117,6 +120,7 @@ const form = ref({
   lat: null as number | null,
   lng: null as number | null,
   invited_artisan_id: route.query.artisan_id ? Number(route.query.artisan_id) : undefined as number | undefined,
+  artisan_slot_id: route.query.slot_id ? Number(route.query.slot_id) : undefined as number | undefined,
 });
 
 const invitedArtisanName = computed(() => (form.value.invited_artisan_id ? (route.query.artisan_name as string) : null));
@@ -166,6 +170,7 @@ onMounted(async () => {
 // navigates here again with new query params on an already-mounted instance.
 watch(() => route.fullPath, () => {
   form.value.invited_artisan_id = route.query.artisan_id ? Number(route.query.artisan_id) : undefined;
+  form.value.artisan_slot_id = route.query.slot_id ? Number(route.query.slot_id) : undefined;
   applyLocationPrefill();
   if (!route.query.category_id && !route.query.description) return;
   if (categories.value.length) applyRebookPrefill();
@@ -229,6 +234,11 @@ async function submit() {
   border-radius: var(--app-radius-md);
   font-size: 13px;
   font-weight: 600;
+}
+
+.invited-slot {
+  display: block;
+  margin-top: 4px;
 }
 
 .category-preview {

@@ -22,6 +22,15 @@
         </div>
       </div>
 
+      <!-- The free slot (and discount) this mission came from, for both sides -->
+      <div v-if="mission.slot && (mission.is_reserved || mission.assigned_artisan_id === mission.slot.artisan_id)" class="info-banner">
+        <ion-icon :icon="calendarOutline" />
+        <span>
+          {{ slotTime(mission.slot) }}
+          <template v-if="mission.slot.discount_percent"><br />{{ t('slots.promisedDiscount', { percent: mission.slot.discount_percent }) }}</template>
+        </span>
+      </div>
+
       <!-- Artisan: this mission was sent to them directly, not broadcast -->
       <div v-if="isArtisan && mission.invited_artisan_id === authId && mission.status === 'open'" class="invite-banner">
         <p>
@@ -280,7 +289,7 @@ import {
 } from '@ionic/vue';
 import {
   personCircleOutline, timeOutline, playOutline, starOutline, sendOutline, callOutline,
-  checkmarkOutline, checkmarkDoneOutline, happyOutline, chatbubbleEllipsesOutline,
+  checkmarkOutline, checkmarkDoneOutline, happyOutline, chatbubbleEllipsesOutline, calendarOutline,
 } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useQuotesStore } from '@/stores/quotesStore';
@@ -298,6 +307,7 @@ import { callStates, ensureCallSession, getCallSession } from '@/core/services/C
 import { playNotificationSound } from '@/core/helpers/notifySound';
 import type { Mission, MissionUpdate } from '@/core/apis/mission.apis';
 import { useCategoryName } from '@/core/composables/useCategoryName';
+import { useSlotTime } from '@/core/composables/useSlotTime';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import NeighbourBadge from '@/components/NeighbourBadge.vue';
@@ -305,6 +315,7 @@ import EmptyState from '@/components/EmptyState.vue';
 
 const { t, locale } = useI18n();
 const { categoryName } = useCategoryName();
+const { slotTime } = useSlotTime();
 const route = useRoute();
 const missionId = Number(route.params.id);
 const missions = useMissionsStore();

@@ -7,6 +7,7 @@ use App\Modules\Marketplace\Controllers\API\MissionInterestController;
 use App\Modules\Marketplace\Controllers\API\MissionInviteController;
 use App\Modules\Marketplace\Controllers\API\QuoteController;
 use App\Modules\Marketplace\Controllers\API\ReviewController;
+use App\Modules\Marketplace\Controllers\API\SlotController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api/v1')->middleware('auth:api')->group(function () {
@@ -17,6 +18,7 @@ Route::prefix('api/v1')->middleware('auth:api')->group(function () {
     });
 
     Route::middleware('role:particulier')->group(function () {
+        Route::get('slots/nearby', [SlotController::class, 'nearby']);
         Route::get('missions/mine', [MissionController::class, 'mine']);
         Route::post('missions/{mission}/cancel', [MissionController::class, 'cancel']);
         Route::post('missions/{mission}/quotes/{quote}/accept', [QuoteController::class, 'accept']);
@@ -27,6 +29,9 @@ Route::prefix('api/v1')->middleware('auth:api')->group(function () {
 
     // Artisan
     Route::middleware('role:artisan')->group(function () {
+        Route::get('slots/mine', [SlotController::class, 'mine']);
+        Route::post('slots', [SlotController::class, 'store']);
+        Route::delete('slots/{id}', [SlotController::class, 'destroy']);
         Route::get('missions/open', [MissionController::class, 'open']);
         Route::get('quotes/mine', [QuoteController::class, 'mine']);
         Route::post('quotes/{quote}/withdraw', [QuoteController::class, 'withdraw']);

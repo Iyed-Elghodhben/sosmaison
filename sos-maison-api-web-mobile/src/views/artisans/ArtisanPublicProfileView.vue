@@ -52,6 +52,11 @@
         </div>
       </div>
 
+      <section v-if="isParticulier && slots.length" class="slots">
+        <h3 class="section-title">{{ t('slots.profileTitle') }}</h3>
+        <SlotList :slots="slots" />
+      </section>
+
       <div v-if="artisan.artisan_profile?.portfolio_projects?.length" class="card">
         <h3 class="section-title">{{ t('artisans.achievements') }}</h3>
         <div v-for="project in artisan.artisan_profile.portfolio_projects" :key="project.id" class="portfolio-project">
@@ -94,6 +99,8 @@ import * as profileApi from '@/core/apis/profile.apis';
 import type { Mission } from '@/core/apis/mission.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import NeighbourBadge from '@/components/NeighbourBadge.vue';
+import SlotList from '@/components/SlotList.vue';
+import type { ArtisanSlot } from '@/core/apis/slot.apis';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
@@ -110,6 +117,7 @@ const completedMissions = ref<Mission[]>([]);
 const isFavorited = ref(false);
 const badges = ref<string[]>([]);
 const neighbourCount = ref(0);
+const slots = ref<ArtisanSlot[]>([]);
 const isParticulier = auth.isParticulier;
 
 onMounted(async () => {
@@ -120,6 +128,7 @@ onMounted(async () => {
   isFavorited.value = data.data!.is_favorited;
   badges.value = data.data!.badges;
   neighbourCount.value = data.data!.neighbour_count;
+  slots.value = data.data!.slots;
 });
 
 function toCamel(slug: string) {
@@ -138,6 +147,10 @@ async function toggleFavorite() {
 </script>
 
 <style scoped>
+.slots {
+  margin-bottom: var(--app-space-md);
+}
+
 .profile-summary {
   display: flex;
   align-items: center;

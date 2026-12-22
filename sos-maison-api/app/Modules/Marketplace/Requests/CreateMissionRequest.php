@@ -25,6 +25,7 @@ class CreateMissionRequest extends FormRequest
             'lng' => ['required', 'numeric', 'between:-180,180'],
             'photo' => ['nullable', 'image', 'max:5120'],
             'invited_artisan_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'artisan')],
+            'artisan_slot_id' => ['nullable', 'integer'],
         ];
     }
 }

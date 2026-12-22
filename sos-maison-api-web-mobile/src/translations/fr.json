@@ -192,6 +192,28 @@
     "keepHint": "Satisfait ? Gardez cet artisan pour le recontacter en un geste.",
     "kept": "{name} est maintenant dans Mes artisans."
   },
+  "slots": {
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "nearbyTitle": "Libres près de chez vous",
+    "showNearMe": "Voir les créneaux libres près de moi",
+    "noneNearby": "Aucun créneau libre près de vous pour le moment.",
+    "profileTitle": "Créneaux libres",
+    "linkTitle": "Remplir mes heures creuses",
+    "linkHint": "Proposez un créneau libre aux clients proches.",
+    "mineTitle": "Mes créneaux libres",
+    "mineHint": "Les clients proches verront votre créneau et pourront vous contacter directement. Ceux qui vous suivent seront prévenus.",
+    "day": "Jour",
+    "from": "De",
+    "to": "À",
+    "discount": "Remise",
+    "noDiscount": "Aucune",
+    "invalidTimes": "L'heure de fin doit être après le début, et pas déjà passée.",
+    "publish": "Publier le créneau",
+    "published": "Créneau publié.",
+    "online": "En ligne",
+    "promisedDiscount": "Remise annoncée : -{percent}%"
+  },
   "badges": {
     "topRated": "Top noté",
     "quickResponder": "Réponse rapide",

@@ -11,6 +11,7 @@ use App\Modules\Common\Services\ArtisanProfileService;
 use App\Modules\Common\Services\FavoriteService;
 use App\Modules\Marketplace\Services\MissionService;
 use App\Modules\Marketplace\Services\NeighbourService;
+use App\Modules\Marketplace\Services\SlotService;
 
 class ArtisanProfileController extends Controller
 {
@@ -60,7 +61,8 @@ class ArtisanProfileController extends Controller
         ShowArtisanRequest $request,
         MissionService $missions,
         FavoriteService $favorites,
-        NeighbourService $neighbours
+        NeighbourService $neighbours,
+        SlotService $slots
     ) {
         $near = $request->validated();
         $user = auth('api')->user();
@@ -72,6 +74,7 @@ class ArtisanProfileController extends Controller
             'is_favorited' => $user->isParticulier() ? $favorites->isFavorited($user, $id) : false,
             'badges' => $artisan->artisanProfile ? $this->service->badgesFor($artisan->artisanProfile, $id) : [],
             'neighbour_count' => $neighbours->countFor($id, $user->id, $near['lat'] ?? null, $near['lng'] ?? null),
+            'slots' => $slots->forArtisan($id),
         ]);
     }
 

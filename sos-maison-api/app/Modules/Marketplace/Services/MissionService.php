@@ -26,12 +26,20 @@ class MissionService
         private MessageService $messages,
         private HomeArtisanService $homeArtisans,
         private NeighbourService $neighbours,
+        private SlotService $slots,
     ) {
     }
 
     public function create(User $particulier, array $data, ?\Illuminate\Http\UploadedFile $photo = null): Mission
     {
         unset($data['photo']);
+
+        // Answering a free slot is a direct invite to its artisan.
+        if (! empty($data['artisan_slot_id'])) {
+            $slot = $this->slots->claim($data['artisan_slot_id'], $particulier);
+            $data['invited_artisan_id'] = $slot->artisan_id;
+            $data['service_category_id'] = $slot->service_category_id;
+        }
 
         if ($photo) {
             $data['photo_path'] = $photo->store('missions', 'public');
@@ -99,7 +107,7 @@ class MissionService
 
     public function find(int $id, User $viewer): Mission
     {
-        $mission = Mission::with(['serviceCategory', 'quotes.artisan.artisanProfile', 'assignedArtisan', 'invitedArtisan', 'particulier'])->findOrFail($id);
+        $mission = Mission::with(['serviceCategory', 'quotes.artisan.artisanProfile', 'assignedArtisan', 'invitedArtisan', 'particulier', 'slot'])->findOrFail($id);
 
         // Quotes are between the client and each artisan: an artisan only ever
         // gets their own, never a competitor's price or contact details.

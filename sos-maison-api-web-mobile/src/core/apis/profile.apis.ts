@@ -1,5 +1,6 @@
 import ApiService from '../services/ApiService';
 import type { User } from './auth.apis';
+import type { ArtisanSlot } from './slot.apis';
 
 export interface PortfolioItem {
   id: number;
@@ -64,6 +65,7 @@ export interface PublicArtisanResponse {
   is_favorited: boolean;
   badges: string[];
   neighbour_count: number;
+  slots: ArtisanSlot[];
 }
 
 /** `near` is where to count neighbours from; defaults to the viewer's last mission. */

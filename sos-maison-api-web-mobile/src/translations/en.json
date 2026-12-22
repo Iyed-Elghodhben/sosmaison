@@ -192,6 +192,28 @@
     "keepHint": "Happy with the work? Keep this tradesperson to contact them again in one tap.",
     "kept": "{name} is now in My home artisans."
   },
+  "slots": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "nearbyTitle": "Free near you",
+    "showNearMe": "Show free slots near me",
+    "noneNearby": "No free slots near you right now.",
+    "profileTitle": "Free slots",
+    "linkTitle": "Fill my empty hours",
+    "linkHint": "Offer a free slot to nearby customers.",
+    "mineTitle": "My free slots",
+    "mineHint": "Nearby customers will see your slot and can contact you directly. Those who follow you will be notified.",
+    "day": "Day",
+    "from": "From",
+    "to": "To",
+    "discount": "Discount",
+    "noDiscount": "None",
+    "invalidTimes": "The end must be after the start, and not already past.",
+    "publish": "Publish the slot",
+    "published": "Slot published.",
+    "online": "Online",
+    "promisedDiscount": "Discount offered: -{percent}%"
+  },
   "badges": {
     "topRated": "Top rated",
     "quickResponder": "Quick responder",

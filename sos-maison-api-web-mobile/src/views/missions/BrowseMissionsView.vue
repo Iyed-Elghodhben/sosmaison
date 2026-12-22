@@ -5,6 +5,14 @@
         <ion-refresher-content />
       </ion-refresher>
       <h1 class="page-title">{{ t('missions.browse.title') }}</h1>
+      <router-link to="/slots/mine" class="slots-link">
+        <ion-icon :icon="calendarOutline" />
+        <span>
+          <strong>{{ t('slots.linkTitle') }}</strong>
+          {{ t('slots.linkHint') }}
+        </span>
+        <ion-icon :icon="chevronForwardOutline" />
+      </router-link>
       <ListSkeleton v-if="loading" />
       <template v-else>
         <div class="mission-list">
@@ -41,8 +49,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { IonPage, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
-import { searchOutline } from 'ionicons/icons';
+import { IonPage, IonContent, IonRefresher, IonRefresherContent, IonIcon } from '@ionic/vue';
+import { searchOutline, calendarOutline, chevronForwardOutline } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
@@ -70,6 +78,35 @@ async function refresh(event: CustomEvent) {
 </script>
 
 <style scoped>
+.slots-link {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-md);
+  background: var(--app-brand-tint);
+  border-radius: var(--app-radius-md);
+  padding: var(--app-space-md);
+  margin-bottom: var(--app-space-md);
+  text-decoration: none;
+  color: var(--ion-color-primary);
+}
+
+.slots-link span {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
+}
+
+.slots-link strong {
+  display: block;
+  font-size: 14px;
+  color: var(--app-ink);
+}
+
+.slots-link ion-icon {
+  flex: none;
+  font-size: 20px;
+}
+
 .mission-list {
   display: flex;
   flex-direction: column;

@@ -79,6 +79,7 @@ async function markRead(n: AppNotification) {
 function open(n: AppNotification) {
   markRead(n);
   if (n.data?.mission_id) router.push(`/missions/${n.data.mission_id}`);
+  else if (n.data?.slot_id) router.push(`/artisans/${n.data.artisan_id}`);
 }
 
 async function refresh(event: CustomEvent) {

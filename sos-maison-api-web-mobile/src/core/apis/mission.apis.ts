@@ -45,6 +45,7 @@ export interface Mission {
   conversations?: Conversation[];
   can_chat?: boolean;
   is_home_artisan?: boolean;
+  slot?: { artisan_id: number; starts_at: string; ends_at: string; discount_percent: number } | null;
   service_category?: ServiceCategory;
   quotes?: Quote[];
   assigned_artisan?: User;
@@ -63,6 +64,7 @@ export const createMission = (payload: {
   lng: number;
   photo?: File | null;
   invited_artisan_id?: number;
+  artisan_slot_id?: number;
 }) => {
   if (!payload.photo) {
     const { photo, ...jsonPayload } = payload;
