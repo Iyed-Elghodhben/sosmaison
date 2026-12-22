@@ -5,6 +5,7 @@ use App\Modules\Marketplace\Controllers\API\MissionAssignmentController;
 use App\Modules\Marketplace\Controllers\API\MissionController;
 use App\Modules\Marketplace\Controllers\API\MissionInterestController;
 use App\Modules\Marketplace\Controllers\API\MissionInviteController;
+use App\Modules\Marketplace\Controllers\API\PhotoDescriptionController;
 use App\Modules\Marketplace\Controllers\API\QuoteController;
 use App\Modules\Marketplace\Controllers\API\ReviewController;
 use App\Modules\Marketplace\Controllers\API\SlotController;
@@ -19,6 +20,8 @@ Route::prefix('api/v1')->middleware('auth:api')->group(function () {
 
     Route::middleware('role:particulier')->group(function () {
         Route::get('slots/nearby', [SlotController::class, 'nearby']);
+        Route::get('missions/describe-photo', [PhotoDescriptionController::class, 'show']);
+        Route::post('missions/describe-photo', [PhotoDescriptionController::class, 'store'])->middleware('throttle:describe-photo');
         Route::get('missions/mine', [MissionController::class, 'mine']);
         Route::post('missions/{mission}/cancel', [MissionController::class, 'cancel']);
         Route::post('missions/{mission}/quotes/{quote}/accept', [QuoteController::class, 'accept']);

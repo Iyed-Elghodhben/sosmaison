@@ -7,9 +7,35 @@
         <strong v-if="form.artisan_slot_id" class="invited-slot">{{ route.query.slot_label }}</strong>
       </p>
       <form class="card" @submit.prevent="submit">
+        <div class="photo-row">
+          <img v-if="photoPreview" :src="photoPreview" class="photo-preview" />
+          <div class="photo-buttons">
+            <input ref="fileInputEl" type="file" accept="image/*" class="hidden-input" @change="onPhotoSelected" />
+            <ion-button fill="outline" size="small" :disabled="describing" @click="fileInputEl?.click()">
+              <ion-icon slot="start" :icon="cameraOutline" />
+              {{ t('missions.post.addPhoto') }}
+            </ion-button>
+            <ion-button v-if="photoPreview" fill="clear" size="small" color="danger" :disabled="describing" @click="removePhoto">
+              {{ t('missions.post.removePhoto') }}
+            </ion-button>
+          </div>
+          <template v-if="canDescribe && photoFile">
+            <ion-button expand="block" class="describe-button" :disabled="describing" @click="describeFromPhoto">
+              <ion-spinner v-if="describing" slot="start" name="crescent" />
+              <ion-icon v-else slot="start" :icon="sparklesOutline" />
+              {{ t(describing ? 'missions.post.describing' : 'missions.post.describePhoto') }}
+            </ion-button>
+            <p v-if="beforeDescribe" class="describe-hint" role="status">
+              {{ t('missions.post.describeDone') }}
+              <button type="button" class="describe-undo" @click="undoDescribe">{{ t('missions.post.describeUndo') }}</button>
+            </p>
+            <p v-else class="describe-hint">{{ t('missions.post.describeHint') }}</p>
+          </template>
+        </div>
+
         <ion-item lines="full">
           <ion-label>{{ t('missions.post.category') }}</ion-label>
-          <ion-select v-model="form.service_category_id" interface="action-sheet" :disabled="!!form.artisan_slot_id">
+          <ion-select v-model="form.service_category_id" interface="action-sheet" :disabled="describing || !!form.artisan_slot_id">
             <ion-select-option v-for="c in categories" :key="c.id" :value="c.id">{{ categoryName(c.slug, c.name) }}</ion-select-option>
           </ion-select>
         </ion-item>
@@ -19,7 +45,7 @@
 
         <ion-item lines="full">
           <ion-label position="stacked">{{ t('missions.post.description') }}</ion-label>
-          <ion-textarea v-model="form.description" required :placeholder="t('missions.post.descriptionPlaceholder')" />
+          <ion-textarea v-model="form.description" required auto-grow :disabled="describing" :placeholder="t('missions.post.descriptionPlaceholder')" />
         </ion-item>
         <ion-item lines="full">
           <ion-label>{{ t('missions.post.paymentType') }}</ion-label>
@@ -44,20 +70,6 @@
           <ion-input v-model="form.address" :placeholder="t('missions.post.addressPlaceholder')" />
         </ion-item>
 
-        <div class="photo-row">
-          <img v-if="photoPreview" :src="photoPreview" class="photo-preview" />
-          <div class="photo-buttons">
-            <input ref="fileInputEl" type="file" accept="image/*" class="hidden-input" @change="onPhotoSelected" />
-            <ion-button fill="outline" size="small" @click="fileInputEl?.click()">
-              <ion-icon slot="start" :icon="cameraOutline" />
-              {{ t('missions.post.addPhoto') }}
-            </ion-button>
-            <ion-button v-if="photoPreview" fill="clear" size="small" color="danger" @click="removePhoto">
-              {{ t('missions.post.removePhoto') }}
-            </ion-button>
-          </div>
-        </div>
-
         <ion-button expand="block" fill="outline" class="ion-margin-top" @click="useMyLocation">
           <ion-icon slot="start" :icon="locationOutline" />
           {{ form.lat ? t('common.updatePosition') : t('common.useMyLocation') }}
@@ -66,7 +78,7 @@
         <LocationPickerMap :lat="form.lat" :lng="form.lng" @update:position="onMapPosition" />
         <p v-if="form.lat" class="position-hint">{{ t('missions.post.positionHint', { lat: form.lat.toFixed(4), lng: form.lng!.toFixed(4) }) }}</p>
 
-        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading || !form.lat">
+        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading || describing || !form.lat">
           {{ t('missions.post.submit') }}
         </ion-button>
       </form>
@@ -81,9 +93,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent,
-  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon,
+  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonSpinner,
 } from '@ionic/vue';
-import { locationOutline, cameraOutline } from 'ionicons/icons';
+import { locationOutline, cameraOutline, sparklesOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
@@ -92,6 +104,7 @@ import type { PriceGuidance } from '@/core/apis/mission.apis';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
+import { shrinkPhoto } from '@/core/helpers/shrinkPhoto';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import BottomTabBar from '@/components/BottomTabBar.vue';
@@ -109,6 +122,11 @@ const route = useRoute();
 const fileInputEl = ref<HTMLInputElement | null>(null);
 const photoFile = ref<File | null>(null);
 const photoPreview = ref<string | null>(null);
+
+const canDescribe = ref(false);
+const describing = ref(false);
+/** What the form said before the AI filled it, for "Undo". */
+const beforeDescribe = ref<{ service_category_id: number | null; description: string } | null>(null);
 
 const form = ref({
   service_category_id: null as number | null,
@@ -160,6 +178,9 @@ function applyLocationPrefill() {
 
 onMounted(async () => {
   applyLocationPrefill();
+  missionApi.photoDescriptionStatus()
+    .then(({ data }) => { canDescribe.value = !!data.data?.available; })
+    .catch(() => { /* Optional helper: the form works without it. */ });
   const { data } = await categoryApi.listServiceCategories();
   categories.value = data.data ?? [];
   applyRebookPrefill();
@@ -176,17 +197,48 @@ watch(() => route.fullPath, () => {
   if (categories.value.length) applyRebookPrefill();
 });
 
-function onPhotoSelected(event: Event) {
+async function onPhotoSelected(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) return;
-  photoFile.value = file;
-  photoPreview.value = URL.createObjectURL(file);
+  photoFile.value = await shrinkPhoto(file);
+  photoPreview.value = URL.createObjectURL(photoFile.value);
+  beforeDescribe.value = null;
 }
 
 function removePhoto() {
   photoFile.value = null;
   photoPreview.value = null;
+  beforeDescribe.value = null;
   if (fileInputEl.value) fileInputEl.value.value = '';
+}
+
+async function describeFromPhoto() {
+  if (!photoFile.value) return;
+  const before = { service_category_id: form.value.service_category_id, description: form.value.description };
+  describing.value = true;
+  try {
+    const { data } = await missionApi.describePhoto(photoFile.value, before.description);
+    const suggestion = data.data;
+    if (!suggestion?.description) {
+      toast.show(t('missions.post.describeNothing'), 'warning');
+      return;
+    }
+    form.value.description = suggestion.description;
+    // A free slot is for one trade only, so its category stays.
+    if (suggestion.service_category_id && !form.value.artisan_slot_id) {
+      form.value.service_category_id = suggestion.service_category_id;
+    }
+    beforeDescribe.value = before;
+  } catch (e: any) {
+    toast.show(t(e?.response?.status === 429 ? 'missions.post.describeLimit' : 'missions.post.describeFailed'), 'danger');
+  } finally {
+    describing.value = false;
+  }
+}
+
+function undoDescribe() {
+  if (beforeDescribe.value) Object.assign(form.value, beforeDescribe.value);
+  beforeDescribe.value = null;
 }
 
 async function useMyLocation() {
@@ -274,6 +326,28 @@ async function submit() {
   object-fit: cover;
   border-radius: var(--app-radius-md);
   margin-bottom: var(--app-space-sm);
+}
+
+.describe-button {
+  margin: var(--app-space-sm) 0 0;
+}
+
+.describe-button ion-spinner {
+  margin-inline-end: var(--app-space-sm);
+}
+
+.describe-hint {
+  margin: var(--app-space-sm) 0 0;
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
+}
+
+.describe-undo {
+  padding: 4px;
+  background: none;
+  color: var(--ion-color-primary);
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 .position-hint {

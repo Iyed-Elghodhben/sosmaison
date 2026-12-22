@@ -78,6 +78,21 @@ export const createMission = (payload: {
   return ApiService.post<Mission>('/missions', form);
 };
 
+export interface PhotoDescription {
+  service_category_id: number | null;
+  description: string | null;
+}
+
+export const photoDescriptionStatus = () => ApiService.get<{ available: boolean }>('/missions/describe-photo');
+
+/** Suggests a category and description; nothing is saved. */
+export const describePhoto = (photo: File, note: string) => {
+  const form = new FormData();
+  form.append('photo', photo);
+  if (note) form.append('note', note.slice(0, 1000));
+  return ApiService.post<PhotoDescription>('/missions/describe-photo', form);
+};
+
 export const myMissions = () => ApiService.get<Mission[]>('/missions/mine');
 export const openMissions = () => ApiService.get<Mission[]>('/missions/open');
 export const getMission = (id: number) => ApiService.get<Mission>(`/missions/${id}`);
