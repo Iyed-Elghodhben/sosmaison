@@ -170,3 +170,4 @@ Mise en place de la structure `.claude/` (convention iberis-hr-web), audit du co
 - Ne pas injecter `Anthropic\Client` dans un constructeur : charger le SDK prend plusieurs secondes sur `/mnt/c` et ralentissait même la simple vérification de disponibilité. Le résoudre au moment de l'appel.
 - `phpunit.xml` vide `ANTHROPIC_API_KEY` pour que les tests n'appellent jamais le vrai service, même avec une clé dans `.env`.
 - Test live sans clé : petit serveur Python qui imite `/v1/messages`, via `ANTHROPIC_BASE_URL`. Si le navigateur Playwright MCP plante au lancement (SIGTRAP), utiliser `playwright-core` en headless avec `/opt/google/chrome/chrome`.
+- **Redémarrer `artisan serve` après tout changement PHP ou de routes** : `opcache.validate_timestamps` est désactivé en CLI sur cette machine, un serveur déjà lancé garde l'ancien code.
