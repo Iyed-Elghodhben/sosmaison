@@ -7,6 +7,16 @@ export type MissionStatus =
   | 'open' | 'assigned' | 'accepted' | 'in_progress'
   | 'pending_completion' | 'completed' | 'reviewed' | 'cancelled';
 
+/** One private chat per artisan — only sent to the mission's particulier. */
+export interface Conversation {
+  artisan_id: number;
+  name: string;
+  unread_count: number;
+}
+
+/** Payload of the `.mission.updated` broadcast. */
+export type MissionUpdate = Pick<Mission, 'id' | 'status' | 'final_amount_proposed'>;
+
 export interface Mission {
   id: number;
   particulier_id: number;
@@ -19,7 +29,6 @@ export interface Mission {
   budget_amount: number | null;
   status: MissionStatus;
   assigned_artisan_id: number | null;
-  interested_artisan_id: number | null;
   invited_artisan_id: number | null;
   address: string | null;
   lat: number;
@@ -29,10 +38,11 @@ export interface Mission {
   final_amount: number | null;
   final_amount_proposed: number | null;
   particulier_badges?: string[];
+  conversations?: Conversation[];
+  can_chat?: boolean;
   service_category?: ServiceCategory;
   quotes?: Quote[];
   assigned_artisan?: User;
-  interested_artisan?: User;
   invited_artisan?: User;
   particulier?: User;
 }

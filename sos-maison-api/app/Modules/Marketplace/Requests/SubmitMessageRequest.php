@@ -15,6 +15,7 @@ class SubmitMessageRequest extends FormRequest
     {
         return [
             'body' => ['required', 'string'],
+            'artisan_id' => ['nullable', 'integer'],
         ];
     }
 }

@@ -14,13 +14,13 @@ class MessageSent implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public function __construct(public Message $message)
+    public function __construct(public Message $message, public int $artisanId)
     {
     }
 
     public function broadcastOn(): Channel
     {
-        return new PrivateChannel('mission.'.$this->message->mission_id);
+        return new PrivateChannel('mission.'.$this->message->mission_id.'.artisan.'.$this->artisanId);
     }
 
     public function broadcastAs(): string

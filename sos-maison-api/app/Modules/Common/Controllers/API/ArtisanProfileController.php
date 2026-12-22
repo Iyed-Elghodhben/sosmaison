@@ -18,13 +18,13 @@ class ArtisanProfileController extends Controller
 
     public function show()
     {
-        return $this->success($this->service->getOwn(auth('api')->user()));
+        return $this->success($this->service->getOwn(auth('api')->user())->makeVisible('id_card_number'));
     }
 
     public function update(UpdateArtisanProfileRequest $request)
     {
         return $this->success(
-            $this->service->update(auth('api')->user(), $request->validated()),
+            $this->service->update(auth('api')->user(), $request->validated())->makeVisible('id_card_number'),
             'Profile updated.'
         );
     }
@@ -37,7 +37,7 @@ class ArtisanProfileController extends Controller
             return $this->error('Add a phone number before confirming it.');
         }
 
-        return $this->success($profile, 'Phone confirmed.');
+        return $this->success($profile->makeVisible('id_card_number'), 'Phone confirmed.');
     }
 
     public function categories()
@@ -48,7 +48,7 @@ class ArtisanProfileController extends Controller
     public function setCategories(UpdateArtisanCategoriesRequest $request)
     {
         return $this->success(
-            $this->service->setCategories(auth('api')->user(), $request->validated()['category_ids']),
+            $this->service->setCategories(auth('api')->user(), $request->validated()['category_ids'])->makeVisible('id_card_number'),
             'Categories updated.'
         );
     }

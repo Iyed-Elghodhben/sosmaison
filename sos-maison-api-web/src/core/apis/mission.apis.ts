@@ -7,6 +7,9 @@ export type MissionStatus =
   | 'open' | 'assigned' | 'accepted' | 'in_progress'
   | 'pending_completion' | 'completed' | 'reviewed' | 'cancelled';
 
+/** Payload of the `.mission.updated` broadcast. */
+export type MissionUpdate = Pick<Mission, 'id' | 'status' | 'final_amount_proposed'>;
+
 export interface Mission {
   id: number;
   particulier_id: number;

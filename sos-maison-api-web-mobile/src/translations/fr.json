@@ -96,7 +96,6 @@
       "invitedHint": "Cette mission vous a été envoyée directement par le client.",
       "expressInterest": "Intéressé, discutons",
       "interestSent": "Le client a été prévenu, vous pouvez discuter avec lui.",
-      "interestTaken": "Un autre artisan échange déjà avec ce client.",
       "sendQuote": "Envoyer le devis",
       "quoteAmount": "Montant (DT)",
       "quoteHourlyRate": "Taux horaire proposé (DT/h)",

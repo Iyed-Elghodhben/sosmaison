@@ -12,6 +12,8 @@ interface MissionsState {
 const ACTIVE_STATUSES: Mission['status'][] = ['assigned', 'accepted', 'in_progress', 'pending_completion'];
 
 function registerCallSessionIfActive(mission: Mission) {
+  // `can_chat` is false for an artisan just viewing someone else's mission.
+  if (mission.can_chat === false) return;
   if (mission.assigned_artisan_id && ACTIVE_STATUSES.includes(mission.status)) {
     ensureCallSession(mission.id);
   }
@@ -46,12 +48,6 @@ export const useMissionsStore = defineStore('missions', {
       this.current = data.data ?? null;
       if (this.current) registerCallSessionIfActive(this.current);
       return this.current;
-    },
-
-    setCurrent(mission: Mission) {
-      if (this.current?.id === mission.id) {
-        this.current = mission;
-      }
     },
 
     async create(payload: Parameters<typeof missionApi.createMission>[0]) {

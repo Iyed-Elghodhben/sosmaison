@@ -13,13 +13,13 @@ class MessagesRead implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public function __construct(public int $missionId, public int $readerId, public string $readAt)
+    public function __construct(public int $missionId, public int $artisanId, public int $readerId, public string $readAt)
     {
     }
 
     public function broadcastOn(): Channel
     {
-        return new PrivateChannel('mission.'.$this->missionId);
+        return new PrivateChannel('mission.'.$this->missionId.'.artisan.'.$this->artisanId);
     }
 
     public function broadcastAs(): string

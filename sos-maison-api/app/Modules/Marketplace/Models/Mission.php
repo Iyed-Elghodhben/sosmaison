@@ -12,7 +12,7 @@ class Mission extends Model
     protected $fillable = [
         'particulier_id', 'service_category_id', 'description', 'photo_path', 'pricing_type',
         'budget_hours', 'budget_amount', 'status', 'assigned_artisan_id', 'assigned_at',
-        'interested_artisan_id', 'interest_expressed_at', 'stall_nudged_at', 'invited_artisan_id',
+        'stall_nudged_at', 'invited_artisan_id',
         'address', 'lat', 'lng', 'started_at', 'ended_at',
         'final_amount', 'final_amount_proposed',
     ];
@@ -28,7 +28,6 @@ class Mission extends Model
         'assigned_at' => 'datetime',
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
-        'interest_expressed_at' => 'datetime',
         'stall_nudged_at' => 'datetime',
     ];
 
@@ -42,9 +41,9 @@ class Mission extends Model
         return $this->belongsTo(User::class, 'assigned_artisan_id');
     }
 
-    public function interestedArtisan()
+    public function interests()
     {
-        return $this->belongsTo(User::class, 'interested_artisan_id');
+        return $this->hasMany(MissionInterest::class);
     }
 
     public function invitedArtisan()
@@ -79,6 +78,17 @@ class Mission extends Model
 
     public function participantIds(): array
     {
-        return array_filter([$this->particulier_id, $this->assigned_artisan_id ?? $this->interested_artisan_id]);
+        return array_filter([$this->particulier_id, $this->assigned_artisan_id]);
+    }
+
+    /**
+     * Whether this artisan has a private chat with the particulier: anyone
+     * who tapped "Intéressé" until an artisan is assigned, then only that one.
+     */
+    public function hasThreadWith(int $artisanId): bool
+    {
+        return $this->assigned_artisan_id !== null
+            ? $this->assigned_artisan_id === $artisanId
+            : $this->interests()->where('artisan_id', $artisanId)->exists();
     }
 }

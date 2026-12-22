@@ -96,7 +96,6 @@
       "invitedHint": "This job was sent to you directly by the customer.",
       "expressInterest": "Interested, let's chat",
       "interestSent": "The customer has been notified, you can chat with them now.",
-      "interestTaken": "Another tradesperson is already chatting with this customer.",
       "sendQuote": "Send the quote",
       "quoteAmount": "Amount (DT)",
       "quoteHourlyRate": "Proposed hourly rate (DT/h)",

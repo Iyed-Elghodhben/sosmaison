@@ -12,6 +12,9 @@ class ArtisanProfile extends Model
         'lat', 'lng', 'availability_status', 'rating_avg', 'rating_count',
     ];
 
+    // Private: only the artisan's own profile endpoints make it visible.
+    protected $hidden = ['id_card_number'];
+
     protected $casts = [
         'phone_verified_at' => 'datetime',
     ];

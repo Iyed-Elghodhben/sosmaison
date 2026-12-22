@@ -35,7 +35,7 @@ class MissionController extends Controller
 
     public function show(int $id)
     {
-        return $this->success($this->service->find($id));
+        return $this->success($this->service->find($id, auth('api')->user()));
     }
 
     public function priceGuidance(PriceGuidanceRequest $request)

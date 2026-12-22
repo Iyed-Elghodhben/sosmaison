@@ -22,6 +22,7 @@ class MissionService
         private NotificationService $notifications,
         private ArtisanProfileService $artisanProfiles,
         private ParticulierProfileService $particulierProfiles,
+        private MessageService $messages,
     ) {
     }
 
@@ -92,9 +93,15 @@ class MissionService
             ->get();
     }
 
-    public function find(int $id): Mission
+    public function find(int $id, User $viewer): Mission
     {
-        $mission = Mission::with(['serviceCategory', 'quotes.artisan.artisanProfile', 'assignedArtisan', 'interestedArtisan', 'invitedArtisan', 'particulier'])->findOrFail($id);
+        $mission = Mission::with(['serviceCategory', 'quotes.artisan.artisanProfile', 'assignedArtisan', 'invitedArtisan', 'particulier'])->findOrFail($id);
+
+        // Quotes are between the client and each artisan: an artisan only ever
+        // gets their own, never a competitor's price or contact details.
+        if ($viewer->id !== $mission->particulier_id) {
+            $mission->setRelation('quotes', $mission->quotes->where('artisan_id', $viewer->id)->values());
+        }
 
         // Distance + typical response time per quote, so the particulier can
         // compare quotes at a glance. Scoped to this single mission's quote
@@ -112,6 +119,12 @@ class MissionService
         // client — scoped to this single-mission view only, never to the
         // artisan's browse/list of open missions (same cost rule as above).
         $mission->particulier_badges = $this->particulierProfiles->badgesFor($mission->particulier_id);
+
+        if ($viewer->id === $mission->particulier_id) {
+            $mission->conversations = $this->messages->conversations($mission);
+        } else {
+            $mission->can_chat = $mission->hasThreadWith($viewer->id);
+        }
 
         return $mission;
     }

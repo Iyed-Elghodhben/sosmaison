@@ -64,19 +64,11 @@
       </div>
 
       <!-- Artisan: lightweight "interested" signal before a full devis -->
-      <div v-if="isArtisan && mission.status === 'open' && !myQuote" class="interest-row">
-        <ion-button
-          v-if="!mission.interested_artisan_id"
-          expand="block"
-          fill="outline"
-          @click="expressInterest"
-        >
+      <div v-if="isArtisan && mission.status === 'open' && !mission.can_chat" class="interest-row">
+        <ion-button expand="block" fill="outline" @click="expressInterest">
           <ion-icon slot="start" :icon="chatbubbleEllipsesOutline" />
           {{ t('missions.detail.expressInterest') }}
         </ion-button>
-        <p v-else-if="mission.interested_artisan_id !== authId" class="badge-chip">
-          {{ t('missions.detail.interestTaken') }}
-        </p>
       </div>
 
       <!-- Artisan: submit a quote -->
@@ -159,17 +151,30 @@
       </ion-button>
 
       <!-- Messaging + voice call -->
-      <div v-if="isChatParticipant" class="card chat-card">
+      <div v-if="threadArtisanId" class="card chat-card">
+        <div v-if="conversations.length > 1" class="thread-row">
+          <button
+            v-for="c in conversations"
+            :key="c.artisan_id"
+            type="button"
+            class="thread-chip"
+            :class="{ 'thread-chip--active': c.artisan_id === threadArtisanId }"
+            @click="selectedArtisanId = c.artisan_id"
+          >
+            {{ c.name }}
+            <span v-if="c.unread_count && c.artisan_id !== threadArtisanId" class="thread-unread">{{ c.unread_count }}</span>
+          </button>
+        </div>
         <div class="chat-card-header">
           <div class="chat-card-heading">
-            <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
+            <h3 class="section-title">{{ isParticulier && activeConversation ? activeConversation.name : t('missions.detail.messagesTitle') }}</h3>
             <p class="presence-line">
               <span class="presence-dot" :class="{ 'presence-dot--online': otherOnline }" />
               {{ otherTyping ? t('missions.detail.typing') : (otherOnline ? t('missions.detail.online') : t('missions.detail.offline')) }}
             </p>
           </div>
           <button
-            v-if="callState === 'idle'"
+            v-if="mission.assigned_artisan_id && callState === 'idle'"
             type="button"
             class="call-icon-btn"
             :aria-label="t('missions.detail.call')"
@@ -270,7 +275,7 @@ import type { QuoteTemplate } from '@/core/apis/profile.apis';
 import { getEcho, joinPresence } from '@/core/services/EchoService';
 import { callStates, ensureCallSession, getCallSession } from '@/core/services/CallManager';
 import { playNotificationSound } from '@/core/helpers/notifySound';
-import type { Mission } from '@/core/apis/mission.apis';
+import type { Mission, MissionUpdate } from '@/core/apis/mission.apis';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
@@ -321,20 +326,26 @@ const elapsed = ref('00:00:00');
 const chatScrollEl = ref<HTMLElement | null>(null);
 const messageInputEl = ref<InstanceType<typeof IonInput> | null>(null);
 let timerHandle: number | undefined;
-let channelSubscribed = false;
+let missionChannelSubscribed = false;
+const subscribedThreads = new Set<number>();
 
-// The artisan side of the chat: the assigned artisan once there is one,
-// otherwise the (single, first-come) artisan who tapped "Intéressé".
-const chatCounterpartArtisanId = computed(() => mission.value?.assigned_artisan_id ?? mission.value?.interested_artisan_id ?? null);
-const isChatParticipant = computed(() => {
-  if (!chatCounterpartArtisanId.value) return false;
-  return isParticulier.value || authId.value === chatCounterpartArtisanId.value;
+// Each artisan has their own private thread with the particulier. An artisan
+// only ever has theirs; the particulier picks one (until an artisan is
+// assigned, which leaves a single conversation).
+const conversations = computed(() => (mission.value?.id === missionId ? mission.value.conversations ?? [] : []));
+const selectedArtisanId = ref<number | null>(null);
+const activeConversation = computed(() => conversations.value.find((c) => c.artisan_id === selectedArtisanId.value) ?? conversations.value[0]);
+const threadArtisanId = computed(() => {
+  if (mission.value?.id !== missionId) return null;
+  if (isArtisan.value) return mission.value.can_chat ? authId.value ?? null : null;
+  return activeConversation.value?.artisan_id ?? null;
 });
+const threadChannel = (artisanId: number) => `mission.${missionId}.artisan.${artisanId}`;
 
 const onlineUserIds = ref<Set<number>>(new Set());
 const otherParticipantId = computed(() => {
   if (!mission.value) return undefined;
-  return mission.value.particulier_id === authId.value ? chatCounterpartArtisanId.value ?? undefined : mission.value.particulier_id;
+  return mission.value.particulier_id === authId.value ? threadArtisanId.value ?? undefined : mission.value.particulier_id;
 });
 const otherOnline = computed(() => !!otherParticipantId.value && onlineUserIds.value.has(otherParticipantId.value));
 
@@ -357,7 +368,7 @@ function handleTyping() {
   const now = Date.now();
   if (now - lastTypingWhisperAt < 1500) return;
   lastTypingWhisperAt = now;
-  getEcho()?.private(`mission.${missionId}`).whisper('typing', {});
+  if (threadArtisanId.value) getEcho()?.private(threadChannel(threadArtisanId.value)).whisper('typing', {});
 }
 
 // Only used to toggle the "start call" button — ringing/calling/in-call
@@ -377,20 +388,35 @@ watch(messages, scrollChatToBottom, { deep: true });
 
 async function load() {
   await missions.fetchOne(missionId);
-  if (isChatParticipant.value) {
-    const { data } = await messageApi.listMessages(missionId);
+  subscribeToMission();
+}
+
+async function openThread(artisanId: number) {
+  messages.value = [];
+  messagesLoaded.value = false;
+  otherTyping.value = false;
+  subscribeToThread(artisanId);
+  joinThreadPresence(artisanId);
+  try {
+    const { data } = await messageApi.listMessages(missionId, artisanId);
+    if (threadArtisanId.value !== artisanId) return;
     messages.value = data.data ?? [];
     messagesLoaded.value = true;
-    subscribeToChannel();
     scrollChatToBottom();
     markAsRead();
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
   }
 }
 
 async function markAsRead() {
-  if (!messages.value.some((m) => m.receiver_id === authId.value && !m.read_at)) return;
+  const artisanId = threadArtisanId.value;
+  if (!artisanId || !messages.value.some((m) => m.receiver_id === authId.value && !m.read_at)) return;
   try {
-    await messageApi.markMessagesRead(missionId);
+    await messageApi.markMessagesRead(missionId, artisanId);
+    const conversation = conversations.value.find((c) => c.artisan_id === artisanId);
+    if (conversation) conversation.unread_count = 0;
+    if (threadArtisanId.value !== artisanId) return;
     const readAt = new Date().toISOString();
     messages.value = messages.value.map((m) => (m.receiver_id === authId.value && !m.read_at ? { ...m, read_at: readAt } : m));
   } catch {
@@ -398,7 +424,7 @@ async function markAsRead() {
   }
 }
 
-function describeMissionUpdate(previous: Mission | null, updated: Mission): string {
+function describeMissionUpdate(previous: Mission | null, updated: MissionUpdate): string {
   if (previous?.status === 'in_progress' && updated.status === 'completed') {
     return isArtisan.value ? t('missions.detail.updates.counterStoppedByParticulier') : t('missions.detail.updates.counterStopped');
   }
@@ -426,34 +452,58 @@ function describeMissionUpdate(previous: Mission | null, updated: Mission): stri
   return t('missions.detail.updates.updated');
 }
 
-function subscribeToChannel() {
-  if (channelSubscribed) return;
+function onMissionUpdated(e: { mission: MissionUpdate }) {
+  toast.show(describeMissionUpdate(mission.value, e.mission));
+  playNotificationSound();
+  load();
+}
+
+// The particulier follows the mission channel, an artisan their own thread
+// channel (see MissionUpdated::broadcastOn()) — never both, or every update
+// would be announced twice.
+function subscribeToMission() {
+  if (mission.value?.assigned_artisan_id && threadArtisanId.value) {
+    ensureCallSession(missionId, (msg) => toast.show(msg, 'danger'));
+  }
   const echo = getEcho();
-  if (!echo) return;
-  channelSubscribed = true;
-  echo.private(`mission.${missionId}`).listen('.message.sent', (e: { message: Message }) => {
+  if (missionChannelSubscribed || !echo || !isParticulier.value) return;
+  missionChannelSubscribed = true;
+  echo.private(`mission.${missionId}`).listen('.mission.updated', onMissionUpdated);
+}
+
+function subscribeToThread(artisanId: number) {
+  const echo = getEcho();
+  if (!echo || subscribedThreads.has(artisanId)) return;
+  subscribedThreads.add(artisanId);
+  const channel = echo.private(threadChannel(artisanId));
+  channel.listen('.message.sent', (e: { message: Message }) => {
+    if (threadArtisanId.value !== artisanId) {
+      const conversation = conversations.value.find((c) => c.artisan_id === artisanId);
+      if (conversation) conversation.unread_count += 1;
+      return;
+    }
     if (messages.value.some((m) => m.id === e.message.id)) return;
     messages.value.push(e.message);
     otherTyping.value = false;
     markAsRead();
   });
-  echo.private(`mission.${missionId}`).listen('.messages.read', (e: { reader_id: number; read_at: string }) => {
+  channel.listen('.messages.read', (e: { reader_id: number; read_at: string }) => {
+    if (threadArtisanId.value !== artisanId) return;
     messages.value = messages.value.map((m) => (m.sender_id === authId.value && !m.read_at ? { ...m, read_at: e.read_at } : m));
   });
-  echo.private(`mission.${missionId}`).listen('.mission.updated', (e: { mission: Mission }) => {
-    const text = describeMissionUpdate(mission.value, e.mission);
-    missions.setCurrent(e.mission);
-    toast.show(text);
-    playNotificationSound();
-  });
-  echo.private(`mission.${missionId}`).listenForWhisper('typing', () => {
+  channel.listenForWhisper('typing', () => {
+    if (threadArtisanId.value !== artisanId) return;
     otherTyping.value = true;
     window.clearTimeout(typingClearHandle);
     typingClearHandle = window.setTimeout(() => { otherTyping.value = false; }, 3000);
   });
-  ensureCallSession(missionId, (msg) => toast.show(msg, 'danger'));
+  if (isArtisan.value) channel.listen('.mission.updated', onMissionUpdated);
+}
 
-  joinPresence(`mission.${missionId}`)
+function joinThreadPresence(artisanId: number) {
+  onlineUserIds.value = new Set();
+  if (!getEcho()) return;
+  joinPresence(threadChannel(artisanId))
     .here((users: { id: number }[]) => { onlineUserIds.value = new Set(users.map((u) => u.id)); })
     .joining((user: { id: number }) => { onlineUserIds.value = new Set(onlineUserIds.value).add(user.id); })
     .leaving((user: { id: number }) => {
@@ -491,9 +541,13 @@ onMounted(() => {
   }, 1000);
 });
 
-watch(chatCounterpartArtisanId, (id) => {
-  if (id && isChatParticipant.value) subscribeToChannel();
-});
+watch(threadArtisanId, (id, previous) => {
+  if (previous) getEcho()?.leaveChannel(`presence-${threadChannel(previous)}`);
+  if (id) openThread(id);
+}, { immediate: true });
+
+// Listen on every thread, not just the open one, to keep unread counts live.
+watch(conversations, (list) => list.forEach((c) => subscribeToThread(c.artisan_id)), { immediate: true });
 
 onUnmounted(() => {
   window.clearInterval(timerHandle);
@@ -501,18 +555,10 @@ onUnmounted(() => {
   // Deliberately do NOT end the call or leave the `mission.{id}` channel
   // here: the call session is owned globally (CallManager) so it keeps
   // ringing/ongoing even if the user navigates away from this page. The
-  // presence channel has no such global owner, so it's safe (and correct —
-  // otherwise we'd look "online" after leaving) to leave it here. Uses the
-  // exact-key leaveChannel(), not leave() — the latter also tears down
-  // "private-mission.{id}" (same base name), which would kill the call
-  // signaling channel CallManager still needs after navigating away.
-  if (channelSubscribed) {
-    getEcho()?.private(`mission.${missionId}`).stopListening('.message.sent');
-    getEcho()?.private(`mission.${missionId}`).stopListening('.messages.read');
-    getEcho()?.private(`mission.${missionId}`).stopListening('.mission.updated');
-    getEcho()?.private(`mission.${missionId}`).stopListeningForWhisper('typing');
-    getEcho()?.leaveChannel(`presence-mission.${missionId}`);
-  }
+  // thread channels have no such global owner, so leave them entirely —
+  // otherwise we'd still look "online" after leaving.
+  if (missionChannelSubscribed) getEcho()?.private(`mission.${missionId}`).stopListening('.mission.updated');
+  subscribedThreads.forEach((artisanId) => getEcho()?.leave(threadChannel(artisanId)));
 });
 
 async function accept(quoteId: number) {
@@ -535,7 +581,6 @@ async function cancel() {
 async function expressInterest() {
   try {
     await missions.expressInterest(missionId);
-    await load();
     toast.show(t('missions.detail.interestSent'));
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
@@ -569,12 +614,13 @@ async function act(fn: (id: number) => Promise<void>) {
 }
 
 async function sendMessage() {
-  if (!newMessage.value.trim()) return;
+  const artisanId = threadArtisanId.value;
+  if (!artisanId || !newMessage.value.trim()) return;
   try {
-    await messageApi.sendMessage(missionId, newMessage.value);
+    await messageApi.sendMessage(missionId, artisanId, newMessage.value);
     newMessage.value = '';
-    const { data } = await messageApi.listMessages(missionId);
-    messages.value = data.data ?? [];
+    const { data } = await messageApi.listMessages(missionId, artisanId);
+    if (threadArtisanId.value === artisanId) messages.value = data.data ?? [];
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
   }
@@ -756,6 +802,42 @@ async function sendMessage() {
 .chat-card {
   display: flex;
   flex-direction: column;
+}
+
+.thread-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: var(--app-space-md);
+}
+
+.thread-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  border: none;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.thread-chip--active {
+  background: var(--ion-color-primary);
+  color: #ffffff;
+}
+
+.thread-unread {
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--ion-color-danger);
+  color: #ffffff;
+  font-size: 11px;
+  text-align: center;
 }
 
 .chat-card-header {

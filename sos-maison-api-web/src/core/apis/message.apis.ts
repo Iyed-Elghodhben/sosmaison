@@ -13,8 +13,10 @@ export interface Message {
   receiver?: User;
 }
 
-export const listMessages = (missionId: number) => ApiService.get<Message[]>(`/missions/${missionId}/messages`);
-export const sendMessage = (missionId: number, body: string) =>
-  ApiService.post<Message>(`/missions/${missionId}/messages`, { body });
-export const markMessagesRead = (missionId: number) =>
-  ApiService.post<null>(`/missions/${missionId}/messages/read`, {});
+// Each artisan has their own private thread on a mission; `artisanId` is whose.
+export const listMessages = (missionId: number, artisanId: number) =>
+  ApiService.get<Message[]>(`/missions/${missionId}/messages`, { artisan_id: artisanId });
+export const sendMessage = (missionId: number, artisanId: number, body: string) =>
+  ApiService.post<Message>(`/missions/${missionId}/messages`, { body, artisan_id: artisanId });
+export const markMessagesRead = (missionId: number, artisanId: number) =>
+  ApiService.post<null>(`/missions/${missionId}/messages/read`, { artisan_id: artisanId });

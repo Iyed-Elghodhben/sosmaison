@@ -212,7 +212,7 @@ import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { QuoteTemplate } from '@/core/apis/profile.apis';
-import type { Mission } from '@/core/apis/mission.apis';
+import type { Mission, MissionUpdate } from '@/core/apis/mission.apis';
 import { getEcho } from '@/core/services/EchoService';
 import { callStates, ensureCallSession, getCallSession } from '@/core/services/CallManager';
 import { useCategoryName } from '@/core/composables/useCategoryName';
@@ -252,7 +252,7 @@ const newMessage = ref('');
 const elapsed = ref('00:00:00');
 const chatScrollEl = ref<HTMLElement | null>(null);
 let timerHandle: number | undefined;
-let channelSubscribed = false;
+let subscribedArtisanId: number | null = null;
 
 function scrollChatToBottom() {
   nextTick(() => {
@@ -265,8 +265,9 @@ watch(messages, scrollChatToBottom, { deep: true });
 
 async function load() {
   await missions.fetchOne(missionId);
-  if (mission.value?.assigned_artisan_id) {
-    const { data } = await messageApi.listMessages(missionId);
+  const artisanId = mission.value?.assigned_artisan_id;
+  if (artisanId) {
+    const { data } = await messageApi.listMessages(missionId, artisanId);
     messages.value = data.data ?? [];
     messagesLoaded.value = true;
     subscribeToChannel();
@@ -276,9 +277,10 @@ async function load() {
 }
 
 async function markAsRead() {
-  if (!messages.value.some((m) => m.receiver_id === authId.value && !m.read_at)) return;
+  const artisanId = mission.value?.assigned_artisan_id;
+  if (!artisanId || !messages.value.some((m) => m.receiver_id === authId.value && !m.read_at)) return;
   try {
-    await messageApi.markMessagesRead(missionId);
+    await messageApi.markMessagesRead(missionId, artisanId);
     const readAt = new Date().toISOString();
     messages.value = messages.value.map((m) => (m.receiver_id === authId.value && !m.read_at ? { ...m, read_at: readAt } : m));
   } catch {
@@ -286,7 +288,7 @@ async function markAsRead() {
   }
 }
 
-function describeMissionUpdate(previous: Mission | null, updated: Mission): string {
+function describeMissionUpdate(previous: Mission | null, updated: MissionUpdate): string {
   if (previous?.status === 'in_progress' && updated.status === 'completed') {
     return isArtisan.value ? t('missions.detail.updates.counterStoppedByParticulier') : t('missions.detail.updates.counterStopped');
   }
@@ -314,23 +316,36 @@ function describeMissionUpdate(previous: Mission | null, updated: Mission): stri
   return t('missions.detail.updates.updated');
 }
 
+const threadChannel = (artisanId: number) => `mission.${missionId}.artisan.${artisanId}`;
+
+function unsubscribe() {
+  if (!subscribedArtisanId) return;
+  getEcho()?.leave(threadChannel(subscribedArtisanId));
+  // Shared with the call session (CallManager), so only drop our listener.
+  if (isParticulier.value) getEcho()?.private(`mission.${missionId}`).stopListening('.mission.updated');
+  subscribedArtisanId = null;
+}
+
 function subscribeToChannel() {
-  if (channelSubscribed) return;
+  const artisanId = mission.value?.assigned_artisan_id;
   const echo = getEcho();
-  if (!echo) return;
-  channelSubscribed = true;
-  echo.private(`mission.${missionId}`).listen('.message.sent', (e: { message: Message }) => {
+  if (!echo || !artisanId || subscribedArtisanId === artisanId) return;
+  unsubscribe();
+  subscribedArtisanId = artisanId;
+  const thread = echo.private(threadChannel(artisanId));
+  thread.listen('.message.sent', (e: { message: Message }) => {
     if (messages.value.some((m) => m.id === e.message.id)) return;
     messages.value.push(e.message);
     markAsRead();
   });
-  echo.private(`mission.${missionId}`).listen('.messages.read', (e: { reader_id: number; read_at: string }) => {
+  thread.listen('.messages.read', (e: { reader_id: number; read_at: string }) => {
     messages.value = messages.value.map((m) => (m.sender_id === authId.value && !m.read_at ? { ...m, read_at: e.read_at } : m));
   });
-  echo.private(`mission.${missionId}`).listen('.mission.updated', (e: { mission: Mission }) => {
-    const text = describeMissionUpdate(mission.value, e.mission);
-    missions.setCurrent(e.mission);
-    toast.show(text);
+  // The particulier follows the mission channel, an artisan their own thread
+  // channel (see MissionUpdated::broadcastOn()).
+  (isParticulier.value ? echo.private(`mission.${missionId}`) : thread).listen('.mission.updated', (e: { mission: MissionUpdate }) => {
+    toast.show(describeMissionUpdate(mission.value, e.mission));
+    load();
   });
   ensureCallSession(missionId, (msg) => toast.show(msg, 'danger'));
 }
@@ -361,11 +376,7 @@ watch(() => mission.value?.assigned_artisan_id, (id) => {
 
 onUnmounted(() => {
   window.clearInterval(timerHandle);
-  if (channelSubscribed) {
-    getEcho()?.private(`mission.${missionId}`).stopListening('.message.sent');
-    getEcho()?.private(`mission.${missionId}`).stopListening('.messages.read');
-    getEcho()?.private(`mission.${missionId}`).stopListening('.mission.updated');
-  }
+  unsubscribe();
 });
 
 async function accept(quoteId: number) {
@@ -412,11 +423,12 @@ async function act(fn: (id: number) => Promise<void>) {
 }
 
 async function sendMessage() {
-  if (!newMessage.value.trim()) return;
+  const artisanId = mission.value?.assigned_artisan_id;
+  if (!artisanId || !newMessage.value.trim()) return;
   try {
-    await messageApi.sendMessage(missionId, newMessage.value);
+    await messageApi.sendMessage(missionId, artisanId, newMessage.value);
     newMessage.value = '';
-    const { data } = await messageApi.listMessages(missionId);
+    const { data } = await messageApi.listMessages(missionId, artisanId);
     messages.value = data.data ?? [];
   } catch (e) {
     toast.show(errorMessage(e), 'danger');

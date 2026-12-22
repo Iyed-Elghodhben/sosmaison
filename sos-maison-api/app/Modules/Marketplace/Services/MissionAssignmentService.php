@@ -36,10 +36,8 @@ class MissionAssignmentService
             ->where('artisan_id', $artisan->id)
             ->update(['status' => 'withdrawn']);
 
-        $mission->update([
-            'status' => 'open', 'assigned_artisan_id' => null, 'assigned_at' => null,
-            'interested_artisan_id' => null, 'interest_expressed_at' => null,
-        ]);
+        $mission->interests()->where('artisan_id', $artisan->id)->delete();
+        $mission->update(['status' => 'open', 'assigned_artisan_id' => null, 'assigned_at' => null]);
         broadcast(new MissionUpdated($mission))->toOthers();
 
         return $mission;

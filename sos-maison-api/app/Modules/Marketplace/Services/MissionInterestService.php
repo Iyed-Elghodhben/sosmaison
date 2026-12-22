@@ -7,13 +7,12 @@ use App\Modules\Common\Services\NotificationService;
 use App\Modules\Marketplace\Events\MissionUpdated;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
 use App\Modules\Marketplace\Models\Mission;
+use App\Modules\Marketplace\Models\MissionInterest;
 
 /**
  * Lets an artisan open a chat with the particulier before writing a full
- * devis. Only one artisan can be "in conversation" at a time per mission —
- * messaging is 1:1 per mission (no artisan-disambiguating column on
- * `messages`), so this mirrors the existing single-slot assignment pattern
- * rather than threading multiple simultaneous conversations.
+ * devis. Any number of artisans can do so on the same open mission: each one
+ * gets their own private thread (see MessageService).
  */
 class MissionInterestService
 {
@@ -27,22 +26,22 @@ class MissionInterestService
             throw new MissionStateException('This mission is no longer open for contact.');
         }
 
-        if ($mission->interested_artisan_id === $artisan->id) {
+        $interest = MissionInterest::firstOrCreate([
+            'mission_id' => $mission->id,
+            'artisan_id' => $artisan->id,
+        ]);
+
+        if (! $interest->wasRecentlyCreated) {
             return $mission;
         }
 
-        if ($mission->interested_artisan_id !== null) {
-            throw new MissionStateException('Un autre artisan échange déjà avec ce client.');
-        }
-
-        $mission->update(['interested_artisan_id' => $artisan->id, 'interest_expressed_at' => now()]);
         broadcast(new MissionUpdated($mission))->toOthers();
 
         $this->notifications->createInApp(
             $mission->particulier_id,
             'artisan_interested',
             'Un artisan est intéressé',
-            'Un artisan souhaite discuter de votre mission avant de faire un devis.',
+            $artisan->name.' souhaite discuter de votre mission avant de faire un devis.',
             ['mission_id' => $mission->id, 'artisan_id' => $artisan->id]
         );
 
