@@ -4,7 +4,7 @@
 
 - [x] Chats privés par artisan + fuites de données (`f2c18fe`) — APK installé sur le téléphone, chat à tester dessus
 - [x] "Mes artisans" : `home_artisans` (un par métier), "Contacter" préremplit la mission, réservée 30 min à l'artisan invité (`MissionInviteService`, `invite_released_at`) puis ouverte à tous. **Nécessite le scheduler** : `php artisan schedule:work` en dev, cron `schedule:run` en prod
-- [ ] "Recommandé par vos voisins" : nombre de clients proches ayant engagé l'artisan (sans noms)
+- [x] "Recommandé par vos voisins" : `NeighbourService` — clients distincts ayant noté 4-5 étoiles à moins de 5 km, affiché à partir de 2 (sinon on devine qui), position arrondie à ~1 km. Visible dans la recherche, le profil et les devis
 - [ ] "Heures creuses" : l'artisan publie une disponibilité avec remise, visible des clients proches
 - [ ] Diagnostic vidéo avant la visite (extension de `CallService`)
 - [ ] Description par voix/photo (nécessite une clé API IA de l'utilisateur)
