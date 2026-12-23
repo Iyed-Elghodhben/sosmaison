@@ -78,6 +78,16 @@ export const useMissionsStore = defineStore('missions', {
       await this.fetchOne(id);
     },
 
+    async goEnRoute(id: number) {
+      await missionApi.goEnRoute(id);
+      await this.fetchOne(id);
+    },
+
+    async arrived(id: number) {
+      await missionApi.arrived(id);
+      await this.fetchOne(id);
+    },
+
     async startTimer(id: number) {
       await missionApi.startTimer(id);
       await this.fetchOne(id);

@@ -171,6 +171,9 @@
         "declinedByArtisan": "The tradesperson declined the job.",
         "cancelled": "The job was cancelled.",
         "updated": "The job was updated."
+      },
+      "live": {
+        "waiting": "Waiting for a location…"
       }
     }
   },

@@ -130,6 +130,16 @@
         "declinedByArtisan": "رفض الحرفي المهمة.",
         "cancelled": "تم إلغاء المهمة.",
         "updated": "تم تحديث المهمة."
+      },
+      "enRoute": "أنا في الطريق",
+      "arrived": "لقد وصلت",
+      "artisanEnRoute": "الحرفي في الطريق إليك",
+      "updateEnRoute": "الحرفي في الطريق إليك",
+      "liveYou": "أنت",
+      "liveClient": "الحريف",
+      "liveArtisan": "الحرفي",
+      "live": {
+        "waiting": "في انتظار الموقع…"
       }
     },
     "sos": {

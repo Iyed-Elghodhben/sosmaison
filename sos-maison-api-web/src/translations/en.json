@@ -130,6 +130,16 @@
         "declinedByArtisan": "The tradesperson declined the job.",
         "cancelled": "The job was cancelled.",
         "updated": "The job was updated."
+      },
+      "enRoute": "I'm on my way",
+      "arrived": "I've arrived",
+      "artisanEnRoute": "Your artisan is on the way",
+      "updateEnRoute": "Your artisan is on the way to you",
+      "liveYou": "You",
+      "liveClient": "Client",
+      "liveArtisan": "Artisan",
+      "live": {
+        "waiting": "Waiting for a location…"
       }
     },
     "sos": {

@@ -1,6 +1,7 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import JwtService from './JwtService';
+import i18n from '@/core/plugins/i18n';
 
 (window as unknown as { Pusher: typeof Pusher }).Pusher = Pusher;
 
@@ -41,6 +42,19 @@ export function disconnectEcho(): void {
 
 export function getEcho(): Echo<'reverb'> | null {
   return echoInstance;
+}
+
+/**
+ * Join a presence channel. Whispers (client events) only relay between presence
+ * members on this backend (`accept_client_events_from => 'members'`), so live
+ * location sharing and calls both join presence rather than a plain private
+ * channel.
+ */
+export function joinPresence(channelName: string) {
+  const echo = getEcho();
+  if (! echo) throw new Error(i18n.global.t('common.realtimeUnavailable'));
+
+  return echo.join(channelName);
 }
 
 export function getSocketId(): string | undefined {
