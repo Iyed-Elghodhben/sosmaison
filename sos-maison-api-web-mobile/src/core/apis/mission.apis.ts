@@ -15,7 +15,7 @@ export interface Conversation {
 }
 
 /** Payload of the `.mission.updated` broadcast. */
-export type MissionUpdate = Pick<Mission, 'id' | 'status' | 'final_amount_proposed'>;
+export type MissionUpdate = Pick<Mission, 'id' | 'status' | 'final_amount_proposed' | 'en_route_at'>;
 
 export interface Mission {
   id: number;
@@ -29,6 +29,8 @@ export interface Mission {
   budget_amount: number | null;
   status: MissionStatus;
   is_urgent?: boolean;
+  /** Set while the artisan is travelling to the job (live tracking on). */
+  en_route_at?: string | null;
   assigned_artisan_id: number | null;
   invited_artisan_id: number | null;
   /** Only the invited artisan can answer for now. */
@@ -121,6 +123,8 @@ export const openToAll = (missionId: number) => ApiService.post<Mission>(`/missi
 
 export const acceptAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/accept`);
 export const declineAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/decline`);
+export const goEnRoute = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/en-route`);
+export const arrived = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/arrived`);
 export const startTimer = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/start`);
 export const submitFinalAmount = (missionId: number, amount: number) =>
   ApiService.post<Mission>(`/missions/${missionId}/submit-amount`, { amount });

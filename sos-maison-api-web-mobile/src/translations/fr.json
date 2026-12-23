@@ -94,6 +94,15 @@
       "fixedBudget": "{amount} DT · forfait"
     },
     "detail": {
+      "enRoute": "Je suis en route",
+      "arrived": "Je suis arrivé",
+      "artisanEnRoute": "Votre artisan est en route",
+      "liveYou": "Vous",
+      "liveArtisan": "Artisan",
+      "liveClient": "Client",
+      "liveWaiting": "En attente de la position…",
+      "updateEnRoute": "Votre artisan est en route vers vous",
+
       "titlePrefix": "Mission #{id}",
       "finalAmount": "Montant final : {amount} DT",
       "timerLabel": "Compteur en cours",

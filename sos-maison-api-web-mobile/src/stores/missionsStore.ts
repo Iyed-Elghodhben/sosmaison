@@ -100,6 +100,16 @@ export const useMissionsStore = defineStore('missions', {
       await this.fetchOne(id);
     },
 
+    async goEnRoute(id: number) {
+      await missionApi.goEnRoute(id);
+      await this.fetchOne(id);
+    },
+
+    async arrived(id: number) {
+      await missionApi.arrived(id);
+      await this.fetchOne(id);
+    },
+
     async submitFinalAmount(id: number, amount: number) {
       await missionApi.submitFinalAmount(id, amount);
       await this.fetchOne(id);

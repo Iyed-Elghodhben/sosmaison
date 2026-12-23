@@ -94,6 +94,15 @@
       "fixedBudget": "{amount} DT · fixed price"
     },
     "detail": {
+      "enRoute": "I'm on my way",
+      "arrived": "I've arrived",
+      "artisanEnRoute": "Your artisan is on the way",
+      "liveYou": "You",
+      "liveArtisan": "Artisan",
+      "liveClient": "Client",
+      "liveWaiting": "Waiting for location…",
+      "updateEnRoute": "Your artisan is on the way to you",
+
       "titlePrefix": "Job #{id}",
       "finalAmount": "Final amount: {amount} DT",
       "timerLabel": "Timer running",

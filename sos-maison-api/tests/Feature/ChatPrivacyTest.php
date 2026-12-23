@@ -134,7 +134,7 @@ class ChatPrivacyTest extends TestCase
             "private-mission.{$this->missionId}.artisan.{$this->artisanA['user']['id']}",
             "private-mission.{$this->missionId}.artisan.{$this->artisanB['user']['id']}",
         ], array_map('strval', $event->broadcastOn()));
-        $this->assertSame(['id', 'status', 'final_amount_proposed'], array_keys($event->broadcastWith()['mission']));
+        $this->assertSame(['id', 'status', 'final_amount_proposed', 'en_route_at'], array_keys($event->broadcastWith()['mission']));
     }
 
     public function test_client_cannot_message_an_artisan_who_did_not_open_a_chat()

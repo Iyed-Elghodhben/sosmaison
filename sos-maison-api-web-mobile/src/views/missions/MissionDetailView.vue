@@ -140,6 +140,29 @@
         <ion-button expand="block" color="danger" fill="outline" @click="act(missions.declineAssignment)">{{ t('missions.detail.decline') }}</ion-button>
       </div>
 
+      <!-- Artisan: I'm on my way (before arriving) -->
+      <div v-if="isArtisan && mission.status === 'accepted' && !enRoute">
+        <ion-button expand="block" fill="outline" @click="act(missions.goEnRoute)">
+          <ion-icon slot="start" :icon="navigateOutline" />
+          {{ t('missions.detail.enRoute') }}
+        </ion-button>
+      </div>
+
+      <!-- Live tracking while the artisan is on the way -->
+      <div v-if="enRoute" class="card section">
+        <p class="section-hint">{{ isParticulier ? t('missions.detail.artisanEnRoute') : t('missions.detail.enRoute') }}</p>
+        <LiveLocationMap
+          :self="liveSelf"
+          :other="liveOther"
+          :self-label="t('missions.detail.liveYou')"
+          :other-label="t(isArtisan ? 'missions.detail.liveClient' : 'missions.detail.liveArtisan')"
+        />
+        <ion-button v-if="isArtisan" expand="block" @click="act(missions.arrived)">
+          <ion-icon slot="start" :icon="checkmarkOutline" />
+          {{ t('missions.detail.arrived') }}
+        </ion-button>
+      </div>
+
       <!-- Artisan: start timer (hourly, accepted) -->
       <div v-if="isArtisan && mission.status === 'accepted' && mission.pricing_type === 'hourly'">
         <ion-button expand="block" @click="act(missions.startTimer)">
@@ -298,7 +321,7 @@ import {
 } from '@ionic/vue';
 import {
   personCircleOutline, timeOutline, playOutline, starOutline, sendOutline, callOutline,
-  checkmarkOutline, checkmarkDoneOutline, happyOutline, chatbubbleEllipsesOutline, calendarOutline, videocamOutline,
+  checkmarkOutline, checkmarkDoneOutline, happyOutline, chatbubbleEllipsesOutline, calendarOutline, videocamOutline, navigateOutline,
 } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useQuotesStore } from '@/stores/quotesStore';
@@ -320,6 +343,8 @@ import { useSlotTime } from '@/core/composables/useSlotTime';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import NeighbourBadge from '@/components/NeighbourBadge.vue';
+import LiveLocationMap from '@/components/LiveLocationMap.vue';
+import { useLiveLocation } from '@/core/composables/useLiveLocation';
 import EmptyState from '@/components/EmptyState.vue';
 
 const { t, locale } = useI18n();
@@ -336,6 +361,13 @@ const mission = computed(() => missions.current);
 const isArtisan = computed(() => auth.isArtisan);
 const isParticulier = computed(() => auth.isParticulier);
 const authId = computed(() => auth.user?.id);
+
+const enRoute = computed(() => !!mission.value?.en_route_at);
+// Share/receive live position only while the artisan is on the way, and only
+// for the two people on this mission.
+const liveActive = computed(() => enRoute.value
+  && (isParticulier.value || mission.value?.assigned_artisan_id === authId.value));
+const { self: liveSelf, other: liveOther } = useLiveLocation(missionId, () => liveActive.value);
 
 function toCamel(slug: string) {
   return slug.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
@@ -510,6 +542,9 @@ function describeMissionUpdate(previous: Mission | null, updated: MissionUpdate)
   }
   if (updated.status === 'cancelled') {
     return t('missions.detail.updates.cancelled');
+  }
+  if (!previous?.en_route_at && updated.en_route_at) {
+    return t('missions.detail.updateEnRoute');
   }
   return t('missions.detail.updates.updated');
 }

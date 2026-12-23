@@ -94,6 +94,15 @@
       "fixedBudget": "{amount} د.ت · سعر ثابت"
     },
     "detail": {
+      "enRoute": "أنا في الطريق",
+      "arrived": "لقد وصلت",
+      "artisanEnRoute": "الحرفي في الطريق إليك",
+      "liveYou": "أنت",
+      "liveArtisan": "الحرفي",
+      "liveClient": "الحريف",
+      "liveWaiting": "في انتظار تحديد الموقع…",
+      "updateEnRoute": "الحرفي في الطريق إليك",
+
       "titlePrefix": "المهمة #{id}",
       "finalAmount": "المبلغ النهائي: {amount} د.ت",
       "timerLabel": "العداد يعمل",

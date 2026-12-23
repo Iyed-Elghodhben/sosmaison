@@ -41,7 +41,7 @@ class MissionAssignmentService
             ->update(['status' => 'withdrawn']);
 
         $mission->interests()->where('artisan_id', $artisan->id)->delete();
-        $mission->update(['status' => 'open', 'assigned_artisan_id' => null, 'assigned_at' => null]);
+        $mission->update(['status' => 'open', 'assigned_artisan_id' => null, 'assigned_at' => null, 'en_route_at' => null]);
 
         // Only the invited artisan could see it: open it up, or nobody would.
         if ($mission->isReserved()) {
@@ -49,6 +49,32 @@ class MissionAssignmentService
         } else {
             broadcast(new MissionUpdated($mission))->toOthers();
         }
+
+        return $mission;
+    }
+
+    /** Artisan is on the way: lets the client follow them live until they arrive. */
+    public function enRoute(Mission $mission, User $artisan): Mission
+    {
+        $this->assertAssignedArtisan($mission, $artisan);
+
+        if ($mission->status !== 'accepted') {
+            throw new MissionStateException('You can only set this once the mission is accepted.');
+        }
+
+        $mission->update(['en_route_at' => now()]);
+        broadcast(new MissionUpdated($mission))->toOthers();
+
+        return $mission;
+    }
+
+    /** Arrived at the job: stops the live tracking. */
+    public function arrived(Mission $mission, User $artisan): Mission
+    {
+        $this->assertAssignedArtisan($mission, $artisan);
+
+        $mission->update(['en_route_at' => null]);
+        broadcast(new MissionUpdated($mission))->toOthers();
 
         return $mission;
     }
@@ -65,7 +91,7 @@ class MissionAssignmentService
             throw new MissionStateException('Mission must be accepted before starting the timer.');
         }
 
-        $mission->update(['status' => 'in_progress', 'started_at' => now()]);
+        $mission->update(['status' => 'in_progress', 'started_at' => now(), 'en_route_at' => null]);
         broadcast(new MissionUpdated($mission))->toOthers();
 
         return $mission;

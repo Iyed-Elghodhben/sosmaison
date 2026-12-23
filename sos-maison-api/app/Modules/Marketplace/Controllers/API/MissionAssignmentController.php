@@ -29,6 +29,22 @@ class MissionAssignmentController extends Controller
         );
     }
 
+    public function enRoute(Mission $mission)
+    {
+        return $this->success(
+            $this->service->enRoute($mission, auth('api')->user()),
+            'On your way.'
+        );
+    }
+
+    public function arrived(Mission $mission)
+    {
+        return $this->success(
+            $this->service->arrived($mission, auth('api')->user()),
+            'Arrived.'
+        );
+    }
+
     public function start(Mission $mission)
     {
         return $this->success(

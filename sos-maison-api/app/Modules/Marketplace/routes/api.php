@@ -41,6 +41,8 @@ Route::prefix('api/v1')->middleware('auth:api')->group(function () {
         Route::post('missions/{mission}/invite/decline', [MissionInviteController::class, 'decline']);
         Route::post('missions/{mission}/assignment/accept', [MissionAssignmentController::class, 'accept']);
         Route::post('missions/{mission}/assignment/decline', [MissionAssignmentController::class, 'decline']);
+        Route::post('missions/{mission}/en-route', [MissionAssignmentController::class, 'enRoute']);
+        Route::post('missions/{mission}/arrived', [MissionAssignmentController::class, 'arrived']);
         Route::post('missions/{mission}/start', [MissionAssignmentController::class, 'start']);
         Route::post('missions/{mission}/submit-amount', [MissionAssignmentController::class, 'submitAmount']);
     });
