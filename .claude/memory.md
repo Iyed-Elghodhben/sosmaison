@@ -179,3 +179,10 @@ Mise en place de la structure `.claude/` (convention iberis-hr-web), audit du co
 - Enregistrement voix web : `useVoiceRecorder` (MediaRecorder, 32 kbit/s, 60 s max). `getUserMedia({audio})` réutilise la permission RECORD_AUDIO déjà là pour les appels. Couper le micro sur `onIonViewWillLeave` ET `onUnmounted` (Ionic garde la page en vie).
 - Test live du micro en headless : flags Chrome `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream` + `--unsafely-treat-insecure-origin-as-secure=<url>` (getUserMedia exige un contexte sûr).
 - ⚠️ Le serveur vite de test (via cmd.exe) a planté une fois sur `memory allocation failed` côté Windows — pas un bug appli ; le relancer détaché (`setsid … < /dev/null`).
+
+### Session 2026-12-22 (suite) — Bouton SOS (dernière feature round 3)
+- Constat clé : avant le SOS, **aucune notif de nouvelle mission n'était temps-réel** — tout était en pull (liste notifs / refresh). Reverb ne servait que les updates de mission et les appels. Le SOS a donc introduit un canal par utilisateur `user.{id}` (`UrgentMissionPosted` → `.mission.sos`) : c'est le vrai cœur du SOS, et le point d'accroche futur pour FCM.
+- Reach urgence = métier + 25 km (ou rayon perso si plus grand), **sans** filtre `availability_status` (une urgence doit trouver n'importe qui). Mission normale : inchangée (dispo + rayon perso).
+- Piège : `Mission::create($data + [...])` ne met pas `is_urgent` sur l'instance retournée si absent de `$data` (le défaut DB ne s'applique qu'au reload) → normaliser `$data['is_urgent'] = ! empty(...)` avant create pour que la réponse et la branche SOS soient fiables.
+- Mobile : `UserAlerts.ts` (re)bind sur le canal `user.{id}` à chaque nouvelle instance Echo (clé = instance), appelé après `connectEcho()` au boot ET au login. RECORD_AUDIO/WS déjà en place.
+- Vérif live SOS validée bout-en-bout (Reverb http, 2 contextes) : client poste urgent → artisan reçoit toast + carte "URGENCE" en tête. FCM non fait (Firebase requis).

@@ -8,7 +8,8 @@
 - [x] "Heures creuses" : `artisan_slots` + `SlotService`. Max 5 créneaux, sans chevauchement, 12 h max. Contacter = invitation directe (réservée 30 min) avec `missions.artisan_slot_id` ; un créneau disparaît quand un devis est accepté et revient si l'artisan refuse. Notifie seulement les clients qui suivent l'artisan
 - [x] Diagnostic vidéo : appels voix/vidéo sur le canal du fil `mission.{id}.artisan.{artisanId}`. Avant embauche seul le client peut appeler (l'artisan propose par message). Confirmé par l'utilisateur sur de vrais appareils le 2026-12-22
 - [x] Description par **photo + voix** : `JobDescriptionService` via Google Gemini (HTTP), bouton "Remplir avec l'IA" + bouton "Parler" (enregistre 60 s max) dans `PostMissionView`. Photo et/ou voix, éditable, annulable, `store:false`. **Pas encore testé avec le vrai Gemini : l'utilisateur doit mettre `GEMINI_API_KEY` dans `sos-maison-api/.env`** (tout caché sans clé). Gemini a été choisi plutôt que Claude car une seule clé fait photo ET voix, essai gratuit, disponible en Tunisie. Voix attendue en derja tunisien — qualité réelle à vérifier.
-- [ ] Bouton SOS, en dernier (nécessite un projet Firebase de l'utilisateur)
+- [x] **Bouton SOS** : interrupteur "C'est une urgence" sur le formulaire. Une mission urgente (`is_urgent`) touche tous les artisans du métier dans 25 km (ou leur rayon si plus grand), **sans filtre de disponibilité**, poussée en direct sur un nouveau canal `user.{id}` (`UrgentMissionPosted`) → son + alerte + rafraîchissement de la liste, badge rouge "Urgence" en tête. **Le FCM (app fermée) reste à faire quand l'utilisateur fournit un projet Firebase** — le canal `user.{id}` est le point d'accroche prévu.
+- [ ] (Phase 2) Push FCM : réveiller l'app fermée pour toutes les notifs, pas seulement le SOS — nécessite un projet Firebase de l'utilisateur
 
 ---
 
