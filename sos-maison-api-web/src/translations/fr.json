@@ -64,7 +64,19 @@
       "addPhoto": "Ajouter une photo",
       "removePhoto": "Retirer la photo",
       "priceGuidanceHourly": "Tarif habituel pour cette catégorie : {min}–{max} DT/h (moyenne {avg} DT/h, sur {count} missions terminées)",
-      "priceGuidanceFixed": "Prix habituel pour cette catégorie : {min}–{max} DT (moyenne {avg} DT, sur {count} missions terminées)"
+      "priceGuidanceFixed": "Prix habituel pour cette catégorie : {min}–{max} DT (moyenne {avg} DT, sur {count} missions terminées)",
+      "describePhoto": "Remplir avec l'IA",
+      "describing": "L'IA prépare la description…",
+      "describeMic": "Micro inaccessible. Autorisez-le dans les réglages du téléphone.",
+      "describeListening": "Dites ce qui ne va pas et où. {left} s restantes.",
+      "describeStop": "Terminer",
+      "describeSpeak": "Parler",
+      "describeHint": "Montrez ou racontez le problème : l'IA (Google Gemini) remplit la catégorie et la description.",
+      "describeDone": "Vérifiez et corrigez si besoin avant de publier.",
+      "describeUndo": "Annuler",
+      "describeNothing": "L'IA n'a pas reconnu de panne. Décrivez-la vous-même.",
+      "describeFailed": "Ça n'a pas marché. Réessayez ou écrivez la description.",
+      "describeLimit": "Trop d'essais pour le moment. Réessayez plus tard ou écrivez la description."
     },
     "mine": {
       "title": "Mes missions",

@@ -4,9 +4,44 @@
     <ion-content class="ion-padding">
       <h1 class="page-title">{{ t('missions.post.title') }}</h1>
       <form class="card" @submit.prevent="submit">
+        <div class="photo-row">
+          <img v-if="photoPreview" :src="photoPreview" class="photo-preview" />
+          <div class="photo-buttons">
+            <input ref="fileInputEl" type="file" accept="image/*" class="hidden-input" @change="onPhotoSelected" />
+            <ion-button fill="outline" size="small" :disabled="describing || recording" @click="fileInputEl?.click()">
+              <ion-icon slot="start" :icon="cameraOutline" />
+              {{ t('missions.post.addPhoto') }}
+            </ion-button>
+            <ion-button v-if="photoPreview" fill="clear" size="small" color="danger" :disabled="describing || recording" @click="removePhoto">
+              {{ t('missions.post.removePhoto') }}
+            </ion-button>
+            <ion-button v-if="canDescribe && canSpeak && !recording" class="speak-button" fill="outline" size="small" :disabled="describing" @click="speak">
+              <ion-icon slot="start" :icon="micOutline" />
+              {{ t('missions.post.describeSpeak') }}
+            </ion-button>
+          </div>
+          <template v-if="canDescribe">
+            <ion-button v-if="recording" expand="block" color="danger" class="describe-button" @click="stopRecording">
+              <ion-icon slot="start" :icon="stopCircleOutline" />
+              {{ t('missions.post.describeStop') }}
+            </ion-button>
+            <ion-button v-else-if="photoFile || voiceFile" expand="block" class="describe-button" :disabled="describing" @click="describe">
+              <ion-spinner v-if="describing" slot="start" name="crescent" />
+              <ion-icon v-else slot="start" :icon="sparklesOutline" />
+              {{ t(describing ? 'missions.post.describing' : 'missions.post.describePhoto') }}
+            </ion-button>
+            <p v-if="recording" class="describe-hint">{{ t('missions.post.describeListening', { left: MAX_SECONDS - recordedSeconds }) }}</p>
+            <p v-else-if="beforeDescribe" class="describe-hint" role="status">
+              {{ t('missions.post.describeDone') }}
+              <button type="button" class="describe-undo" @click="undoDescribe">{{ t('missions.post.describeUndo') }}</button>
+            </p>
+            <p v-else class="describe-hint">{{ t('missions.post.describeHint') }}</p>
+          </template>
+        </div>
+
         <ion-item lines="full">
           <ion-label>{{ t('missions.post.category') }}</ion-label>
-          <ion-select v-model="form.service_category_id" interface="action-sheet">
+          <ion-select v-model="form.service_category_id" interface="action-sheet" :disabled="describing">
             <ion-select-option v-for="c in categories" :key="c.id" :value="c.id">{{ categoryName(c.slug, c.name) }}</ion-select-option>
           </ion-select>
         </ion-item>
@@ -82,7 +117,7 @@
           type="submit"
           class="ion-margin-top"
           :color="form.is_urgent ? 'danger' : undefined"
-          :disabled="loading || !form.lat"
+          :disabled="loading || describing || recording || !form.lat"
         >
           {{ t(form.is_urgent ? 'missions.sos.submit' : 'missions.post.submit') }}
         </ion-button>
@@ -96,16 +131,18 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
-  IonPage, IonContent, alertController,
-  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonToggle,
+  IonPage, IonContent, alertController, onIonViewWillLeave,
+  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonToggle, IonSpinner,
 } from '@ionic/vue';
-import { locationOutline, bookmarkOutline, alertCircleOutline } from 'ionicons/icons';
+import { locationOutline, bookmarkOutline, alertCircleOutline, cameraOutline, micOutline, sparklesOutline, stopCircleOutline } from 'ionicons/icons';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import * as missionApi from '@/core/apis/mission.apis';
 import type { PriceGuidance } from '@/core/apis/mission.apis';
 import * as savedAddressApi from '@/core/apis/savedAddress.apis';
 import type { SavedAddress } from '@/core/apis/savedAddress.apis';
+import { shrinkPhoto } from '@/core/helpers/shrinkPhoto';
+import { useVoiceRecorder, MAX_SECONDS } from '@/core/composables/useVoiceRecorder';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
@@ -136,6 +173,17 @@ const form = ref({
 });
 
 const selectedCategory = computed(() => categories.value.find((c) => c.id === form.value.service_category_id));
+
+const fileInputEl = ref<HTMLInputElement | null>(null);
+const photoFile = ref<File | null>(null);
+const photoPreview = ref<string | null>(null);
+
+const canDescribe = ref(false);
+/** Kept until the AI has answered, so a failed try doesn't mean saying it all again. */
+const voiceFile = ref<File | null>(null);
+const describing = ref(false);
+/** What the form said before the AI filled it, for "Undo". */
+const beforeDescribe = ref<{ service_category_id: number | null; description: string } | null>(null);
 
 const savedAddresses = ref<SavedAddress[]>([]);
 
@@ -176,7 +224,71 @@ onMounted(async () => {
   categories.value = data.data ?? [];
   applyRebookPrefill();
   loadSavedAddresses();
+  missionApi.jobDescriptionStatus()
+    .then(({ data }) => { canDescribe.value = !!data.data?.available; })
+    .catch(() => { /* Optional helper: the form works without it. */ });
 });
+
+async function onPhotoSelected(event: Event) {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  if (!file) return;
+  photoFile.value = await shrinkPhoto(file);
+  photoPreview.value = URL.createObjectURL(photoFile.value);
+  beforeDescribe.value = null;
+}
+
+function removePhoto() {
+  photoFile.value = null;
+  photoPreview.value = null;
+  beforeDescribe.value = null;
+  if (fileInputEl.value) fileInputEl.value.value = '';
+}
+
+const {
+  supported: canSpeak, recording, seconds: recordedSeconds, start: startRecording, stop: stopRecording, cancel: cancelRecording,
+} = useVoiceRecorder((voice) => {
+  voiceFile.value = voice;
+  describe();
+});
+
+// Ionic keeps this page alive behind the others: never leave the mic on.
+onIonViewWillLeave(cancelRecording);
+
+async function speak() {
+  try {
+    await startRecording();
+  } catch {
+    toast.show(t('missions.post.describeMic'), 'danger');
+  }
+}
+
+async function describe() {
+  const before = { service_category_id: form.value.service_category_id, description: form.value.description };
+  describing.value = true;
+  try {
+    const { data } = await missionApi.describeJob({ photo: photoFile.value, voice: voiceFile.value, note: before.description });
+    voiceFile.value = null;
+    const suggestion = data.data;
+    if (!suggestion?.description) {
+      toast.show(t('missions.post.describeNothing'), 'warning');
+      return;
+    }
+    form.value.description = suggestion.description;
+    if (suggestion.service_category_id) {
+      form.value.service_category_id = suggestion.service_category_id;
+    }
+    beforeDescribe.value = before;
+  } catch (e: any) {
+    toast.show(t(e?.response?.status === 429 ? 'missions.post.describeLimit' : 'missions.post.describeFailed'), 'danger');
+  } finally {
+    describing.value = false;
+  }
+}
+
+function undoDescribe() {
+  if (beforeDescribe.value) Object.assign(form.value, beforeDescribe.value);
+  beforeDescribe.value = null;
+}
 
 async function loadSavedAddresses() {
   try {
@@ -257,7 +369,7 @@ function onMapPosition(lat: number, lng: number) {
 async function submit() {
   loading.value = true;
   try {
-    const mission = await missions.create({ ...form.value } as any);
+    const mission = await missions.create({ ...form.value, photo: photoFile.value } as any);
     toast.show(t('missions.post.published'));
     router.push(`/missions/${mission.id}`);
   } catch (e) {
@@ -379,5 +491,47 @@ async function submit() {
   margin: 2px 0 0;
   font-size: 12.5px;
   color: var(--app-ink-soft);
+}
+
+.photo-row {
+  padding: 0 var(--app-space-md) var(--app-space-sm);
+}
+
+.photo-preview {
+  width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: var(--app-radius-md);
+  margin-bottom: var(--app-space-sm);
+}
+
+.photo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.hidden-input {
+  display: none;
+}
+
+.describe-button {
+  margin: var(--app-space-sm) 0 0;
+}
+
+.describe-hint {
+  margin: var(--app-space-sm) 0 0;
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
+}
+
+.describe-undo {
+  padding: 4px;
+  background: none;
+  color: var(--ion-color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 </style>

@@ -79,6 +79,22 @@ export interface PriceGuidance {
 export const priceGuidance = (serviceCategoryId: number, pricingType: 'hourly' | 'fixed') =>
   ApiService.get<PriceGuidance>('/missions/price-guidance', { service_category_id: serviceCategoryId, pricing_type: pricingType });
 
+export interface JobDescription {
+  service_category_id: number | null;
+  description: string | null;
+}
+
+export const jobDescriptionStatus = () => ApiService.get<{ available: boolean }>('/missions/describe');
+
+/** Suggests a category and description from a photo and/or a voice message; nothing is saved. */
+export const describeJob = ({ photo, voice, note }: { photo: File | null; voice: File | null; note: string }) => {
+  const form = new FormData();
+  if (photo) form.append('photo', photo);
+  if (voice) form.append('voice', voice);
+  if (note) form.append('note', note.slice(0, 1000));
+  return ApiService.post<JobDescription>('/missions/describe', form);
+};
+
 export const acceptAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/accept`);
 export const declineAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/decline`);
 export const goEnRoute = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/en-route`);
