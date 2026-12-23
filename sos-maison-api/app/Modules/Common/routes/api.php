@@ -8,6 +8,7 @@ use App\Modules\Common\Controllers\API\NotificationController;
 use App\Modules\Common\Controllers\API\ParticulierProfileController;
 use App\Modules\Common\Controllers\API\PortfolioController;
 use App\Modules\Common\Controllers\API\QuoteTemplateController;
+use App\Modules\Common\Controllers\API\SavedAddressController;
 use App\Modules\Common\Controllers\API\ServiceCategoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +54,11 @@ Route::prefix('api/v1')->group(function () {
             Route::get('home-artisans', [HomeArtisanController::class, 'index']);
             Route::post('home-artisans', [HomeArtisanController::class, 'store']);
             Route::delete('home-artisans/{id}', [HomeArtisanController::class, 'destroy']);
+
+            Route::get('saved-addresses', [SavedAddressController::class, 'index']);
+            Route::post('saved-addresses', [SavedAddressController::class, 'store']);
+            Route::put('saved-addresses/{id}', [SavedAddressController::class, 'update']);
+            Route::delete('saved-addresses/{id}', [SavedAddressController::class, 'destroy']);
         });
 
         Route::get('notifications', [NotificationController::class, 'index']);

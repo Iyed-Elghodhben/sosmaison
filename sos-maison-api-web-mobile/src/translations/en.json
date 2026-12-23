@@ -9,7 +9,8 @@
     "useMyLocation": "Use my current location",
     "hourlyRate": "Hourly rate",
     "fixedPrice": "Fixed price",
-    "realtimeUnavailable": "Real-time connection unavailable."
+    "realtimeUnavailable": "Real-time connection unavailable.",
+    "delete": "Delete"
   },
   "nav": {
     "publish": "Post",
@@ -78,7 +79,13 @@
       "priceGuidanceHourly": "Typical rate for this category: {min}–{max} DT/h (avg {avg} DT/h, from {count} completed jobs)",
       "priceGuidanceFixed": "Typical price for this category: {min}–{max} DT (avg {avg} DT, from {count} completed jobs)"
     },
-    "sos": {"toggle": "This is an emergency", "hint": "For an emergency (water damage, power failure…): alerts more artisans around you, right away.", "submit": "Send the emergency", "badge": "Urgent", "incoming": "Urgent request near you!"},
+    "sos": {
+      "toggle": "This is an emergency",
+      "hint": "For an emergency (water damage, power failure…): alerts more artisans around you, right away.",
+      "submit": "Send the emergency",
+      "badge": "Urgent",
+      "incoming": "Urgent request near you!"
+    },
     "mine": {
       "title": "My jobs",
       "emptyTitle": "No jobs yet",
@@ -102,7 +109,6 @@
       "liveClient": "Client",
       "liveWaiting": "Waiting for location…",
       "updateEnRoute": "Your artisan is on the way to you",
-
       "titlePrefix": "Job #{id}",
       "finalAmount": "Final amount: {amount} DT",
       "timerLabel": "Timer running",
@@ -348,5 +354,15 @@
     "showProblem": "Show the problem on video",
     "proposeVideo": "Suggest a video call",
     "videoProposal": "Could you show me the problem on a video call? Tap the camera icon when you're ready."
+  },
+  "savedAddresses": {
+    "title": "My addresses",
+    "manageHint": "Save the places you use often to reuse them when posting a mission.",
+    "empty": "You haven't saved any address yet.",
+    "pickOne": "Use a saved address",
+    "saveCurrent": "Save this address",
+    "saveTitle": "Save address",
+    "labelPlaceholder": "e.g. Home, Work",
+    "saved": "Address saved."
   }
 }

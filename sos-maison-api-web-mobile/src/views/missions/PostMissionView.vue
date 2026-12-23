@@ -74,6 +74,23 @@
         <p v-if="guidance?.available" class="price-guidance-hint">
           {{ t(form.pricing_type === 'hourly' ? 'missions.post.priceGuidanceHourly' : 'missions.post.priceGuidanceFixed', guidance) }}
         </p>
+        <div v-if="savedAddresses.length" class="saved-addresses">
+          <p class="saved-addresses-label">{{ t('savedAddresses.pickOne') }}</p>
+          <div class="addr-chip-row">
+            <button
+              v-for="addr in savedAddresses"
+              :key="addr.id"
+              type="button"
+              class="addr-chip"
+              :class="{ 'addr-chip--active': isActiveAddress(addr) }"
+              @click="applySavedAddress(addr)"
+            >
+              <ion-icon :icon="bookmarkOutline" />
+              {{ addr.label }}
+            </button>
+          </div>
+        </div>
+
         <ion-item lines="none">
           <ion-label position="stacked">{{ t('missions.post.address') }}</ion-label>
           <ion-input v-model="form.address" :placeholder="t('missions.post.addressPlaceholder')" />
@@ -86,6 +103,10 @@
 
         <LocationPickerMap :lat="form.lat" :lng="form.lng" @update:position="onMapPosition" />
         <p v-if="form.lat" class="position-hint">{{ t('missions.post.positionHint', { lat: form.lat.toFixed(4), lng: form.lng!.toFixed(4) }) }}</p>
+        <button v-if="form.lat && !isCurrentSaved" type="button" class="save-addr-btn" @click="saveCurrentLocation">
+          <ion-icon :icon="bookmarkOutline" />
+          {{ t('savedAddresses.saveCurrent') }}
+        </button>
 
         <template v-if="!form.invited_artisan_id">
           <ion-item lines="none" class="urgent-toggle" :class="{ 'urgent-toggle--on': form.is_urgent }">
@@ -116,15 +137,17 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
-  IonPage, IonContent, onIonViewWillLeave,
+  IonPage, IonContent, onIonViewWillLeave, alertController,
   IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonSpinner, IonToggle,
 } from '@ionic/vue';
-import { locationOutline, cameraOutline, micOutline, sparklesOutline, stopCircleOutline, alertCircleOutline } from 'ionicons/icons';
+import { locationOutline, cameraOutline, micOutline, sparklesOutline, stopCircleOutline, alertCircleOutline, bookmarkOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import * as missionApi from '@/core/apis/mission.apis';
 import type { PriceGuidance } from '@/core/apis/mission.apis';
+import * as savedAddressApi from '@/core/apis/savedAddress.apis';
+import type { SavedAddress } from '@/core/apis/savedAddress.apis';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
@@ -173,6 +196,17 @@ const invitedArtisanName = computed(() => (form.value.invited_artisan_id ? (rout
 
 const selectedCategory = computed(() => categories.value.find((c) => c.id === form.value.service_category_id));
 
+const savedAddresses = ref<SavedAddress[]>([]);
+
+// Saved coordinates round to 7 decimals (the DB column precision), so compare at that scale.
+function sameSpot(a: number | null, b: number): boolean {
+  return a !== null && Math.abs(a - b) < 1e-6;
+}
+function isActiveAddress(addr: SavedAddress): boolean {
+  return sameSpot(form.value.lat, addr.lat) && sameSpot(form.value.lng, addr.lng);
+}
+const isCurrentSaved = computed(() => savedAddresses.value.some(isActiveAddress));
+
 const guidance = ref<PriceGuidance | null>(null);
 
 watch([() => form.value.service_category_id, () => form.value.pricing_type], async ([categoryId, pricingType]) => {
@@ -209,6 +243,7 @@ onMounted(async () => {
   missionApi.jobDescriptionStatus()
     .then(({ data }) => { canDescribe.value = !!data.data?.available; })
     .catch(() => { /* Optional helper: the form works without it. */ });
+  loadSavedAddresses();
   const { data } = await categoryApi.listServiceCategories();
   categories.value = data.data ?? [];
   applyRebookPrefill();
@@ -300,6 +335,58 @@ async function useMyLocation() {
 function onMapPosition(lat: number, lng: number) {
   form.value.lat = lat;
   form.value.lng = lng;
+}
+
+async function loadSavedAddresses() {
+  try {
+    const { data } = await savedAddressApi.listSavedAddresses();
+    savedAddresses.value = data.data ?? [];
+  } catch {
+    // Optional convenience — the form works without saved addresses.
+  }
+}
+
+function applySavedAddress(addr: SavedAddress) {
+  form.value.address = addr.address ?? '';
+  form.value.lat = addr.lat;
+  form.value.lng = addr.lng;
+}
+
+async function saveCurrentLocation() {
+  if (!form.value.lat || !form.value.lng) return;
+  const alert = await alertController.create({
+    header: t('savedAddresses.saveTitle'),
+    inputs: [{
+      name: 'label',
+      type: 'text',
+      value: form.value.address || '',
+      placeholder: t('savedAddresses.labelPlaceholder'),
+      attributes: { maxlength: 60 },
+    }],
+    buttons: [
+      { text: t('common.cancel'), role: 'cancel' },
+      {
+        text: t('common.save'),
+        handler: async (values: { label: string }) => {
+          const label = (values.label || '').trim();
+          if (!label) return false;
+          try {
+            await savedAddressApi.createSavedAddress({
+              label,
+              address: form.value.address || null,
+              lat: form.value.lat!,
+              lng: form.value.lng!,
+            });
+            await loadSavedAddresses();
+            toast.show(t('savedAddresses.saved'));
+          } catch (e) {
+            toast.show(errorMessage(e), 'danger');
+          }
+        },
+      },
+    ],
+  });
+  await alert.present();
 }
 
 async function submit() {
@@ -423,5 +510,67 @@ async function submit() {
   font-size: 12.5px;
   color: var(--app-ink-soft);
   margin: var(--app-space-sm) 0 0;
+}
+
+.saved-addresses {
+  margin-top: var(--app-space-sm);
+}
+
+.saved-addresses-label {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-ink-soft);
+}
+
+.addr-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.addr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--app-border, #d9dee4);
+  background: var(--app-surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.addr-chip ion-icon {
+  font-size: 15px;
+  color: var(--app-ink-soft);
+}
+
+.addr-chip--active {
+  border-color: var(--ion-color-primary);
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+}
+
+.addr-chip--active ion-icon {
+  color: var(--ion-color-primary);
+}
+
+.save-addr-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px auto 0;
+  padding: 4px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ion-color-primary);
+}
+
+.save-addr-btn ion-icon {
+  font-size: 16px;
 }
 </style>

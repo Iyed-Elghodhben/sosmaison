@@ -9,7 +9,8 @@
     "useMyLocation": "Utiliser ma position actuelle",
     "hourlyRate": "Taux horaire",
     "fixedPrice": "Forfait",
-    "realtimeUnavailable": "Connexion temps réel indisponible."
+    "realtimeUnavailable": "Connexion temps réel indisponible.",
+    "delete": "Supprimer"
   },
   "nav": {
     "publish": "Publier",
@@ -78,7 +79,13 @@
       "priceGuidanceHourly": "Tarif habituel pour cette catégorie : {min}–{max} DT/h (moyenne {avg} DT/h, sur {count} missions terminées)",
       "priceGuidanceFixed": "Prix habituel pour cette catégorie : {min}–{max} DT (moyenne {avg} DT, sur {count} missions terminées)"
     },
-    "sos": {"toggle": "C'est une urgence", "hint": "Pour une urgence (dégât d'eau, panne électrique…) : prévient plus d'artisans autour de vous, tout de suite.", "submit": "Envoyer l'urgence", "badge": "Urgence", "incoming": "Demande urgente près de chez vous !"},
+    "sos": {
+      "toggle": "C'est une urgence",
+      "hint": "Pour une urgence (dégât d'eau, panne électrique…) : prévient plus d'artisans autour de vous, tout de suite.",
+      "submit": "Envoyer l'urgence",
+      "badge": "Urgence",
+      "incoming": "Demande urgente près de chez vous !"
+    },
     "mine": {
       "title": "Mes missions",
       "emptyTitle": "Aucune mission pour le moment",
@@ -102,7 +109,6 @@
       "liveClient": "Client",
       "liveWaiting": "En attente de la position…",
       "updateEnRoute": "Votre artisan est en route vers vous",
-
       "titlePrefix": "Mission #{id}",
       "finalAmount": "Montant final : {amount} DT",
       "timerLabel": "Compteur en cours",
@@ -348,5 +354,15 @@
     "showProblem": "Montrer le problème en vidéo",
     "proposeVideo": "Proposer un appel vidéo",
     "videoProposal": "Pouvez-vous me montrer le problème en appel vidéo ? Touchez l'icône caméra quand vous êtes prêt."
+  },
+  "savedAddresses": {
+    "title": "Mes adresses",
+    "manageHint": "Enregistrez vos lieux habituels pour les réutiliser lors d'une nouvelle mission.",
+    "empty": "Vous n'avez pas encore d'adresse enregistrée.",
+    "pickOne": "Utiliser une adresse enregistrée",
+    "saveCurrent": "Enregistrer cette adresse",
+    "saveTitle": "Enregistrer l'adresse",
+    "labelPlaceholder": "Ex. : Maison, Travail",
+    "saved": "Adresse enregistrée."
   }
 }
