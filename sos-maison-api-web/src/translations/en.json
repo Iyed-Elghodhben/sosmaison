@@ -131,6 +131,13 @@
         "cancelled": "The job was cancelled.",
         "updated": "The job was updated."
       }
+    },
+    "sos": {
+      "toggle": "It's an emergency",
+      "hint": "For an emergency (water damage, power failure…): alerts more artisans around you, right away.",
+      "submit": "Send the emergency",
+      "badge": "Urgent",
+      "incoming": "Urgent request near you!"
     }
   },
   "quotes": {

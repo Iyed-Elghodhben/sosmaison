@@ -131,6 +131,13 @@
         "cancelled": "La mission a été annulée.",
         "updated": "La mission a été mise à jour."
       }
+    },
+    "sos": {
+      "toggle": "C'est une urgence",
+      "hint": "Pour une urgence (dégât d'eau, panne électrique…) : prévient plus d'artisans autour de vous, tout de suite.",
+      "submit": "Envoyer l'urgence",
+      "badge": "Urgence",
+      "incoming": "Demande urgente près de chez vous !"
     }
   },
   "quotes": {

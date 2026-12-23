@@ -7,6 +7,7 @@ import JwtService, { jwtServiceReady } from '@/core/services/JwtService';
 import { localeServiceReady } from '@/core/services/LocaleService';
 import { connectEcho } from '@/core/services/EchoService';
 import { syncActiveCallSessions } from '@/core/services/CallManager';
+import { listenForUserAlerts } from '@/core/services/UserAlerts';
 import { useAuthStore } from '@/stores/auth';
 import { useLocaleStore } from '@/stores/localeStore';
 import i18n from '@/core/plugins/i18n';
@@ -45,6 +46,7 @@ Promise.all([jwtServiceReady, localeServiceReady]).then(async () => {
     try {
       await useAuthStore().fetchMe();
       connectEcho();
+      listenForUserAlerts();
       const role = useAuthStore().user?.role;
       if (role) syncActiveCallSessions();
     } catch {

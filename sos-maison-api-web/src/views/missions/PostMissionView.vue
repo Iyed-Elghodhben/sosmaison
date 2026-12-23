@@ -70,8 +70,21 @@
           {{ t('savedAddresses.saveCurrent') }}
         </button>
 
-        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading || !form.lat">
-          {{ t('missions.post.submit') }}
+        <ion-item lines="none" class="urgent-toggle" :class="{ 'urgent-toggle--on': form.is_urgent }">
+          <ion-icon slot="start" :icon="alertCircleOutline" :color="form.is_urgent ? 'danger' : 'medium'" />
+          <ion-label>{{ t('missions.sos.toggle') }}</ion-label>
+          <ion-toggle v-model="form.is_urgent" color="danger" />
+        </ion-item>
+        <p v-if="form.is_urgent" class="urgent-hint">{{ t('missions.sos.hint') }}</p>
+
+        <ion-button
+          expand="block"
+          type="submit"
+          class="ion-margin-top"
+          :color="form.is_urgent ? 'danger' : undefined"
+          :disabled="loading || !form.lat"
+        >
+          {{ t(form.is_urgent ? 'missions.sos.submit' : 'missions.post.submit') }}
         </ion-button>
       </form>
     </ion-content>
@@ -84,9 +97,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent, alertController,
-  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon,
+  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonToggle,
 } from '@ionic/vue';
-import { locationOutline, bookmarkOutline } from 'ionicons/icons';
+import { locationOutline, bookmarkOutline, alertCircleOutline } from 'ionicons/icons';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import * as missionApi from '@/core/apis/mission.apis';
@@ -119,6 +132,7 @@ const form = ref({
   address: '',
   lat: null as number | null,
   lng: null as number | null,
+  is_urgent: false,
 });
 
 const selectedCategory = computed(() => categories.value.find((c) => c.id === form.value.service_category_id));
@@ -345,5 +359,25 @@ async function submit() {
 
 .save-addr-btn ion-icon {
   font-size: 16px;
+}
+
+.urgent-toggle {
+  --background: transparent;
+  --padding-start: 0;
+  margin-top: var(--app-space-sm);
+}
+
+.urgent-toggle ion-label {
+  font-weight: 600;
+}
+
+.urgent-toggle--on ion-label {
+  color: var(--ion-color-danger, #c5221f);
+}
+
+.urgent-hint {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
 }
 </style>

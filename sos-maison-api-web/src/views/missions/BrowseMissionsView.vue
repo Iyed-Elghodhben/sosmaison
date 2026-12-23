@@ -14,9 +14,14 @@
             :key="m.id"
             :to="`/missions/${m.id}`"
             class="mission-card"
+            :class="{ 'mission-card--urgent': m.is_urgent }"
           >
             <CategoryIcon :slug="m.service_category?.slug" :icon="m.service_category?.icon" />
             <div class="mission-card-body">
+              <span v-if="m.is_urgent" class="urgent-badge">
+                <ion-icon :icon="alertCircle" />
+                {{ t('missions.sos.badge') }}
+              </span>
               <h2>{{ categoryName(m.service_category?.slug, m.service_category?.name) }}</h2>
               <p>{{ m.description }}</p>
               <p class="mission-card-meta">
@@ -41,8 +46,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { IonPage, IonContent, IonRefresher, IonRefresherContent } from '@ionic/vue';
-import { searchOutline } from 'ionicons/icons';
+import { IonPage, IonContent, IonRefresher, IonRefresherContent, IonIcon } from '@ionic/vue';
+import { searchOutline, alertCircle } from 'ionicons/icons';
 import { useMissionsStore } from '@/stores/missionsStore';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import CategoryIcon from '@/components/CategoryIcon.vue';
@@ -86,6 +91,30 @@ async function refresh(event: CustomEvent) {
   padding: var(--app-space-md);
   text-decoration: none;
   color: inherit;
+}
+
+.mission-card--urgent {
+  border: 1.5px solid var(--ion-color-danger, #c5221f);
+  background: var(--app-danger-tint, #fdeceb);
+}
+
+.urgent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 3px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  background: var(--ion-color-danger, #c5221f);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.urgent-badge ion-icon {
+  font-size: 12px;
 }
 
 .mission-card-body {
