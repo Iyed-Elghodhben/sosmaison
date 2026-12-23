@@ -186,3 +186,10 @@ Mise en place de la structure `.claude/` (convention iberis-hr-web), audit du co
 - Piège : `Mission::create($data + [...])` ne met pas `is_urgent` sur l'instance retournée si absent de `$data` (le défaut DB ne s'applique qu'au reload) → normaliser `$data['is_urgent'] = ! empty(...)` avant create pour que la réponse et la branche SOS soient fiables.
 - Mobile : `UserAlerts.ts` (re)bind sur le canal `user.{id}` à chaque nouvelle instance Echo (clé = instance), appelé après `connectEcho()` au boot ET au login. RECORD_AUDIO/WS déjà en place.
 - Vérif live SOS validée bout-en-bout (Reverb http, 2 contextes) : client poste urgent → artisan reçoit toast + carte "URGENCE" en tête. FCM non fait (Firebase requis).
+
+### Session 2026-12-23 — Suivi "en route" (live location)
+- ⚠️ **Reverb `accept_client_events_from => 'members'`** (config/reverb.php) : les whispers ne sont relayés qu'entre **membres d'un canal presence**. Un `echo.private(...)` ne suffit pas pour whisper↔whisper — il faut `echo.join(...)` (presence). C'est pourquoi les appels marchent (ils joignent presence) et pourquoi `useLiveLocation` joint presence, pas private.
+- Piège de test : `watchPosition` avec une position statique (Playwright `geolocation` fixe) ne se déclenche qu'une fois → les deux whispers se croisent avant que l'autre soit abonné → rien reçu. Simuler le mouvement via `context.setGeolocation(...)` répété pour vérifier le relais. Sur un vrai téléphone qui bouge, pas de souci.
+- Geolocation navigateur exige un **contexte sûr** : en test http, lancer Chrome avec `--unsafely-treat-insecure-origin-as-secure=<url>` (comme getUserMedia). Le vrai téléphone (Capacitor/https) n'a pas ce souci.
+- Le toggle client de la carte dépend d'un unique broadcast `.mission.updated` (comme tous les changements d'état de l'app) — parfois raté en test, se corrige au prochain fetch. Trait existant, pas nouveau.
+- Décision utilisateur : les deux se voient mutuellement, uniquement pendant "en route".
