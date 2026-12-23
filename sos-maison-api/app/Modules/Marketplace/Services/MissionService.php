@@ -23,6 +23,12 @@ class MissionService
     /** An SOS reaches at least this far, even past an artisan's usual radius. */
     public const SOS_RADIUS_KM = 25;
 
+    /** An unanswered SOS auto-escalates to a wider ring after this long. */
+    public const ESCALATION_MINUTES = 10;
+
+    /** How far the one-time escalation sweep reaches. */
+    public const ESCALATION_RADIUS_KM = 50;
+
     public function __construct(
         private NotificationService $notifications,
         private ArtisanProfileService $artisanProfiles,
@@ -115,16 +121,79 @@ class MissionService
      */
     public function alertUrgentArtisans(Mission $mission): void
     {
-        $targets = ArtisanProfile::whereHas(
+        $targets = $this->matchingUrgentArtisans($mission)
+            ->filter(fn (ArtisanProfile $p) => Geo::distanceKm($p->lat, $p->lng, $mission->lat, $mission->lng)
+                <= max($p->intervention_radius_km, self::SOS_RADIUS_KM));
+
+        $this->pushSos($mission, $targets);
+    }
+
+    /**
+     * SOS auto-escalation: an urgent mission still open with no quote and no
+     * interest after ESCALATION_MINUTES gets one wider sweep — matching-category
+     * artisans the first alert couldn't reach, out to ESCALATION_RADIUS_KM — plus
+     * a note to the client that the search is widening. One escalation per
+     * mission (`sos_escalated_at`), so the next sweep leaves it alone.
+     *
+     * @return int number of missions escalated
+     */
+    public function escalateStaleUrgent(): int
+    {
+        $stale = Mission::where('is_urgent', true)
+            ->where('status', 'open')
+            ->whereNull('sos_escalated_at')
+            ->where('created_at', '<=', now()->subMinutes(self::ESCALATION_MINUTES))
+            ->whereDoesntHave('quotes')
+            ->whereDoesntHave('interests')
+            ->get();
+
+        foreach ($stale as $mission) {
+            $this->escalateUrgent($mission);
+        }
+
+        return $stale->count();
+    }
+
+    public function escalateUrgent(Mission $mission): void
+    {
+        $mission->update(['sos_escalated_at' => now()]);
+
+        // Only artisans outside the first alert's reach but inside the wider ring,
+        // so nobody is pinged twice for the same emergency.
+        $targets = $this->matchingUrgentArtisans($mission)
+            ->filter(function (ArtisanProfile $p) use ($mission) {
+                $distance = Geo::distanceKm($p->lat, $p->lng, $mission->lat, $mission->lng);
+
+                return $distance > max($p->intervention_radius_km, self::SOS_RADIUS_KM)
+                    && $distance <= self::ESCALATION_RADIUS_KM;
+            });
+
+        $this->pushSos($mission, $targets);
+
+        $this->notifications->createInApp(
+            $mission->particulier_id,
+            'sos_escalated',
+            'Recherche élargie',
+            'Personne n\'a encore répondu à votre urgence — nous alertons davantage d\'artisans autour de vous.',
+            ['mission_id' => $mission->id]
+        );
+    }
+
+    /** Every matching-category artisan with a known location, availability aside. */
+    private function matchingUrgentArtisans(Mission $mission): Collection
+    {
+        return ArtisanProfile::whereHas(
             'categories',
             fn ($q) => $q->where('service_categories.id', $mission->service_category_id)
         )
             ->whereNotNull('lat')
             ->whereNotNull('lng')
-            ->get()
-            ->filter(fn (ArtisanProfile $p) => Geo::distanceKm($p->lat, $p->lng, $mission->lat, $mission->lng)
-                <= max($p->intervention_radius_km, self::SOS_RADIUS_KM));
+            ->get();
+    }
 
+    /** In-app SOS notification to each target plus one live push on their channels. */
+    private function pushSos(Mission $mission, Collection $targets): void
+    {
         foreach ($targets as $profile) {
             $this->notifications->createInApp(
                 $profile->user_id,

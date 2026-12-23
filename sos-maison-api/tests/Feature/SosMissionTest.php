@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Modules\Common\Models\Notification;
 use App\Modules\Marketplace\Events\UrgentMissionPosted;
+use App\Modules\Marketplace\Models\Mission;
+use App\Modules\Marketplace\Services\MissionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -98,5 +100,71 @@ class SosMissionTest extends TestCase
         $this->assertFalse($id['is_urgent']);
         // Offline artisan still skipped for a normal post.
         $this->assertSame(0, Notification::where('user_id', $offline['user']['id'])->count());
+    }
+
+    private function sosCount(array $artisan): int
+    {
+        return Notification::where('user_id', $artisan['user']['id'])->where('type', 'mission_sos')->count();
+    }
+
+    private function backdatePastEscalation(int $missionId): void
+    {
+        Mission::findOrFail($missionId)
+            ->forceFill(['created_at' => now()->subMinutes(MissionService::ESCALATION_MINUTES + 1)])
+            ->save();
+    }
+
+    public function test_an_unanswered_sos_escalates_once_to_a_wider_ring()
+    {
+        Event::fake([UrgentMissionPosted::class]);
+        $category = $this->seedCategory('plomberie');
+        $client = $this->registerAndLogin('particulier');
+
+        // At the mission — alerted at post time, must not be pinged again by the escalation.
+        $near = $this->artisanAt($category->id, 36.8065, 10.1815, 15);
+        // ~35 km north with a tiny radius: outside the 25 km SOS reach, inside the 50 km escalation ring.
+        $midband = $this->artisanAt($category->id, 37.1265, 10.1815, 5);
+        // ~67 km north: beyond even the escalation ring.
+        $veryfar = $this->artisanAt($category->id, 37.4065, 10.1815, 5);
+
+        $missionId = $this->postSos($client, $category->id);
+        $this->assertSame(1, $this->sosCount($near));
+        $this->assertSame(0, $this->sosCount($midband));
+
+        // Too soon: nothing escalates.
+        $this->artisan('missions:escalate-sos');
+        $this->assertSame(0, $this->sosCount($midband));
+
+        $this->backdatePastEscalation($missionId);
+        $this->artisan('missions:escalate-sos');
+
+        $this->assertSame(1, $this->sosCount($midband));   // newly reached
+        $this->assertSame(1, $this->sosCount($near));      // not pinged twice
+        $this->assertSame(0, $this->sosCount($veryfar));   // still too far
+        $this->assertSame(1, Notification::where('user_id', $client['user']['id'])->where('type', 'sos_escalated')->count());
+        $this->assertNotNull(Mission::findOrFail($missionId)->sos_escalated_at);
+
+        // A second sweep leaves it alone.
+        $this->artisan('missions:escalate-sos');
+        $this->assertSame(1, $this->sosCount($midband));
+    }
+
+    public function test_an_answered_sos_does_not_escalate()
+    {
+        Event::fake([UrgentMissionPosted::class]);
+        $category = $this->seedCategory('plomberie');
+        $client = $this->registerAndLogin('particulier');
+        $near = $this->artisanAt($category->id, 36.8065, 10.1815, 15);
+        $midband = $this->artisanAt($category->id, 37.1265, 10.1815, 5);
+
+        $missionId = $this->postSos($client, $category->id);
+        // The nearby artisan answers with a quote — the mission is no longer unanswered.
+        $this->postJson("/api/v1/missions/{$missionId}/quotes", ['amount' => 120], $near['headers'])->assertCreated();
+
+        $this->backdatePastEscalation($missionId);
+        $this->artisan('missions:escalate-sos');
+
+        $this->assertSame(0, $this->sosCount($midband));
+        $this->assertNull(Mission::findOrFail($missionId)->sos_escalated_at);
     }
 }
