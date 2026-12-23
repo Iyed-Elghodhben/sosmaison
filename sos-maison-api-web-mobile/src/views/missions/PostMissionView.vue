@@ -87,8 +87,23 @@
         <LocationPickerMap :lat="form.lat" :lng="form.lng" @update:position="onMapPosition" />
         <p v-if="form.lat" class="position-hint">{{ t('missions.post.positionHint', { lat: form.lat.toFixed(4), lng: form.lng!.toFixed(4) }) }}</p>
 
-        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="loading || describing || recording || !form.lat">
-          {{ t('missions.post.submit') }}
+        <template v-if="!form.invited_artisan_id">
+          <ion-item lines="none" class="urgent-toggle" :class="{ 'urgent-toggle--on': form.is_urgent }">
+            <ion-icon slot="start" :icon="alertCircleOutline" :color="form.is_urgent ? 'danger' : 'medium'" />
+            <ion-label>{{ t('missions.sos.toggle') }}</ion-label>
+            <ion-toggle v-model="form.is_urgent" color="danger" />
+          </ion-item>
+          <p v-if="form.is_urgent" class="urgent-hint">{{ t('missions.sos.hint') }}</p>
+        </template>
+
+        <ion-button
+          expand="block"
+          type="submit"
+          class="ion-margin-top"
+          :color="form.is_urgent ? 'danger' : undefined"
+          :disabled="loading || describing || recording || !form.lat"
+        >
+          {{ t(form.is_urgent ? 'missions.sos.submit' : 'missions.post.submit') }}
         </ion-button>
       </form>
     </ion-content>
@@ -102,9 +117,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent, onIonViewWillLeave,
-  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonSpinner,
+  IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonSelect, IonSelectOption, IonIcon, IonSpinner, IonToggle,
 } from '@ionic/vue';
-import { locationOutline, cameraOutline, micOutline, sparklesOutline, stopCircleOutline } from 'ionicons/icons';
+import { locationOutline, cameraOutline, micOutline, sparklesOutline, stopCircleOutline, alertCircleOutline } from 'ionicons/icons';
 import { Geolocation } from '@capacitor/geolocation';
 import * as categoryApi from '@/core/apis/serviceCategory.apis';
 import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
@@ -151,6 +166,7 @@ const form = ref({
   lng: null as number | null,
   invited_artisan_id: route.query.artisan_id ? Number(route.query.artisan_id) : undefined as number | undefined,
   artisan_slot_id: route.query.slot_id ? Number(route.query.slot_id) : undefined as number | undefined,
+  is_urgent: route.query.urgent === '1',
 });
 
 const invitedArtisanName = computed(() => (form.value.invited_artisan_id ? (route.query.artisan_name as string) : null));
@@ -379,6 +395,26 @@ async function submit() {
   color: var(--ion-color-primary);
   font-weight: 600;
   text-decoration: underline;
+}
+
+.urgent-toggle {
+  --background: transparent;
+  --padding-start: 0;
+  margin-top: var(--app-space-sm);
+}
+
+.urgent-toggle ion-label {
+  font-weight: 600;
+}
+
+.urgent-toggle--on ion-label {
+  color: var(--ion-color-danger, #c5221f);
+}
+
+.urgent-hint {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
 }
 
 .position-hint {

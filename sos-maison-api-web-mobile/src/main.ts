@@ -14,6 +14,7 @@ import {
 } from '@/core/services/CallManager';
 import { useAuthStore } from '@/stores/auth';
 import { useLocaleStore } from '@/stores/localeStore';
+import { listenForUserAlerts } from '@/core/services/UserAlerts';
 import IncomingCall from '@/core/services/IncomingCallPlugin';
 import i18n from '@/core/plugins/i18n';
 
@@ -55,6 +56,7 @@ Promise.all([jwtServiceReady, localeServiceReady]).then(() => {
   let callSessionsSynced: Promise<void> = Promise.resolve();
   if (auth.isAuthenticated) {
     connectEcho();
+    listenForUserAlerts();
     if (auth.user) callSessionsSynced = syncActiveCallSessions();
     ensureNotificationPermission();
     ensureBatteryOptimizationExemption();

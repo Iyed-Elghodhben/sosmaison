@@ -28,6 +28,7 @@ export interface Mission {
   budget_hours: number | null;
   budget_amount: number | null;
   status: MissionStatus;
+  is_urgent?: boolean;
   assigned_artisan_id: number | null;
   invited_artisan_id: number | null;
   /** Only the invited artisan can answer for now. */
@@ -63,6 +64,7 @@ export const createMission = (payload: {
   lat: number;
   lng: number;
   photo?: File | null;
+  is_urgent?: boolean;
   invited_artisan_id?: number;
   artisan_slot_id?: number;
 }) => {

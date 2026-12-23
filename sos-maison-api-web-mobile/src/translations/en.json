@@ -78,6 +78,7 @@
       "priceGuidanceHourly": "Typical rate for this category: {min}–{max} DT/h (avg {avg} DT/h, from {count} completed jobs)",
       "priceGuidanceFixed": "Typical price for this category: {min}–{max} DT (avg {avg} DT, from {count} completed jobs)"
     },
+    "sos": {"toggle": "This is an emergency", "hint": "For an emergency (water damage, power failure…): alerts more artisans around you, right away.", "submit": "Send the emergency", "badge": "Urgent", "incoming": "Urgent request near you!"},
     "mine": {
       "title": "My jobs",
       "emptyTitle": "No jobs yet",

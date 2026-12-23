@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\Broadcast;
 // so one registration serves both): returning the user's id/name here
 // satisfies the private-channel truthy check AND gives Reverb what it
 // needs to track online members for Echo's .here()/.joining()/.leaving().
+// A user's own channel — currently just SOS alerts; the future FCM hook too.
+Broadcast::channel('user.{id}', fn (User $user, int $id) => $user->id === $id);
+
 Broadcast::channel('mission.{missionId}', function (User $user, int $missionId) {
     $mission = Mission::find($missionId);
 

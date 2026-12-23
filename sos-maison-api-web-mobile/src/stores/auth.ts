@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import JwtService from '@/core/services/JwtService';
 import { connectEcho, disconnectEcho } from '@/core/services/EchoService';
+import { listenForUserAlerts, resetUserAlerts } from '@/core/services/UserAlerts';
 import {
   syncActiveCallSessions,
   clearAllCallSessions,
@@ -35,6 +36,7 @@ export const useAuthStore = defineStore('auth', {
       this.isAuthenticated = true;
       if (token) await JwtService.saveToken(token);
       connectEcho();
+      listenForUserAlerts();
       syncActiveCallSessions();
       ensureNotificationPermission();
       ensureBatteryOptimizationExemption();
@@ -50,6 +52,7 @@ export const useAuthStore = defineStore('auth', {
       // participant never finds out the call ended.
       clearAllCallSessions();
       disconnectEcho();
+      resetUserAlerts();
     },
 
     async login(email: string, password: string) {

@@ -18,6 +18,7 @@ class CreateMissionRequest extends FormRequest
             'service_category_id' => ['required', 'integer', 'exists:service_categories,id'],
             'description' => ['required', 'string'],
             'pricing_type' => ['required', 'in:hourly,fixed'],
+            'is_urgent' => ['nullable', 'boolean'],
             'budget_hours' => ['nullable', 'numeric', 'min:0'],
             'budget_amount' => ['nullable', 'numeric', 'min:0'],
             'address' => ['nullable', 'string', 'max:255'],

@@ -10,6 +10,7 @@ use App\Modules\Common\Services\NotificationService;
 use App\Modules\Common\Services\ParticulierProfileService;
 use App\Modules\Common\Support\Geo;
 use App\Modules\Marketplace\Events\MissionUpdated;
+use App\Modules\Marketplace\Events\UrgentMissionPosted;
 use App\Modules\Marketplace\Exceptions\MissionStateException;
 use App\Modules\Marketplace\Models\Mission;
 use Illuminate\Support\Collection;
@@ -18,6 +19,9 @@ class MissionService
 {
     /** Below this many comparable past missions, a range would be noise, not guidance. */
     public const PRICE_GUIDANCE_MIN_SAMPLES = 3;
+
+    /** An SOS reaches at least this far, even past an artisan's usual radius. */
+    public const SOS_RADIUS_KM = 25;
 
     public function __construct(
         private NotificationService $notifications,
@@ -45,6 +49,10 @@ class MissionService
             $data['photo_path'] = $photo->store('missions', 'public');
         }
 
+        // Normalise so the value is set on the returned model (the DB default
+        // only kicks in on reload) and the SOS branch below can trust it.
+        $data['is_urgent'] = ! empty($data['is_urgent']);
+
         $mission = Mission::create($data + ['particulier_id' => $particulier->id]);
 
         // A direct invite skips the broadcast — only the invited artisan is
@@ -59,6 +67,8 @@ class MissionService
                 $mission->description,
                 ['mission_id' => $mission->id]
             );
+        } elseif ($mission->is_urgent) {
+            $this->alertUrgentArtisans($mission);
         } else {
             $this->notifyMatchingArtisans($mission);
         }
@@ -94,6 +104,39 @@ class MissionService
                 $mission->description,
                 ['mission_id' => $mission->id]
             );
+        }
+    }
+
+    /**
+     * SOS reach: every matching-category artisan within the SOS radius (or
+     * their own, if wider), regardless of their availability toggle — an
+     * emergency should find anyone who could possibly come. Each also gets a
+     * live push on their own channel (see UrgentMissionPosted).
+     */
+    public function alertUrgentArtisans(Mission $mission): void
+    {
+        $targets = ArtisanProfile::whereHas(
+            'categories',
+            fn ($q) => $q->where('service_categories.id', $mission->service_category_id)
+        )
+            ->whereNotNull('lat')
+            ->whereNotNull('lng')
+            ->get()
+            ->filter(fn (ArtisanProfile $p) => Geo::distanceKm($p->lat, $p->lng, $mission->lat, $mission->lng)
+                <= max($p->intervention_radius_km, self::SOS_RADIUS_KM));
+
+        foreach ($targets as $profile) {
+            $this->notifications->createInApp(
+                $profile->user_id,
+                'mission_sos',
+                'Demande urgente près de chez vous',
+                $mission->description,
+                ['mission_id' => $mission->id]
+            );
+        }
+
+        if ($targets->isNotEmpty()) {
+            event(new UrgentMissionPosted($mission, $targets->pluck('user_id')->all()));
         }
     }
 
@@ -177,6 +220,7 @@ class MissionService
                 return Geo::distanceKm($profile->lat, $profile->lng, $mission->lat, $mission->lng)
                     <= $profile->intervention_radius_km;
             })
+            ->sortByDesc('is_urgent')
             ->values();
     }
 
