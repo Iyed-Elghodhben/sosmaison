@@ -9,7 +9,8 @@
     "useMyLocation": "Use my current location",
     "hourlyRate": "Hourly rate",
     "fixedPrice": "Fixed price",
-    "realtimeUnavailable": "Real-time connection unavailable."
+    "realtimeUnavailable": "Real-time connection unavailable.",
+    "delete": "Delete"
   },
   "nav": {
     "publish": "Post",
@@ -320,5 +321,15 @@
     "ctaArtisanText": "Join SOSMaison to find new jobs near you.",
     "ctaArtisanButton": "Become a pro",
     "footerRights": "All rights reserved."
+  },
+  "savedAddresses": {
+    "title": "My addresses",
+    "manageHint": "Save the places you use often to reuse them when posting a mission.",
+    "empty": "You haven't saved any address yet.",
+    "pickOne": "Use a saved address",
+    "saveCurrent": "Save this address",
+    "saveTitle": "Save address",
+    "labelPlaceholder": "e.g. Home, Work",
+    "saved": "Address saved."
   }
 }

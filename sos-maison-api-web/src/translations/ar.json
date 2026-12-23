@@ -9,7 +9,8 @@
     "useMyLocation": "استخدام موقعي الحالي",
     "hourlyRate": "أجر بالساعة",
     "fixedPrice": "سعر ثابت",
-    "realtimeUnavailable": "الاتصال في الوقت الفعلي غير متوفر."
+    "realtimeUnavailable": "الاتصال في الوقت الفعلي غير متوفر.",
+    "delete": "حذف"
   },
   "nav": {
     "publish": "نشر",
@@ -320,5 +321,15 @@
     "ctaArtisanText": "انضم إلى SOSMaison للعثور على مهام جديدة بالقرب منك.",
     "ctaArtisanButton": "كن حرفيًا",
     "footerRights": "جميع الحقوق محفوظة."
+  },
+  "savedAddresses": {
+    "title": "عناويني",
+    "manageHint": "احفظ أماكنك المعتادة لإعادة استخدامها عند نشر مهمة.",
+    "empty": "لم تقم بحفظ أي عنوان بعد.",
+    "pickOne": "استخدام عنوان محفوظ",
+    "saveCurrent": "حفظ هذا العنوان",
+    "saveTitle": "حفظ العنوان",
+    "labelPlaceholder": "مثال: المنزل، العمل",
+    "saved": "تم حفظ العنوان."
   }
 }

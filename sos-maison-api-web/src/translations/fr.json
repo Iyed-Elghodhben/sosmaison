@@ -9,7 +9,8 @@
     "useMyLocation": "Utiliser ma position actuelle",
     "hourlyRate": "Taux horaire",
     "fixedPrice": "Forfait",
-    "realtimeUnavailable": "Connexion temps réel indisponible."
+    "realtimeUnavailable": "Connexion temps réel indisponible.",
+    "delete": "Supprimer"
   },
   "nav": {
     "publish": "Publier",
@@ -320,5 +321,15 @@
     "ctaArtisanText": "Rejoignez SOSMaison pour trouver de nouvelles missions près de chez vous.",
     "ctaArtisanButton": "Devenir artisan",
     "footerRights": "Tous droits réservés."
+  },
+  "savedAddresses": {
+    "title": "Mes adresses",
+    "manageHint": "Enregistrez vos lieux habituels pour les réutiliser lors d'une nouvelle mission.",
+    "empty": "Vous n'avez pas encore d'adresse enregistrée.",
+    "pickOne": "Utiliser une adresse enregistrée",
+    "saveCurrent": "Enregistrer cette adresse",
+    "saveTitle": "Enregistrer l'adresse",
+    "labelPlaceholder": "Ex. : Maison, Travail",
+    "saved": "Adresse enregistrée."
   }
 }

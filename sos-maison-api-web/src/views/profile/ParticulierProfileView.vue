@@ -49,6 +49,24 @@
           {{ t('common.save') }}
         </ion-button>
       </form>
+
+      <div class="card">
+        <h3 class="section-title">{{ t('savedAddresses.title') }}</h3>
+        <p class="section-hint">{{ t('savedAddresses.manageHint') }}</p>
+        <ul v-if="addresses.length" class="addr-list">
+          <li v-for="addr in addresses" :key="addr.id" class="addr-row">
+            <ion-icon :icon="bookmarkOutline" class="addr-icon" />
+            <div class="addr-text">
+              <span class="addr-label">{{ addr.label }}</span>
+              <span v-if="addr.address" class="addr-detail">{{ addr.address }}</span>
+            </div>
+            <button type="button" class="addr-delete" :aria-label="t('common.delete')" @click="removeAddress(addr)">
+              <ion-icon :icon="trashOutline" />
+            </button>
+          </li>
+        </ul>
+        <p v-else class="addr-empty">{{ t('savedAddresses.empty') }}</p>
+      </div>
     </ion-content>
   </ion-page>
 </template>
@@ -60,9 +78,11 @@ import { useI18n } from 'vue-i18n';
 import {
   IonPage, IonContent, IonItem, IonLabel, IonInput, IonButton, IonIcon, IonSkeletonText,
 } from '@ionic/vue';
-import { logOutOutline, personCircleOutline, swapHorizontalOutline } from 'ionicons/icons';
+import { logOutOutline, personCircleOutline, swapHorizontalOutline, bookmarkOutline, trashOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { ParticulierProfile } from '@/core/apis/profile.apis';
+import * as savedAddressApi from '@/core/apis/savedAddress.apis';
+import type { SavedAddress } from '@/core/apis/savedAddress.apis';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toastStore';
 import { errorMessage } from '@/core/helpers/errorMessage';
@@ -71,6 +91,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 
 const { t } = useI18n();
 const profile = ref<ParticulierProfile | null>(null);
+const addresses = ref<SavedAddress[]>([]);
 const loading = ref(false);
 const switching = ref(false);
 const auth = useAuthStore();
@@ -80,7 +101,26 @@ const router = useRouter();
 onMounted(async () => {
   const { data } = await profileApi.getParticulierProfile();
   profile.value = data.data!;
+  loadAddresses();
 });
+
+async function loadAddresses() {
+  try {
+    const { data } = await savedAddressApi.listSavedAddresses();
+    addresses.value = data.data ?? [];
+  } catch {
+    // Optional section — the profile still works without it.
+  }
+}
+
+async function removeAddress(addr: SavedAddress) {
+  try {
+    await savedAddressApi.deleteSavedAddress(addr.id);
+    addresses.value = addresses.value.filter((a) => a.id !== addr.id);
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
 
 async function save() {
   loading.value = true;
@@ -197,5 +237,79 @@ async function logout() {
 
 .field-skeleton-row {
   margin-bottom: var(--app-space-md);
+}
+
+.card + .card {
+  margin-top: var(--app-space-md);
+}
+
+.section-hint {
+  margin: -4px 0 var(--app-space-sm);
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
+}
+
+.addr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.addr-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--app-border, #eceff2);
+}
+
+.addr-row:first-child {
+  border-top: none;
+}
+
+.addr-icon {
+  font-size: 18px;
+  color: var(--ion-color-primary);
+  flex: none;
+}
+
+.addr-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.addr-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.addr-detail {
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addr-delete {
+  flex: none;
+  background: none;
+  border: none;
+  padding: 6px;
+  color: var(--ion-color-danger, #c5221f);
+  cursor: pointer;
+}
+
+.addr-delete ion-icon {
+  font-size: 18px;
+}
+
+.addr-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-ink-soft);
 }
 </style>
