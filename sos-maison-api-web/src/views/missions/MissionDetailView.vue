@@ -70,6 +70,14 @@
         <ion-button expand="block" color="danger" fill="outline" class="ion-margin-top" @click="cancel">{{ t('missions.detail.cancelMission') }}</ion-button>
       </div>
 
+      <!-- Artisan: lightweight "interested" signal before a full devis -->
+      <div v-if="isArtisan && mission.status === 'open' && !mission.can_chat" class="interest-row">
+        <ion-button expand="block" fill="outline" @click="expressInterest">
+          <ion-icon slot="start" :icon="chatbubbleEllipsesOutline" />
+          {{ t('missions.detail.expressInterest') }}
+        </ion-button>
+      </div>
+
       <!-- Artisan: submit a quote -->
       <div v-if="isArtisan && mission.status === 'open' && !myQuote" class="card section">
         <h3 class="section-title">{{ t('missions.detail.sendQuote') }}</h3>
@@ -173,9 +181,22 @@
       </ion-button>
 
       <!-- Messaging + voice call (live push via Reverb) -->
-      <div v-if="mission.assigned_artisan_id" class="card chat-card">
+      <div v-if="chatArtisanId" class="card chat-card">
+        <div v-if="isParticulier && conversations.length > 1" class="thread-row">
+          <button
+            v-for="c in conversations"
+            :key="c.artisan_id"
+            type="button"
+            class="thread-chip"
+            :class="{ 'thread-chip--active': c.artisan_id === chatArtisanId }"
+            @click="selectedArtisanId = c.artisan_id"
+          >
+            {{ c.name }}
+            <span v-if="c.unread_count && c.artisan_id !== chatArtisanId" class="thread-unread">{{ c.unread_count }}</span>
+          </button>
+        </div>
         <div class="chat-card-header">
-          <h3 class="section-title">{{ t('missions.detail.messagesTitle') }}</h3>
+          <h3 class="section-title">{{ isParticulier && activeConversation ? activeConversation.name : t('missions.detail.messagesTitle') }}</h3>
           <div v-if="!activeCall()" class="call-actions">
             <button type="button" class="call-icon-btn" :aria-label="t('missions.detail.call')" @click="startCall(false)">
               <ion-icon :icon="callOutline" />
@@ -284,6 +305,16 @@ const isArtisan = computed(() => auth.isArtisan);
 const isParticulier = computed(() => auth.isParticulier);
 const authId = computed(() => auth.user?.id);
 
+// Chat is one private thread per artisan: a particulier picks which to view, an
+// artisan only ever has their own (once they've expressed interest or been assigned).
+const conversations = computed(() => mission.value?.conversations ?? []);
+const selectedArtisanId = ref<number | null>(null);
+const activeConversation = computed(() => conversations.value.find((c) => c.artisan_id === selectedArtisanId.value) ?? conversations.value[0] ?? null);
+const chatArtisanId = computed<number | null>(() => {
+  if (isArtisan.value) return mission.value?.can_chat ? (authId.value ?? null) : null;
+  return selectedArtisanId.value ?? conversations.value[0]?.artisan_id ?? mission.value?.assigned_artisan_id ?? null;
+});
+
 const enRoute = computed(() => !!mission.value?.en_route_at);
 // Share location only while the artisan is actually en route, and only with the
 // two people on this mission.
@@ -334,19 +365,36 @@ watch(messages, scrollChatToBottom, { deep: true });
 
 async function load() {
   await missions.fetchOne(missionId);
-  const artisanId = mission.value?.assigned_artisan_id;
-  if (artisanId) {
-    const { data } = await messageApi.listMessages(missionId, artisanId);
-    messages.value = data.data ?? [];
-    messagesLoaded.value = true;
-    subscribeToChannel();
-    scrollChatToBottom();
-    markAsRead();
+  await loadThread();
+}
+
+async function loadThread() {
+  const artisanId = chatArtisanId.value;
+  if (!artisanId) {
+    messages.value = [];
+    messagesLoaded.value = false;
+    return;
+  }
+  const { data } = await messageApi.listMessages(missionId, artisanId);
+  messages.value = data.data ?? [];
+  messagesLoaded.value = true;
+  subscribeToChannel();
+  scrollChatToBottom();
+  markAsRead();
+}
+
+async function expressInterest() {
+  try {
+    await missions.expressInterest(missionId);
+    toast.show(t('missions.detail.interestSent'));
+    await load();
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
   }
 }
 
 async function markAsRead() {
-  const artisanId = mission.value?.assigned_artisan_id;
+  const artisanId = chatArtisanId.value;
   if (!artisanId || !messages.value.some((m) => m.receiver_id === authId.value && !m.read_at)) return;
   try {
     await messageApi.markMessagesRead(missionId, artisanId);
@@ -400,7 +448,7 @@ function unsubscribe() {
 }
 
 function subscribeToChannel() {
-  const artisanId = mission.value?.assigned_artisan_id;
+  const artisanId = chatArtisanId.value;
   const echo = getEcho();
   if (!echo || !artisanId || subscribedArtisanId === artisanId) return;
   unsubscribe();
@@ -424,7 +472,7 @@ function subscribeToChannel() {
 }
 
 function startCall(video: boolean) {
-  const artisanId = mission.value?.assigned_artisan_id;
+  const artisanId = chatArtisanId.value;
   if (artisanId) getCallSession(missionId, artisanId)?.startCall(video);
 }
 
@@ -444,8 +492,10 @@ onMounted(() => {
   }, 1000);
 });
 
-watch(() => mission.value?.assigned_artisan_id, (id) => {
-  if (id) subscribeToChannel();
+// Reload the thread when the counterpart changes: an artisan gets one after
+// expressing interest/assignment; a particulier when they switch threads.
+watch(chatArtisanId, (id, old) => {
+  if (id && id !== old) loadThread();
 });
 
 onUnmounted(() => {
@@ -507,7 +557,7 @@ async function act(fn: (id: number) => Promise<void>) {
 }
 
 async function sendMessage() {
-  const artisanId = mission.value?.assigned_artisan_id;
+  const artisanId = chatArtisanId.value;
   if (!artisanId || !newMessage.value.trim()) return;
   try {
     await messageApi.sendMessage(missionId, artisanId, newMessage.value);
@@ -657,6 +707,47 @@ async function sendMessage() {
 .chat-card {
   display: flex;
   flex-direction: column;
+}
+
+.interest-row {
+  margin-bottom: var(--app-space-md);
+}
+
+.thread-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: var(--app-space-md);
+}
+
+.thread-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  border: none;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.thread-chip--active {
+  background: var(--ion-color-primary);
+  color: #ffffff;
+}
+
+.thread-unread {
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--ion-color-danger);
+  color: #ffffff;
+  font-size: 11px;
+  text-align: center;
 }
 
 .chat-card-header {

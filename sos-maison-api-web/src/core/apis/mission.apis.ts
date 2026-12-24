@@ -34,6 +34,8 @@ export interface Mission {
   final_amount: number | null;
   final_amount_proposed: number | null;
   is_home_artisan?: boolean;
+  can_chat?: boolean;
+  conversations?: { artisan_id: number; name: string; unread_count?: number }[];
   service_category?: ServiceCategory;
   quotes?: Quote[];
   assigned_artisan?: User;
@@ -100,6 +102,7 @@ export const describeJob = ({ photo, voice, note }: { photo: File | null; voice:
   return ApiService.post<JobDescription>('/missions/describe', form);
 };
 
+export const expressInterest = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/interest`);
 export const acceptAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/accept`);
 export const declineAssignment = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/assignment/decline`);
 export const goEnRoute = (missionId: number) => ApiService.post<Mission>(`/missions/${missionId}/en-route`);

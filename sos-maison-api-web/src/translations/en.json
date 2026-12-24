@@ -158,7 +158,9 @@
       "quoteDistance": "{km} km away",
       "quoteResponseMinutes": "responds in ~{n} min",
       "quoteResponseHours": "responds in ~{h}h",
-      "invitedHint": "This job was sent to you directly by the customer."
+      "invitedHint": "This job was sent to you directly by the customer.",
+      "expressInterest": "Interested, let's chat",
+      "interestSent": "The customer has been notified, you can chat with them now."
     },
     "sos": {
       "toggle": "It's an emergency",

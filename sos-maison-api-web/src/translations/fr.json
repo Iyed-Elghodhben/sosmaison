@@ -158,7 +158,9 @@
       "quoteDistance": "à {km} km",
       "quoteResponseMinutes": "répond en ~{n} min",
       "quoteResponseHours": "répond en ~{h}h",
-      "invitedHint": "Cette mission vous a été envoyée directement par le client."
+      "invitedHint": "Cette mission vous a été envoyée directement par le client.",
+      "expressInterest": "Intéressé, discutons",
+      "interestSent": "Le client a été prévenu, vous pouvez discuter avec lui."
     },
     "sos": {
       "toggle": "C'est une urgence",

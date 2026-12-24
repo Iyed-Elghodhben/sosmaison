@@ -158,7 +158,9 @@
       "quoteDistance": "على بعد {km} كم",
       "quoteResponseMinutes": "يرد خلال ~{n} د",
       "quoteResponseHours": "يرد خلال ~{h} سا",
-      "invitedHint": "تم إرسال هذه المهمة إليك مباشرة من العميل."
+      "invitedHint": "تم إرسال هذه المهمة إليك مباشرة من العميل.",
+      "expressInterest": "مهتم، لنتحدث",
+      "interestSent": "تم إعلام العميل، يمكنك الآن التحدث معه."
     },
     "sos": {
       "toggle": "إنها حالة طارئة",
