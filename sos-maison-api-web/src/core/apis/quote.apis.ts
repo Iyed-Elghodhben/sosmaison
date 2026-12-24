@@ -10,7 +10,11 @@ export interface Quote {
   proposed_hourly_rate: number | null;
   message: string | null;
   status: 'pending' | 'accepted' | 'rejected' | 'withdrawn';
-  artisan?: User;
+  distance_km?: number | null;
+  response_minutes?: number | null;
+  badges?: string[];
+  neighbour_count?: number;
+  artisan?: User & { artisan_profile?: { rating_avg: number | null; rating_count: number } };
   mission?: Mission;
 }
 

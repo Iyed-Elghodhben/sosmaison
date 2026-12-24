@@ -152,7 +152,10 @@
       "liveArtisan": "الحرفي",
       "live": {
         "waiting": "في انتظار الموقع…"
-      }
+      },
+      "quoteDistance": "على بعد {km} كم",
+      "quoteResponseMinutes": "يرد خلال ~{n} د",
+      "quoteResponseHours": "يرد خلال ~{h} سا"
     },
     "sos": {
       "toggle": "إنها حالة طارئة",
@@ -195,13 +198,15 @@
     "favoriteAdded": "تمت الإضافة إلى المفضلة.",
     "favoriteRemoved": "تمت الإزالة من المفضلة.",
     "noFavoritesTitle": "لا يوجد مفضلون",
-    "noFavoritesSubtitle": "اضغط على القلب في ملف الحرفي لإضافته هنا."
+    "noFavoritesSubtitle": "اضغط على القلب في ملف الحرفي لإضافته هنا.",
+    "neighbours": "يوصي به {count} من جيرانك"
   },
   "badges": {
     "topRated": "الأعلى تقييمًا",
     "quickResponder": "رد سريع",
     "idDeclared": "الهوية مصرح بها",
-    "phoneConfirmed": "الهاتف مؤكد"
+    "phoneConfirmed": "الهاتف مؤكد",
+    "reliable": "عميل موثوق"
   },
   "profile": {
     "title": "ملفي الشخصي",

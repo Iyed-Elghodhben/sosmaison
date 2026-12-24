@@ -22,6 +22,7 @@ export interface Mission {
   budget_amount: number | null;
   status: MissionStatus;
   is_urgent: boolean;
+  particulier_badges?: string[];
   assigned_artisan_id: number | null;
   address: string | null;
   lat: number;

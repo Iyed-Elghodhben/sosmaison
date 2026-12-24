@@ -17,6 +17,9 @@
         <p class="mission-description">{{ mission.description }}</p>
         <p class="mission-pricing">{{ mission.pricing_type === 'hourly' ? t('common.hourlyRate') : t('common.fixedPrice') }}</p>
         <p v-if="mission.final_amount !== null" class="mission-amount">{{ t('missions.detail.finalAmount', { amount: mission.final_amount }) }}</p>
+        <div v-if="isArtisan && mission.particulier_badges?.length" class="badge-row">
+          <span v-for="b in mission.particulier_badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
+        </div>
       </div>
 
       <!-- Live timer, in progress -->
@@ -34,10 +37,18 @@
             <div class="quote-item-avatar"><ion-icon :icon="personCircleOutline" /></div>
             <div class="quote-item-body">
               <h4>{{ q.artisan?.name }}</h4>
+              <p v-if="q.artisan?.artisan_profile?.rating_count" class="quote-item-rating">
+                <ion-icon :icon="starOutline" /> {{ q.artisan.artisan_profile.rating_avg?.toFixed(1) }} ({{ q.artisan.artisan_profile.rating_count }})
+              </p>
+              <div v-if="q.badges?.length" class="badge-row">
+                <span v-for="b in q.badges" :key="b" class="badge-chip">{{ t(`badges.${toCamel(b)}`) }}</span>
+              </div>
+              <NeighbourBadge :count="q.neighbour_count" />
               <p class="quote-item-amount">
                 <template v-if="q.amount">{{ q.amount }} DT</template>
                 <template v-else-if="q.proposed_hourly_rate">{{ q.proposed_hourly_rate }} DT/h</template>
               </p>
+              <p v-if="quoteMeta(q)" class="quote-item-meta">{{ quoteMeta(q) }}</p>
               <p v-if="q.message" class="quote-item-message">{{ q.message }}</p>
             </div>
             <ion-button size="small" @click="accept(q.id)">{{ t('missions.detail.choose') }}</ion-button>
@@ -239,9 +250,11 @@ import { getEcho } from '@/core/services/EchoService';
 import { activeCall, ensureCallSession, getCallSession } from '@/core/services/CallManager';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 import { useLiveLocation } from '@/core/composables/useLiveLocation';
+import type { Quote } from '@/core/apis/quote.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import MissionStatusBadge from '@/components/MissionStatusBadge.vue';
 import LiveLocationMap from '@/components/LiveLocationMap.vue';
+import NeighbourBadge from '@/components/NeighbourBadge.vue';
 import EmptyState from '@/components/EmptyState.vue';
 
 const { t } = useI18n();
@@ -265,8 +278,26 @@ const liveActive = computed(() => enRoute.value
   && (isParticulier.value || mission.value?.assigned_artisan_id === authId.value));
 const { self: liveSelf, other: liveOther } = useLiveLocation(missionId, () => liveActive.value);
 
-const pendingQuotes = computed(() => (mission.value?.quotes ?? []).filter((q) => q.status === 'pending'));
+const pendingQuotes = computed(() => (mission.value?.quotes ?? [])
+  .filter((q) => q.status === 'pending')
+  .slice()
+  .sort((a, b) => (a.amount ?? a.proposed_hourly_rate ?? Infinity) - (b.amount ?? b.proposed_hourly_rate ?? Infinity)));
 const myQuote = computed(() => (mission.value?.quotes ?? []).find((q) => q.artisan_id === authId.value));
+
+function toCamel(slug: string) {
+  return slug.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+function quoteMeta(q: Quote): string {
+  const parts: string[] = [];
+  if (q.distance_km != null) parts.push(t('missions.detail.quoteDistance', { km: q.distance_km }));
+  if (q.response_minutes != null) {
+    parts.push(q.response_minutes < 60
+      ? t('missions.detail.quoteResponseMinutes', { n: Math.round(q.response_minutes) })
+      : t('missions.detail.quoteResponseHours', { h: Math.round(q.response_minutes / 60) }));
+  }
+  return parts.join(' · ');
+}
 
 const quoteForm = ref({ amount: undefined as number | undefined, proposed_hourly_rate: undefined as number | undefined, message: '' });
 const quoteTemplates = ref<QuoteTemplate[]>([]);
@@ -675,6 +706,41 @@ async function sendMessage() {
   font-size: 12.5px;
   color: var(--app-ink-soft);
   margin: 0;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+
+.badge-chip {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.quote-item-rating {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-ink-soft);
+  margin: 1px 0;
+}
+
+.quote-item-meta {
+  font-size: 12.5px;
+  color: var(--app-ink-soft);
+  margin: 2px 0;
 }
 
 .info-banner {

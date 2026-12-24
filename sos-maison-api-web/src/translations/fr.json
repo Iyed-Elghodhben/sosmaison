@@ -152,7 +152,10 @@
       "liveArtisan": "Artisan",
       "live": {
         "waiting": "En attente de la position…"
-      }
+      },
+      "quoteDistance": "à {km} km",
+      "quoteResponseMinutes": "répond en ~{n} min",
+      "quoteResponseHours": "répond en ~{h}h"
     },
     "sos": {
       "toggle": "C'est une urgence",
@@ -195,13 +198,15 @@
     "favoriteAdded": "Ajouté aux favoris.",
     "favoriteRemoved": "Retiré des favoris.",
     "noFavoritesTitle": "Aucun favori",
-    "noFavoritesSubtitle": "Touchez le cœur sur le profil d'un artisan pour le retrouver ici."
+    "noFavoritesSubtitle": "Touchez le cœur sur le profil d'un artisan pour le retrouver ici.",
+    "neighbours": "Recommandé par {count} voisins"
   },
   "badges": {
     "topRated": "Top noté",
     "quickResponder": "Réponse rapide",
     "idDeclared": "Identité déclarée",
-    "phoneConfirmed": "Téléphone confirmé"
+    "phoneConfirmed": "Téléphone confirmé",
+    "reliable": "Client fiable"
   },
   "profile": {
     "title": "Mon profil",

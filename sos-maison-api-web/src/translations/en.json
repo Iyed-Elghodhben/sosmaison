@@ -152,7 +152,10 @@
       "liveArtisan": "Artisan",
       "live": {
         "waiting": "Waiting for a location…"
-      }
+      },
+      "quoteDistance": "{km} km away",
+      "quoteResponseMinutes": "responds in ~{n} min",
+      "quoteResponseHours": "responds in ~{h}h"
     },
     "sos": {
       "toggle": "It's an emergency",
@@ -195,13 +198,15 @@
     "favoriteAdded": "Added to favorites.",
     "favoriteRemoved": "Removed from favorites.",
     "noFavoritesTitle": "No favorites yet",
-    "noFavoritesSubtitle": "Tap the heart on a tradesperson's profile to find them here."
+    "noFavoritesSubtitle": "Tap the heart on a tradesperson's profile to find them here.",
+    "neighbours": "Recommended by {count} neighbours"
   },
   "badges": {
     "topRated": "Top rated",
     "quickResponder": "Quick responder",
     "idDeclared": "Identity declared",
-    "phoneConfirmed": "Phone confirmed"
+    "phoneConfirmed": "Phone confirmed",
+    "reliable": "Reliable customer"
   },
   "profile": {
     "title": "My profile",
