@@ -33,6 +33,7 @@ export interface Mission {
   en_route_at: string | null;
   final_amount: number | null;
   final_amount_proposed: number | null;
+  is_home_artisan?: boolean;
   service_category?: ServiceCategory;
   quotes?: Quote[];
   assigned_artisan?: User;

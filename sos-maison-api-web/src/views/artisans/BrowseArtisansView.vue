@@ -9,6 +9,7 @@
         </router-link>
       </div>
       <p class="hint">{{ t('artisans.browseHint') }}</p>
+      <HomeArtisans />
       <ListSkeleton v-if="loading" :count="5" />
       <div v-else class="category-list">
         <router-link
@@ -40,6 +41,7 @@ import type { ServiceCategory } from '@/core/apis/serviceCategory.apis';
 import CategoryIcon from '@/components/CategoryIcon.vue';
 import ListSkeleton from '@/components/ListSkeleton.vue';
 import TopNavBar from '@/components/TopNavBar.vue';
+import HomeArtisans from '@/components/HomeArtisans.vue';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 
 const { t } = useI18n();

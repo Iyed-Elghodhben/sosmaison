@@ -22,6 +22,12 @@
         </div>
       </div>
 
+      <!-- Particulier: keep this artisan as a "home artisan" after a finished job -->
+      <div v-if="isParticulier && ['completed', 'reviewed'].includes(mission.status) && mission.is_home_artisan === false" class="info-banner info-banner--keep">
+        <p>{{ t('home.keepHint') }}</p>
+        <ion-button size="small" @click="keepArtisan">{{ t('home.keep', { name: mission.assigned_artisan?.name }) }}</ion-button>
+      </div>
+
       <!-- Artisan: this mission was sent to them directly, not broadcast -->
       <div v-if="isArtisan && mission.invited_artisan_id === authId && mission.status === 'open'" class="info-banner">
         <ion-icon :icon="timeOutline" />
@@ -250,6 +256,7 @@ import { errorMessage } from '@/core/helpers/errorMessage';
 import * as messageApi from '@/core/apis/message.apis';
 import type { Message } from '@/core/apis/message.apis';
 import * as profileApi from '@/core/apis/profile.apis';
+import * as homeArtisanApi from '@/core/apis/homeArtisan.apis';
 import type { QuoteTemplate } from '@/core/apis/profile.apis';
 import type { Mission, MissionUpdate } from '@/core/apis/mission.apis';
 import { getEcho } from '@/core/services/EchoService';
@@ -449,6 +456,16 @@ onUnmounted(() => {
 async function accept(quoteId: number) {
   try {
     await quotes.accept(missionId, quoteId);
+    await load();
+  } catch (e) {
+    toast.show(errorMessage(e), 'danger');
+  }
+}
+
+async function keepArtisan() {
+  try {
+    await homeArtisanApi.keepHomeArtisan(missionId);
+    toast.show(t('home.kept', { name: mission.value?.assigned_artisan?.name }));
     await load();
   } catch (e) {
     toast.show(errorMessage(e), 'danger');
@@ -760,6 +777,16 @@ async function sendMessage() {
   font-size: 13.5px;
   font-weight: 600;
   margin-bottom: var(--app-space-md);
+}
+
+.info-banner--keep {
+  display: block;
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+}
+
+.info-banner--keep p {
+  margin: 0 0 var(--app-space-sm);
 }
 
 .info-banner--amount {

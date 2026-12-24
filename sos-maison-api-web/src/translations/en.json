@@ -368,5 +368,14 @@
     "saveTitle": "Save address",
     "labelPlaceholder": "e.g. Home, Work",
     "saved": "Address saved."
+  },
+  "home": {
+    "title": "My home artisans",
+    "contact": "Contact",
+    "remove": "Remove",
+    "removeConfirm": "Remove {name} from your artisans?",
+    "keep": "Keep {name} in My home artisans",
+    "keepHint": "Happy with the work? Keep this tradesperson to contact them again in one tap.",
+    "kept": "{name} is now in My home artisans."
   }
 }

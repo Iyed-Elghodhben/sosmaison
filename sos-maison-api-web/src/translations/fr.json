@@ -368,5 +368,14 @@
     "saveTitle": "Enregistrer l'adresse",
     "labelPlaceholder": "Ex. : Maison, Travail",
     "saved": "Adresse enregistrée."
+  },
+  "home": {
+    "title": "Mes artisans",
+    "contact": "Contacter",
+    "remove": "Retirer",
+    "removeConfirm": "Retirer {name} de vos artisans ?",
+    "keep": "Garder {name} dans Mes artisans",
+    "keepHint": "Satisfait ? Gardez cet artisan pour le recontacter en un geste.",
+    "kept": "{name} est maintenant dans Mes artisans."
   }
 }
