@@ -76,7 +76,8 @@
       "describeUndo": "تراجع",
       "describeNothing": "لم يتعرف الذكاء الاصطناعي على عطل. يرجى وصفه بنفسك.",
       "describeFailed": "لم ينجح الأمر. أعد المحاولة أو اكتب الوصف بنفسك.",
-      "describeLimit": "محاولات كثيرة حاليًا. حاول لاحقًا أو اكتب الوصف بنفسك."
+      "describeLimit": "محاولات كثيرة حاليًا. حاول لاحقًا أو اكتب الوصف بنفسك.",
+      "invitedBanner": "أنت تتواصل مباشرة مع {name}. إن لم يجب خلال 30 دقيقة، ستُعرض المهمة على الجميع."
     },
     "mine": {
       "title": "مهامي",
@@ -155,7 +156,8 @@
       },
       "quoteDistance": "على بعد {km} كم",
       "quoteResponseMinutes": "يرد خلال ~{n} د",
-      "quoteResponseHours": "يرد خلال ~{h} سا"
+      "quoteResponseHours": "يرد خلال ~{h} سا",
+      "invitedHint": "تم إرسال هذه المهمة إليك مباشرة من العميل."
     },
     "sos": {
       "toggle": "إنها حالة طارئة",
@@ -199,7 +201,8 @@
     "favoriteRemoved": "تمت الإزالة من المفضلة.",
     "noFavoritesTitle": "لا يوجد مفضلون",
     "noFavoritesSubtitle": "اضغط على القلب في ملف الحرفي لإضافته هنا.",
-    "neighbours": "يوصي به {count} من جيرانك"
+    "neighbours": "يوصي به {count} من جيرانك",
+    "invite": "دعوة"
   },
   "badges": {
     "topRated": "الأعلى تقييمًا",

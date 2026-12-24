@@ -10,17 +10,20 @@
       <ListSkeleton v-if="loading" />
 
       <div v-else class="artisan-list">
-        <router-link v-for="a in favorites" :key="a.id" :to="`/artisans/${a.id}`" class="artisan-card">
-          <div class="artisan-avatar"><ion-icon :icon="personCircleOutline" /></div>
-          <div class="artisan-card-body">
-            <h2>{{ a.artisan_profile?.company_name || a.name }}</h2>
-            <div class="artisan-rating">
-              <ion-icon :icon="star" />
-              <span>{{ a.artisan_profile?.rating_avg || 0 }}</span>
-              <span class="artisan-rating-count">{{ t('artisans.reviewCount', { count: a.artisan_profile?.rating_count ?? 0 }) }}</span>
+        <div v-for="a in favorites" :key="a.id" class="artisan-card-row">
+          <router-link :to="`/artisans/${a.id}`" class="artisan-card">
+            <div class="artisan-avatar"><ion-icon :icon="personCircleOutline" /></div>
+            <div class="artisan-card-body">
+              <h2>{{ a.artisan_profile?.company_name || a.name }}</h2>
+              <div class="artisan-rating">
+                <ion-icon :icon="star" />
+                <span>{{ a.artisan_profile?.rating_avg || 0 }}</span>
+                <span class="artisan-rating-count">{{ t('artisans.reviewCount', { count: a.artisan_profile?.rating_count ?? 0 }) }}</span>
+              </div>
             </div>
-          </div>
-        </router-link>
+          </router-link>
+          <ion-button size="small" fill="outline" @click="invite(a)">{{ t('artisans.invite') }}</ion-button>
+        </div>
       </div>
 
       <EmptyState
@@ -36,7 +39,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonIcon } from '@ionic/vue';
+import { useRouter } from 'vue-router';
+import { IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonIcon, IonButton } from '@ionic/vue';
 import { personCircleOutline, star, heartOutline } from 'ionicons/icons';
 import * as profileApi from '@/core/apis/profile.apis';
 import type { User } from '@/core/apis/auth.apis';
@@ -47,9 +51,17 @@ import EmptyState from '@/components/EmptyState.vue';
 import ListSkeleton from '@/components/ListSkeleton.vue';
 
 const { t } = useI18n();
+const router = useRouter();
 const favorites = ref<(User & { artisan_profile?: ArtisanProfile })[]>([]);
 const loading = ref(true);
 const toast = useToastStore();
+
+function invite(artisan: User & { artisan_profile?: ArtisanProfile }) {
+  router.push({
+    path: '/missions/post',
+    query: { artisan_id: String(artisan.id), artisan_name: artisan.artisan_profile?.company_name || artisan.name },
+  });
+}
 
 onMounted(async () => {
   try {
@@ -68,6 +80,17 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: var(--app-space-sm);
+}
+
+.artisan-card-row {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.artisan-card-row .artisan-card {
+  flex: 1;
+  min-width: 0;
 }
 
 .artisan-card {

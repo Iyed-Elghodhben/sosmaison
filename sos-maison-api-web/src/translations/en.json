@@ -76,7 +76,8 @@
       "describeUndo": "Undo",
       "describeNothing": "AI didn't recognise a problem. Please describe it yourself.",
       "describeFailed": "That didn't work. Try again or write the description yourself.",
-      "describeLimit": "Too many tries for now. Try again later or write the description yourself."
+      "describeLimit": "Too many tries for now. Try again later or write the description yourself.",
+      "invitedBanner": "You're contacting {name} directly. If they don't answer within 30 min, the job opens to everyone."
     },
     "mine": {
       "title": "My jobs",
@@ -155,7 +156,8 @@
       },
       "quoteDistance": "{km} km away",
       "quoteResponseMinutes": "responds in ~{n} min",
-      "quoteResponseHours": "responds in ~{h}h"
+      "quoteResponseHours": "responds in ~{h}h",
+      "invitedHint": "This job was sent to you directly by the customer."
     },
     "sos": {
       "toggle": "It's an emergency",
@@ -199,7 +201,8 @@
     "favoriteRemoved": "Removed from favorites.",
     "noFavoritesTitle": "No favorites yet",
     "noFavoritesSubtitle": "Tap the heart on a tradesperson's profile to find them here.",
-    "neighbours": "Recommended by {count} neighbours"
+    "neighbours": "Recommended by {count} neighbours",
+    "invite": "Invite"
   },
   "badges": {
     "topRated": "Top rated",

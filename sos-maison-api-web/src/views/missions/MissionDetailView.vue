@@ -22,6 +22,12 @@
         </div>
       </div>
 
+      <!-- Artisan: this mission was sent to them directly, not broadcast -->
+      <div v-if="isArtisan && mission.invited_artisan_id === authId && mission.status === 'open'" class="info-banner">
+        <ion-icon :icon="timeOutline" />
+        {{ t('missions.detail.invitedHint') }}
+      </div>
+
       <!-- Live timer, in progress -->
       <div v-if="mission.status === 'in_progress'" class="timer-card">
         <p class="timer-label">{{ t('missions.detail.timerLabel') }}</p>

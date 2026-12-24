@@ -24,6 +24,7 @@ export interface Mission {
   is_urgent: boolean;
   particulier_badges?: string[];
   assigned_artisan_id: number | null;
+  invited_artisan_id: number | null;
   address: string | null;
   lat: number;
   lng: number;
@@ -49,6 +50,7 @@ export const createMission = (payload: {
   lng: number;
   photo?: File | null;
   is_urgent?: boolean;
+  invited_artisan_id?: number;
 }) => {
   if (!payload.photo) {
     const { photo, ...jsonPayload } = payload;

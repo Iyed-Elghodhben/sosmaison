@@ -3,6 +3,9 @@
     <TopNavBar />
     <ion-content class="ion-padding">
       <h1 class="page-title">{{ t('missions.post.title') }}</h1>
+      <p v-if="invitedArtisanName" class="invited-banner">
+        {{ t('missions.post.invitedBanner', { name: invitedArtisanName }) }}
+      </p>
       <form class="card" @submit.prevent="submit">
         <div class="photo-row">
           <img v-if="photoPreview" :src="photoPreview" class="photo-preview" />
@@ -105,12 +108,14 @@
           {{ t('savedAddresses.saveCurrent') }}
         </button>
 
-        <ion-item lines="none" class="urgent-toggle" :class="{ 'urgent-toggle--on': form.is_urgent }">
-          <ion-icon slot="start" :icon="alertCircleOutline" :color="form.is_urgent ? 'danger' : 'medium'" />
-          <ion-label>{{ t('missions.sos.toggle') }}</ion-label>
-          <ion-toggle v-model="form.is_urgent" color="danger" />
-        </ion-item>
-        <p v-if="form.is_urgent" class="urgent-hint">{{ t('missions.sos.hint') }}</p>
+        <template v-if="!form.invited_artisan_id">
+          <ion-item lines="none" class="urgent-toggle" :class="{ 'urgent-toggle--on': form.is_urgent }">
+            <ion-icon slot="start" :icon="alertCircleOutline" :color="form.is_urgent ? 'danger' : 'medium'" />
+            <ion-label>{{ t('missions.sos.toggle') }}</ion-label>
+            <ion-toggle v-model="form.is_urgent" color="danger" />
+          </ion-item>
+          <p v-if="form.is_urgent" class="urgent-hint">{{ t('missions.sos.hint') }}</p>
+        </template>
 
         <ion-button
           expand="block"
@@ -170,7 +175,10 @@ const form = ref({
   lat: null as number | null,
   lng: null as number | null,
   is_urgent: false,
+  invited_artisan_id: route.query.artisan_id ? Number(route.query.artisan_id) : undefined as number | undefined,
 });
+
+const invitedArtisanName = computed(() => (form.value.invited_artisan_id ? (route.query.artisan_name as string) : null));
 
 const selectedCategory = computed(() => categories.value.find((c) => c.id === form.value.service_category_id));
 
@@ -343,6 +351,7 @@ async function saveCurrentLocation() {
 }
 
 watch(() => route.fullPath, () => {
+  form.value.invited_artisan_id = route.query.artisan_id ? Number(route.query.artisan_id) : undefined;
   if (!route.query.category_id && !route.query.description) return;
   if (categories.value.length) applyRebookPrefill();
 });
@@ -491,6 +500,16 @@ async function submit() {
   margin: 2px 0 0;
   font-size: 12.5px;
   color: var(--app-ink-soft);
+}
+
+.invited-banner {
+  margin: 0 0 var(--app-space-sm);
+  padding: var(--app-space-sm) var(--app-space-md);
+  background: var(--app-brand-tint);
+  color: var(--ion-color-primary);
+  border-radius: var(--app-radius-md);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .photo-row {

@@ -76,7 +76,8 @@
       "describeUndo": "Annuler",
       "describeNothing": "L'IA n'a pas reconnu de panne. Décrivez-la vous-même.",
       "describeFailed": "Ça n'a pas marché. Réessayez ou écrivez la description.",
-      "describeLimit": "Trop d'essais pour le moment. Réessayez plus tard ou écrivez la description."
+      "describeLimit": "Trop d'essais pour le moment. Réessayez plus tard ou écrivez la description.",
+      "invitedBanner": "Vous contactez directement {name}. Sans réponse sous 30 min, la mission sera proposée à tous."
     },
     "mine": {
       "title": "Mes missions",
@@ -155,7 +156,8 @@
       },
       "quoteDistance": "à {km} km",
       "quoteResponseMinutes": "répond en ~{n} min",
-      "quoteResponseHours": "répond en ~{h}h"
+      "quoteResponseHours": "répond en ~{h}h",
+      "invitedHint": "Cette mission vous a été envoyée directement par le client."
     },
     "sos": {
       "toggle": "C'est une urgence",
@@ -199,7 +201,8 @@
     "favoriteRemoved": "Retiré des favoris.",
     "noFavoritesTitle": "Aucun favori",
     "noFavoritesSubtitle": "Touchez le cœur sur le profil d'un artisan pour le retrouver ici.",
-    "neighbours": "Recommandé par {count} voisins"
+    "neighbours": "Recommandé par {count} voisins",
+    "invite": "Inviter"
   },
   "badges": {
     "topRated": "Top noté",
