@@ -52,6 +52,7 @@ export const createMission = (payload: {
   photo?: File | null;
   is_urgent?: boolean;
   invited_artisan_id?: number;
+  artisan_slot_id?: number;
 }) => {
   if (!payload.photo) {
     const { photo, ...jsonPayload } = payload;

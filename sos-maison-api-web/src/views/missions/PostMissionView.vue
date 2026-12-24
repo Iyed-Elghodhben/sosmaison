@@ -5,6 +5,7 @@
       <h1 class="page-title">{{ t('missions.post.title') }}</h1>
       <p v-if="invitedArtisanName" class="invited-banner">
         {{ t('missions.post.invitedBanner', { name: invitedArtisanName }) }}
+        <strong v-if="form.artisan_slot_id" class="invited-slot">{{ route.query.slot_label }}</strong>
       </p>
       <form class="card" @submit.prevent="submit">
         <div class="photo-row">
@@ -176,6 +177,7 @@ const form = ref({
   lng: null as number | null,
   is_urgent: false,
   invited_artisan_id: route.query.artisan_id ? Number(route.query.artisan_id) : undefined as number | undefined,
+  artisan_slot_id: route.query.slot_id ? Number(route.query.slot_id) : undefined as number | undefined,
 });
 
 const invitedArtisanName = computed(() => (form.value.invited_artisan_id ? (route.query.artisan_name as string) : null));
@@ -352,6 +354,7 @@ async function saveCurrentLocation() {
 
 watch(() => route.fullPath, () => {
   form.value.invited_artisan_id = route.query.artisan_id ? Number(route.query.artisan_id) : undefined;
+  form.value.artisan_slot_id = route.query.slot_id ? Number(route.query.slot_id) : undefined;
   if (!route.query.category_id && !route.query.description) return;
   if (categories.value.length) applyRebookPrefill();
 });
@@ -510,6 +513,12 @@ async function submit() {
   border-radius: var(--app-radius-md);
   font-size: 13px;
   font-weight: 600;
+}
+
+.invited-slot {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
 }
 
 .photo-row {

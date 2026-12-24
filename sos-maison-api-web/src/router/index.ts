@@ -17,6 +17,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/missions/browse', name: 'browse-missions', component: () => import('@/views/missions/BrowseMissionsView.vue'), meta: { role: 'artisan' } },
 
   { path: '/quotes/mine', name: 'my-quotes', component: () => import('@/views/quotes/MyQuotesView.vue'), meta: { role: 'artisan' } },
+  { path: '/slots/mine', name: 'my-slots', component: () => import('@/views/slots/MySlotsView.vue'), meta: { role: 'artisan' } },
 
   { path: '/profile/artisan', name: 'artisan-profile', component: () => import('@/views/profile/ArtisanProfileView.vue'), meta: { role: 'artisan' } },
   { path: '/profile/artisan/categories', name: 'artisan-categories', component: () => import('@/views/profile/ArtisanCategoriesView.vue'), meta: { role: 'artisan' } },

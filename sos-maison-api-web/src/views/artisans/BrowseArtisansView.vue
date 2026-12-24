@@ -10,6 +10,7 @@
       </div>
       <p class="hint">{{ t('artisans.browseHint') }}</p>
       <HomeArtisans />
+      <NearbySlots />
       <ListSkeleton v-if="loading" :count="5" />
       <div v-else class="category-list">
         <router-link
@@ -42,6 +43,7 @@ import CategoryIcon from '@/components/CategoryIcon.vue';
 import ListSkeleton from '@/components/ListSkeleton.vue';
 import TopNavBar from '@/components/TopNavBar.vue';
 import HomeArtisans from '@/components/HomeArtisans.vue';
+import NearbySlots from '@/components/NearbySlots.vue';
 import { useCategoryName } from '@/core/composables/useCategoryName';
 
 const { t } = useI18n();

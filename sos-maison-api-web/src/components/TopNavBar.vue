@@ -30,7 +30,7 @@ import { useI18n } from 'vue-i18n';
 import { IonHeader, IonToolbar, IonIcon } from '@ionic/vue';
 import {
   addCircleOutline, listOutline, searchOutline, peopleOutline,
-  documentTextOutline, personCircleOutline, hammerOutline,
+  documentTextOutline, personCircleOutline, hammerOutline, timeOutline,
 } from 'ionicons/icons';
 import { useAuthStore } from '@/stores/auth';
 
@@ -48,6 +48,7 @@ const particulierLinks = [
 const artisanLinks = [
   { to: '/missions/browse', label: 'nav.missions', icon: searchOutline },
   { to: '/quotes/mine', label: 'nav.myQuotes', icon: documentTextOutline },
+  { to: '/slots/mine', label: 'nav.slots', icon: timeOutline },
   { to: '/profile/artisan', label: 'nav.profile', icon: personCircleOutline },
 ];
 
